@@ -16,16 +16,23 @@ import {
   AuthSessionResponse,
   AuthUser,
   ChangePasswordPayload,
+  ConsentPayload,
+  ConsentSessionResponse,
+  DeleteAccountPayload,
   LoginPayload,
   RegisterPayload,
+  RegisterResponse,
   UserRole,
+  VerifyEmailResponse,
 } from '../models/auth.model';
+import { LegalService } from './legal.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly legal = inject(LegalService);
   private readonly authUrl = `${environment.apiUrl}/auth`;
 
   private readonly accessTokenState = signal<string | null>(null);
@@ -38,38 +45,26 @@ export class AuthService {
     () => this.accessTokenState() !== null && this.currentUserState() !== null,
   );
   readonly isAdmin = computed(() => this.currentUserState()?.role === 'admin');
-  readonly isHistorian = computed(
-    () => this.currentUserState()?.role === 'historian',
-  );
-  readonly isInspector = computed(
-    () => this.currentUserState()?.role === 'inspector',
-  );
-  readonly isModerator = computed(
-    () => this.currentUserState()?.role === 'moderator',
-  );
+  readonly isHistorian = computed(() => this.currentUserState()?.role === 'historian');
+  readonly isInspector = computed(() => this.currentUserState()?.role === 'inspector');
+  readonly isModerator = computed(() => this.currentUserState()?.role === 'moderator');
   readonly canCreateReport = computed(() =>
-    ['user', 'historian', 'inspector', 'admin'].includes(
-      this.currentUserState()?.role ?? '',
-    ),
+    ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
-  readonly canTriageReports = computed(
-    () => this.currentUserState()?.role === 'inspector',
+  readonly canReadOwnReports = computed(() =>
+    ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
-  readonly canInspect = computed(
-    () => this.currentUserState()?.role === 'inspector',
+  readonly canContributeEvidence = computed(
+    () => this.currentUserState()?.role === 'user',
   );
-  readonly canUploadEvidence = computed(() =>
-    ['user', 'inspector'].includes(this.currentUserState()?.role ?? ''),
-  );
+  readonly canTriageReports = computed(() => this.currentUserState()?.role === 'inspector');
+  readonly canInspect = computed(() => this.currentUserState()?.role === 'inspector');
+  readonly canUploadEvidence = computed(() => this.currentUserState()?.role === 'inspector');
   readonly canManageAssets = computed(() =>
     ['inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
-  readonly canManagePanoramas = computed(
-    () => this.currentUserState()?.role === 'admin',
-  );
-  readonly canPublishPanoramas = computed(
-    () => this.currentUserState()?.role === 'historian',
-  );
+  readonly canManagePanoramas = computed(() => this.currentUserState()?.role === 'admin');
+  readonly canPublishPanoramas = computed(() => this.currentUserState()?.role === 'historian');
   readonly canCuratePanoramas = computed(() =>
     ['historian', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
@@ -94,9 +89,31 @@ export class AuthService {
       );
   }
 
-  register(payload: RegisterPayload): Observable<AuthUser> {
+  register(payload: RegisterPayload): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${this.authUrl}/register`, payload, {
+      withCredentials: true,
+    });
+  }
+
+  resendVerification(email: string): Observable<{ data: { accepted: boolean } }> {
+    return this.http.post<{ data: { accepted: boolean } }>(
+      `${this.authUrl}/resend-verification`,
+      { email },
+      { withCredentials: true },
+    );
+  }
+
+  verifyEmail(token: string): Observable<VerifyEmailResponse> {
+    return this.http.post<VerifyEmailResponse>(
+      `${this.authUrl}/verify-email`,
+      { token },
+      { withCredentials: true },
+    );
+  }
+
+  consent(payload: ConsentPayload): Observable<AuthUser> {
     return this.http
-      .post<AuthSessionResponse>(`${this.authUrl}/register`, payload, {
+      .post<ConsentSessionResponse>(`${this.authUrl}/consent`, payload, {
         withCredentials: true,
       })
       .pipe(
@@ -108,11 +125,7 @@ export class AuthService {
   refresh(): Observable<AuthSessionResponse> {
     if (!this.refreshInFlight) {
       this.refreshInFlight = this.http
-        .post<AuthSessionResponse>(
-          `${this.authUrl}/refresh`,
-          {},
-          { withCredentials: true },
-        )
+        .post<AuthSessionResponse>(`${this.authUrl}/refresh`, {}, { withCredentials: true })
         .pipe(
           tap((response) => this.applySession(response)),
           catchError((error: unknown) => {
@@ -131,11 +144,7 @@ export class AuthService {
 
   logout(): Observable<void> {
     return this.http
-      .post<void>(
-        `${this.authUrl}/logout`,
-        {},
-        { withCredentials: true },
-      )
+      .post<void>(`${this.authUrl}/logout`, {}, { withCredentials: true })
       .pipe(finalize(() => this.clearSession()));
   }
 
@@ -150,26 +159,33 @@ export class AuthService {
       );
   }
 
+  deleteAccount(payload: DeleteAccountPayload): Observable<void> {
+    return this.http
+      .post<void>(`${this.authUrl}/delete-account`, payload, {
+        withCredentials: true,
+      })
+      .pipe(tap(() => this.clearSession()));
+  }
+
   hasAnyRole(...roles: UserRole[]): boolean {
     const role = this.currentUserState()?.role;
     return role !== undefined && roles.includes(role);
   }
 
-  updateCurrentUser(
-    patch: Partial<Pick<AuthUser, 'name' | 'surname' | 'username'>>,
-  ): void {
-    this.currentUserState.update((user) =>
-      user ? { ...user, ...patch } : user,
-    );
+  updateCurrentUser(patch: Partial<Pick<AuthUser, 'name' | 'surname' | 'username'>>): void {
+    this.currentUserState.update((user) => (user ? { ...user, ...patch } : user));
   }
 
   clearSession(): void {
     this.accessTokenState.set(null);
     this.currentUserState.set(null);
+    this.legal.clearPendingConsent();
+    this.legal.clearStatus();
   }
 
   private applySession(response: AuthSessionResponse): void {
     this.accessTokenState.set(response.data.accessToken);
     this.currentUserState.set(response.data.user);
+    this.legal.clearPendingConsent();
   }
 }

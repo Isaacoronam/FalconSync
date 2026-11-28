@@ -1,5 +1,7 @@
 import ChannelLink from '../../databases/models/ChannelLink.js';
+import User from '../../databases/models/User.js';
 import { config } from '../../helpers/env.js';
+import { hasCapability } from '../authorizationService.js';
 import { stateLabel } from './format.js';
 
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
@@ -41,6 +43,21 @@ export async function notifyReportState(
     report.sourceChannel !== 'telegram'
   ) {
     return { sent: false, reason: 'not_applicable' };
+  }
+
+  // El historial de reportes quedó reservado al personal: un turista ya no
+  // puede consultar el detalle, así que tampoco recibe avisos con enlaces a
+  // una pantalla que le será denegada.
+  const reporter = await User.findById(report.reporterId)
+    .select('role isActive')
+    .lean();
+
+  if (
+    !reporter ||
+    !reporter.isActive ||
+    !hasCapability(reporter, 'report.read.own')
+  ) {
+    return { sent: false, reason: 'not_authorized' };
   }
 
   const link = await ChannelLink.findOne({

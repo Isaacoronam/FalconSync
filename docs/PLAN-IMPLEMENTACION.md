@@ -17,6 +17,9 @@
 
 | Fecha | Hito | Evidencia |
 |---|---|---|
+| 2026-11-28 | Aporte ciudadano de evidencia y bloqueo del historial del turista | Nueva capacidad `report.evidence.contribute`; `user` pierde `report.read.own` y `evidence.read.assigned`; endpoints `GET /api/reports/evidence-queue` y `/:id` con proyección segura; `POST /api/evidence` acepta el aporte a reportes abiertos de historiadores e inspectores con límite real de 10; rutas `/evidencias` y `/evidencias/:id`; `/reportes` queda para personal; Telegram exige `report.read.own` para el historial. Verificación: 207/207 backend, 130/130 frontend, build correcto y E2E 48 aprobadas + 6 omitidas |
+| 2026-11-28 | Navegación legal y reportes de solo lectura para turistas | `LegalDocumentComponent` escucha `paramMap`, actualiza título, enlace activo y scroll; se retiró el título estático de `/legal/:slug`. El rol `user` pierde `report.create` y `evidence.upload`, conserva `report.read.own`; el formulario de reportes se oculta y web/Telegram devuelven `403`. Etapas de `npm run verify` ejecutadas por separado: 205/205 backend, 123/123 frontend, build correcto y E2E 48 aprobadas + 6 omitidas |
+| 2026-11-27 | Consentimiento legal, verificación de correo y derechos de imagen | Documentos legales versionados, doble casilla, evidencia append-only con anclas Merkle, flujo `pending_email → pending_consent → active`, re-consentimiento, correo local/SMTP, purga y auditoría de imágenes. `npm run verify`: 197/197 backend, 120/120 frontend, build correcto y E2E 46 aprobadas + 6 omitidas |
 | 2026-11-13 | Baseline re-verificado en esta sesión | `npm run verify`: 79/79 backend, 52/52 frontend, build correcto, 16/16 E2E |
 | 2026-11-13 | Fase 0 documental creada | `docs/REQUISITOS.md`, `docs/RBAC.md`, `docs/FUENTES-RAG.md`, `docs/SEGURIDAD.md`, `docs/OPERACION.md`, `docs/ADR/` |
 | 2026-11-13 | Deriva documental corregida | Cifras de `docs/` alineadas con el baseline real |
@@ -47,6 +50,9 @@
 | 2026-11-25 | Canal de Telegram vía MCP | `bin/mcpServer.js` por stdio con herramientas de guía, POI, rutas, vínculo e incidencias; `bin/telegramBot.js` con `grammY`, polling y webhook opcional; vinculación por código de un solo uso, `ChannelLink`, `ChannelLinkCode` y `TelegramUpdate`; reportes con `sourceChannel=telegram`, idempotencia por `sourceActionKey` y sin exponer la clave; perfil web con sección Canales. Seed del recorrido curado aplicado en 27018 (5 paradas). `npm run verify`: 174/174 backend, 97/97 frontend, build correcto y 30/30 E2E aprobadas + 5 omitidas por diseño |
 | 2026-11-25 | Acceso web a Telegram y cierre de brechas del canal | Franja de acceso al bot en `/guia`; deep link `?start=CODIGO` en el perfil y manejo del payload en `/start`; `TELEGRAM_WEB_URL` para enlaces clicables; `/cerca`; paginación y detalle de `/misreportes`; avisos de cambio de estado; canal de origen visible en reportes y triaje; bot incluido en `ecosystem.config.cjs`; `TELEGRAM_ENABLED=true` en el entorno local. Tests: 178/178 backend, 99/99 frontend, build correcto y 30/30 E2E aprobadas + 5 omitidas por diseño |
 | 2026-11-27 | Ajustes visuales del catálogo y la navegación | Header sticky real en `app-site-header`; shimmer de arranque y de vistas y barra de progreso animados con `transform` en lugar de `background-position` o `width`; hero editorial de una columna, sin imagen; tarjetas con un único enlace, punto de categoría y pie alineado; panel del mapa translúcido (74 %→52 %) con blur de 12 px; CTA de Telegram con icono de marca; `--muted` a `#6f5b50`. Backend 190/190, frontend 111/111, build correcto, E2E rápido 42 aprobadas + 6 omitidas y E2E RAG 47 aprobadas + 1 omitida |
+| 2026-11-27 | Eliminación de cuenta y configuración SMTP | `POST /api/auth/delete-account` con contraseña actual, confirmación `ELIMINAR`, límite de intentos y auditoría `account.deleted`; borra avatar, fotos, check-ins, insignias, conversaciones, Telegram, tokens y sesiones; anonimiza la cuenta y libera el correo, conserva `ConsentRecord`/`ConsentEvidence`; bloquea roles administrativos. UI `/eliminar-cuenta` y zona de peligro en el perfil. `.env` preparado para Gmail (`smtp.gmail.com:587`). Backend 201/201, frontend 121/121, build correcto, E2E 47 aprobadas + 6 omitidas |
+| 2026-11-27 | Sistema de diseño de correo transaccional | Plantilla reutilizable con logo CID, tarjeta de 600 px, paleta de marca, titular serif, CTA terracota, enlace de respaldo, versión texto plano y pie legal; `mail:preview` y `mail:assets`; los 15 principios de UX quedan en `DISENO-UX.md` y en el contexto de `unidad-02-diseno`. Correo de prueba enviado por SMTP a `falconsyncgroup@gmail.com` con el logo CID. Backend 205/205, frontend 121/121, build correcto, E2E 47 aprobadas + 6 omitidas |
+| 2026-11-27 | Emblema nuevo y fondo de Médanos en el correo | `falconsync-logo-source.png` limpio y transparente a 512 px; logo de correo de 224 px (27 KB) y panorama de 1400 px con degradado a `--cream` (15 KB), ambos por CID. La tarjeta se superpone 110 px (56 px en móvil) y la imagen se inserta como `<img>` para no depender de `background-image`. `mail:assets` genera los dos recursos y la prueba impide superar el presupuesto de 70 KB. Vista previa revisada en escritorio y móvil; correo de prueba v2 enviado por SMTP. Backend 205/205 |
 | Pendiente | Antimalware y retención definitiva | Producción bloquea cargas de evidencia con `503 EVIDENCE_SCAN_UNAVAILABLE` hasta desplegar escaneo |
 
 **Revisión de estado:** el árbol local contiene la estructura obligatoria del 2026-11-18 y
@@ -588,9 +594,12 @@ Pendiente:
 ## 13. UI, identidad visual y accesibilidad
 
 - `/admin` exclusivo de administradores: cuentas, roles, configuración no secreta y auditoría.
-- `/reportes` para usuario autenticado: crear y consultar los propios; el detalle muestra el
-  triaje, la evidencia y la inspección asociada. La cola de triaje vive en `/inspecciones`
+- `/reportes` para el personal autorizado: crear y consultar los propios; el detalle muestra
+  el triaje, la evidencia y la inspección asociada. La cola de triaje vive en `/inspecciones`
   para inspector/revisor.
+- `/evidencias` para el turista: listar reportes abiertos de historiadores e inspectores y
+  aportar evidencia con una proyección segura. No hay historial propio ni acceso a la
+  evidencia existente.
 - `/inspecciones` para inspector/revisor, con guard por capacidad: cola de triaje, alta de
   inspección, conversión de reportes aceptados, bandeja asignada y acceso al detalle.
 - `/inspecciones/:id` concentra inicio o reanudación, hallazgos con evidencia, envío a
@@ -738,7 +747,7 @@ en el árbol local; el estado confirmado y los faltantes están en las secciones
 | `projects/frontend/src/app/services/admin-api.service.ts` | Endpoints de rol, estado y revocación. |
 | `projects/frontend/src/app/services/location-api.service.ts` | Conservación verificada. |
 | `projects/frontend/src/app/services/guards/auth.guard.ts` | Guards por capacidad. |
-| `projects/frontend/src/app/app.routes.ts` | `/inspecciones`, `/reportes`, `/asistente`, `/panoramas`. |
+| `projects/frontend/src/app/app.routes.ts` | `/inspecciones`, `/reportes`, `/evidencias`, `/guia`, `/panoramas`. |
 | `projects/frontend/src/app/pages/admin/usuarios/admin-usuarios.component.*` | Acciones de cuenta y confirmación. |
 | `projects/frontend/src/app/components/admin/layout/admin-layout.component.*` | Menú solo administrativo. |
 | `projects/frontend/src/app/pages/lugares/lugar-detail/*` | Insignia de conservación verificada o “sin inspección”. |
@@ -754,8 +763,7 @@ en el árbol local; el estado confirmado y los faltantes están en las secciones
 | `src/app/models/report.model.ts`, `inspection.model.ts`, `evidence.model.ts`, `notification.model.ts`, `panorama.model.ts` | Contratos tipados. |
 | `src/app/services/report-api.service.ts`, `inspection-api.service.ts`, `evidence-api.service.ts`, `notification-api.service.ts`, `realtime.service.ts`, `assistant-api.service.ts`, `panorama-api.service.ts` | Clientes HTTP y Socket.IO. |
 | `src/app/services/guards/capability.guard.ts` | Guard por capacidad. |
-| `src/app/pages/reportes/*` | Crear reporte y ver los propios. |
-| `src/app/pages/inspecciones/*` | Bandeja, detalle, hallazgos, evidencia y cierre. |
+| `src/app/pages/conservation/*` | Reportes del personal, inspecciones, hallazgos, evidencia y aporte ciudadano. |
 | `src/app/pages/asistente/*` | Chat con citas y abstención. |
 | `src/app/pages/panoramas/*` | Visor 360°, hotspots y fallback. |
 | `src/app/pages/notificaciones/*` | Centro de notificaciones y reconexión. |
@@ -907,7 +915,7 @@ sigue fuera del alcance.
 | 1 | Proteger la migración de roles | Ejecutar solo el `--dry-run`, revisar cuentas afectadas y último administrador; generar y restaurar un backup; obtener autorización explícita antes de `--apply`. Verificar cero `moderator`, sesiones revocadas y luego retirar el rol en una liberación separada. | Migración reversible mediante backup probado; reporte de verificación; pruebas positivas/negativas de IDOR y privilegio mínimo; no quedan cuentas `moderator`. |
 | 2 | Terminar el dominio backend | Alinear estados, errores, transiciones, permisos y `docs/openapi.yaml` con la API existente. Resolver la asociación POI → activo patrimonial antes de convertir reportes. Probar concurrencia, idempotencia, transacciones y proyección pública; mantener MongoDB como replica set donde se ejecuten estos flujos. | Contratos y API coinciden; transiciones inválidas/duplicadas se rechazan; los reportes aceptados se convierten y conservan historial. |
 | 3 | Habilitar evidencia privada | Implementar carga, validación de tipo/contenido/tamaño, almacenamiento no público, hash, metadatos/EXIF, escaneo o cuarentena, autorización por recurso, registro de accesos y retención. Vincular evidencias a reportes, hallazgos e intervenciones; definir comportamiento seguro si el escaneo no está disponible. | Evidencia no accesible por URL pública; acceso no autorizado denegado y auditado; intervención puede completarse/verificarse con evidencia y no puede cerrarse sin los requisitos del dominio. |
-| 4 | Entregar UI de conservación | Construir primero `/reportes` (crear y consultar propios) y `/inspecciones` (bandeja asignada, ejecutar, hallazgos, revisar, intervención, evidencia y cierre). Aplicar guards por capacidad como UX, manteniendo autorización en backend. Incluir estados vacíos, errores, carga y accesibilidad básica. | E2E desde reporte hasta cierre verificado, además de denegaciones para usuario ajeno, inspector no asignado y rol incorrecto. |
+| 4 | Entregar UI de conservación | Construir `/reportes` (personal autorizado), `/inspecciones` (bandeja asignada, ejecutar, hallazgos, revisar, intervención, evidencia y cierre) y `/evidencias` (aporte ciudadano a reportes abiertos). Aplicar guards por capacidad como UX, manteniendo autorización en backend. Incluir estados vacíos, errores, carga y accesibilidad básica. | E2E desde reporte hasta cierre verificado, aporte ciudadano, además de denegaciones para turista, usuario ajeno, inspector no asignado y rol incorrecto. |
 | 5 | Integrar flujo y consolidar calidad | Probar el recorrido completo en un replica set desde frontend hasta MongoDB; agregar pruebas de API/E2E, regresión, autorización, carga de evidencia y recuperación. Validar que el estado público procede solo de inspección revisada/cerrada. | E2E reproducible; historial consistente; sin hallazgos críticos/altos abiertos; baseline local repetible y CI remoto documentado. |
 | 6 | Construir capacidades complementarias | **Socket.IO:** después de persistir notificaciones, implementar ticket de un solo uso, salas autorizadas, cursores y reconexión. **RAG:** puede avanzar en paralelo al backend tras aprobar corpus, derechos y evaluación, sin proveedor externo y con ingesta CLI; implementar citas y abstención antes de abrir acceso. **360°:** la infraestructura ya está implementada; quedan derechos/adquisición de contenido real y las verificaciones de accesibilidad, móvil y rendimiento antes de publicar. | Cada capacidad tiene sus pruebas de autorización, calidad y operación; RAG cita fuentes verificables; 360° publica contenido con derechos registrados; realtime recupera eventos tras reconexión. |
 | 7 | Preparar piloto y operación | Aplicar identidad visual progresivamente; revisar WCAG 2.2 AA y responsive; provisionar staging/producción, secretos, TLS, observabilidad, backups y runbooks. Ejecutar restauración y rollback; hacer piloto autorizado con protocolo de GPS, tiempos, accesibilidad y flujos reales. | SLO medidos; backup/restauración y rollback demostrados; piloto con muestra y resultados documentados; aceptación y transferencia operativa. |
@@ -915,8 +923,8 @@ sigue fuera del alcance.
 ### Próximo incremento recomendado
 
 La autorización por capacidades, el backend de conservación, la evidencia privada, la UI de
-conservación (`/reportes`, `/inspecciones`) y la infraestructura de la visita 360° ya están
-implementados y cubiertos por las suites de backend, frontend y E2E. El siguiente incremento
+conservación (`/reportes`, `/inspecciones`, `/evidencias`) y la infraestructura de la visita
+360° ya están implementados y cubiertos por las suites de backend, frontend y E2E. El siguiente incremento
 es cerrar las decisiones D-18 a D-23, el dry-run/backup de roles, el antimalware y la
 migración del CI a replica set; no ejecutar la migración ni habilitar cargas en producción sin
 autorización. Después, Socket.IO y RAG pueden avanzar en carriles separados; la visita 360°

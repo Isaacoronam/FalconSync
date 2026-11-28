@@ -1,6 +1,6 @@
 # CoroAventura — infraestructura heredada de recorridos, QR e insignias
 
-Fecha de verificación: 2026-11-08.
+Fecha de verificación: 2026-11-27.
 
 Este documento conserva la referencia técnica del backend de recorridos que existía antes
 del cambio de producto. Los datos y las APIs se mantienen temporalmente por compatibilidad,
@@ -178,22 +178,36 @@ contiene tokens. El manifiesto solo registra slug, título, versión y fecha de 
 - `npm run backfill:achievements` reconstruye las insignias desde los check-in y el progreso.
   Es una simulación por defecto; `--apply` escribe, `--user=` limita a una cuenta y
   `--allow-production` es obligatorio en producción.
-- Las insignias nuevas guardan `image: null` en el backend; la SPA resuelve el medallón de la
-  categoría real (`src/assets/images/badges/`). No se inventan nombres ni descripciones.
+- Las insignias nuevas guardan `image: null` en el backend; la SPA resuelve el parche bordado
+  del POI por `sourceSlug` en `src/assets/images/badges/pois/<slug>.png`. Si falta el asset,
+  usa el medallón de la categoría real (`src/assets/images/badges/*.svg`). No se inventan
+  nombres ni descripciones.
 
 ### 8. Celebración del check-in
 
 - La pantalla de check-in abre un diálogo con Chivito solo cuando `POST /api/check-ins`
   responde `201` y `achievementsAwarded` contiene una insignia nueva de tipo `location`.
-- El diálogo muestra el nombre del POI, el nombre de la insignia, su categoría, su descripción
-  y el medallón de la categoría si no hay imagen persistida.
-- «Ver mis insignias» enlaza a `/perfil`; «Seguir explorando» cierra y devuelve el foco a la
-  confirmación inline.
+- La celebración es un escenario a pantalla completa, no una tarjeta estática. Usa una pareja
+  de recortes transparentes de Chivito (`laugh`, `cutout`, `surprised`, `sunglasses`) de alta
+  resolución y una burbuja de diálogo. La pareja rota en cada celebración.
+- Secuencia:
+  1. Chivito sube desde abajo en 360 ms con ease-out y un asentamiento de ~1,6 %; suena el
+     balido y aparece «¡Felicidades! ¡Lo lograste! / ¡Un lugar más descubierto en nuestro
+     hermoso Falcón!» con un pop de 320 ms desde la cola de la burbuja.
+  2. Chivito sale con una breve anticipación, vuelve a entrar con otra pose y muestra la
+     insignia propia del POI, su categoría, el lugar visitado y las acciones.
+  3. Mientras permanece visible mantiene un idle de 3,2 s con balanceo y respiración sutiles.
+- La secuencia completa dura ~6,5 s (360 + 2400 + 300 + 180 + 360 + 2900 ms). El bocadillo
+  empieza a los 220 ms de cada entrada.
+- El balido se reproduce a volumen 0,26 en cada aparición. El botón del altavoz lo silencia y
+  guarda la preferencia; con `prefers-reduced-motion` no hay animación ni sonido.
+- «Saltar animación» lleva al estado final. «Ver mis insignias» enlaza a `/perfil`;
+  «Seguir explorando» cierra y devuelve el foco a la confirmación inline.
 - Escape, el botón de cierre y el clic en el fondo cierran; el foco queda atrapado mientras
-  el diálogo está abierto.
+  el diálogo está abierto y una región `aria-live` anuncia la insignia.
 - No se abre en errores, duplicados, QR inválido, fuera de geocerca o cuando la insignia ya
   estaba en el perfil. El doble envío se bloquea en cliente y el backend es idempotente.
-- `prefers-reduced-motion` desactiva la animación de entrada y el confeti.
+- `prefers-reduced-motion` muestra el estado final estático, sin entrada, salida, idle ni confeti.
 
 ## Modelos
 

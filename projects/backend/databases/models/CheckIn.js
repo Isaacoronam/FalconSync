@@ -87,6 +87,10 @@ const checkInSchema = new mongoose.Schema(
       required: true,
       min: [0, 'La distancia no puede ser negativa'],
     },
+    geofenceRadiusMeters: {
+      type: Number,
+      min: [0, 'El radio de la geocerca no puede ser negativo'],
+    },
     tokenVersion: {
       type: Number,
       required: true,

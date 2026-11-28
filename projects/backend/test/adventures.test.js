@@ -15,6 +15,7 @@ process.env.BCRYPT_COST = '10';
 
 const { default: app } = await import('../index.js');
 const { connectDB, disconnectDB } = await import('../databases/db.js');
+const { registerVerifiedUser } = await import('./helpers/registerUser.js');
 const { default: Adventure } = await import('../databases/models/Adventure.js');
 const { default: AdventureStop } = await import(
   '../databases/models/AdventureStop.js'
@@ -218,15 +219,14 @@ describe('CoroAventura — aventuras, QR y check-in', () => {
 
     adminToken = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
 
-    const registered = await request(app).post('/api/auth/register').send({
+    const registered = await registerVerifiedUser(app, {
       name: 'Usuario',
       surname: 'Aventuras',
       email: USER_EMAIL,
       password: USER_PASSWORD,
     });
 
-    assert.equal(registered.status, 201, JSON.stringify(registered.body));
-    userToken = registered.body.data.accessToken;
+    userToken = registered.accessToken;
   });
 
   beforeEach(async () => {
@@ -361,7 +361,11 @@ describe('CoroAventura — aventuras, QR y check-in', () => {
     assert.equal(created.body.data.location, location.id);
     assert.equal(created.body.data.distanceMeters, 0);
     assert.equal(created.body.data.tokenVersion, 1);
-    assert.deepEqual(created.body.data.coordinates.coordinates, BASE_COORDINATES);
+    assert.equal(created.body.data.geofenceRadiusMeters, 50);
+    assert.deepEqual(created.body.data.coordinates.coordinates, [
+      -69.678,
+      11.408,
+    ]);
 
     const duplicate = await asUser(request(app).post('/api/check-ins')).send(
       checkInPayload(location.id, token),

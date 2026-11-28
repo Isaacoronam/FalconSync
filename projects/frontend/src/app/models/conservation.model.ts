@@ -154,6 +154,21 @@ export interface Report {
   history?: ConservationHistoryEvent[];
 }
 
+export const EVIDENCE_CONTRIBUTION_MAX = 10;
+
+export interface EvidenceQueueItem {
+  id: string;
+  heritageAssetId?: string | null;
+  locationId?: string | null;
+  category: DamageCategory;
+  description: string;
+  capturedAt: string;
+  state: ReportState;
+  evidenceCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface InspectionFinding {
   findingId: string;
   category: DamageCategory;

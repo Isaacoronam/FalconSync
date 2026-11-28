@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.0-draft |
-| Fecha | 2026-11-13 |
-| Estado | Diseño de Fase 1; **propuesto, no implementado**. Requiere aprobación del contrato. |
+| Versión | 1.1-draft |
+| Fecha | 2026-11-28 |
+| Estado | Casos con implementación verificada; UC-13 (tiempo real) sigue planificado. Requiere mantener el contrato alineado. |
 | Autoridad | [`PLAN-IMPLEMENTACION.md`](./PLAN-IMPLEMENTACION.md), [`REQUISITOS.md`](./REQUISITOS.md), [`RBAC.md`](./RBAC.md), [`MODELO-DATOS.md`](./MODELO-DATOS.md) |
 | Documentos relacionados | [`openapi.yaml`](./openapi.yaml), [`EVENTOS-TIEMPO-REAL.md`](./EVENTOS-TIEMPO-REAL.md), [`WIREFRAMES.md`](./WIREFRAMES.md), [`360.md`](./360.md) |
 
@@ -17,7 +17,7 @@
 | Actor | Rol de sistema | Capacidades principales |
 |---|---|---|
 | Visitante | Sin sesión | `assistant.tourist` con rate limit; lectura pública; 360 publicado. |
-| Turista | `user` | `report.create`, `report.read.own`, `evidence.upload` a su reporte, `notification.read.own`, `realtime.connect`. |
+| Turista | `user` | `report.evidence.contribute`, `notification.read.own`, `realtime.connect`. No crea reportes, no consulta su historial y no lee evidencia de terceros. |
 | Historiador | `historian` | `content.edit`, `content.review`, `source.read`, consulta del asistente técnico; no confirma severidad ni cierra inspecciones. |
 | Inspector | `inspector` | `report.read.all`, `report.triage`, `inspection.create`, `inspection.execute`, `inspection.review`, `inspection.close`, `finding.propose`, `finding.confirm`, `intervention.propose`, `intervention.verify`, `asset.manage` (propuesto). |
 | Administrador | `admin` | `account.manage`, `audit.read`, `source.manage`, `panorama.manage`, `asset.manage` (propuesto); no inspecciona por defecto. |
@@ -37,8 +37,8 @@ Reglas de separación:
 
 | ID | Caso | Actor principal | HU / RF |
 |---|---|---|---|
-| UC-01 | Crear un reporte autenticado | Turista | HU-04, RF-16, RF-34 |
-| UC-02 | Consultar mis reportes | Turista | HU-05, RF-17 |
+| UC-01 | Crear un reporte de conservación | Personal autorizado | HU-04, RF-16, RF-34 |
+| UC-02 | Consultar los reportes propios del personal | Historiador / inspector / admin dueño | HU-05, RF-17 |
 | UC-03 | Triar un reporte | Inspector | HU-08, RF-18 |
 | UC-04 | Convertir un reporte en inspección | Inspector | HU-09, RF-19 |
 | UC-05 | Planificar una inspección | Inspector | HU-10, RF-20 |
@@ -56,14 +56,15 @@ Reglas de separación:
 | UC-17 | Registrar y versionar fuentes RAG | Admin (historiador en consulta) | HU-23, RF-53 a RF-55 |
 | UC-18 | Reconstruir la proyección de conservación | Operador | RN-11, RF-28 |
 | UC-19 | Gestionar activos patrimoniales | Inspector / admin con `asset.manage` | HU-10, RF-11, RF-12 |
+| UC-20 | Aportar evidencia a un reporte del personal | Turista | HU-30, RF-99 |
 
 ## 3. Casos detallados
 
-### UC-01 — Crear un reporte autenticado
+### UC-01 — Crear un reporte de conservación
 
 | Campo | Valor |
 |---|---|
-| Actor | `user`, `historian`, `inspector` o `admin` con sesión activa |
+| Actor | `historian`, `inspector` o `admin` con sesión activa |
 | Capacidad | `report.create` |
 | Precondiciones | Cuenta activa; `tokenVersion` vigente; `mustChangePassword=false`; al menos un destino (`heritageAssetId` o `locationId`). |
 | Disparador | El usuario pulsa “Reportar daño” y envía el formulario. |
@@ -72,8 +73,8 @@ Reglas de separación:
 Flujo principal:
 
 1. La SPA valida categoría, descripción, fecha de captura y destino.
-2. El usuario puede adjuntar hasta 10 fotos; si adjunta, se suben primero o después de crear
-   el reporte, con `ownerType=Report`.
+2. Si la cuenta tiene `evidence.upload` (inspector), puede adjuntar hasta 10 fotos; se suben
+   primero o después de crear el reporte, con `ownerType=Report`.
 3. `POST /api/reports` con `Idempotency-Key`.
 4. El servidor verifica capacidad, cuenta, destino y versiones.
 5. Crea `Report` en `received`, `version=0`.
@@ -83,6 +84,7 @@ Flujo principal:
 
 Alternativas:
 
+- Sin `report.create` (rol `user`): `403 FORBIDDEN`.
 - Sin destino: `400 VALIDATION_ERROR`.
 - Destino inexistente o no accesible: `404 NOT_FOUND`.
 - Evidencia con MIME falso: `415 UNSUPPORTED_MEDIA_TYPE`.
@@ -92,14 +94,17 @@ Alternativas:
 
 Postcondiciones: el reporte existe, el estado público no cambia y la evidencia queda privada.
 
-### UC-02 — Consultar mis reportes
+### UC-02 — Consultar los reportes propios del personal
 
 | Campo | Valor |
 |---|---|
-| Actor | Dueño del reporte |
+| Actor | Historiador, inspector o admin dueño del reporte |
 | Capacidad | `report.read.own` |
-| Precondiciones | Sesión activa. |
+| Precondiciones | Sesión activa con rol de personal autorizado. |
 | Resultado | Lista paginada de reportes propios con estado e historial resumido. |
+
+> El turista quedó fuera de este caso: no accede a `/reportes`, no consulta su historial y
+> recibe `403` en `/api/reports/mine`. Su flujo equivalente es UC-20.
 
 Flujo principal:
 
@@ -112,6 +117,7 @@ Alternativas:
 
 - Un usuario intenta leer un reporte ajeno: `404 NOT_FOUND` (no revela existencia).
 - Un inspector autorizado usa `GET /api/reports/:id` con `report.read.all`.
+- Un turista intenta `GET /api/reports/mine` o `/api/reports/:id`: `403 FORBIDDEN`.
 
 ### UC-03 — Triar un reporte
 
@@ -574,6 +580,41 @@ Alternativas:
 Postcondiciones: el activo existe con código estable; el POI no cambia de estado público y
 no se infiere `unescoStatus` del nombre, del circuito ni de la ubicación.
 
+### UC-20 — Aportar evidencia a un reporte del personal
+
+| Campo | Valor |
+|---|---|
+| Actor | Turista (`user`) |
+| Capacidad | `report.evidence.contribute` |
+| Precondiciones | Sesión activa; el reporte pertenece a un `historian` o `inspector` activo; estado `received`, `triaged`, `accepted` o `converted`; menos de 10 evidencias. |
+| Resultado | Evidencia privada asociada al reporte, disponible para el personal autorizado. |
+
+Flujo principal:
+
+1. El turista abre **Aportar evidencia** (`/evidencias`), un enlace directo separado de
+   “Áreas” y de “Mis reportes”.
+2. `GET /api/reports/evidence-queue` devuelve solo reportes abiertos de historiadores e
+   inspectores, con una proyección segura: activo o POI, categoría, descripción, fecha,
+   estado y cantidad de evidencia.
+3. El turista abre el detalle `GET /api/reports/evidence-queue/:id`.
+4. Completa el motivo y adjunta JPEG, PNG, WebP o PDF de hasta 10 MB.
+5. `POST /api/evidence` con `ownerType=Report` valida la capacidad, el rol del reportante y
+   el estado; procesa la imagen, elimina EXIF y calcula SHA-256.
+6. La evidencia queda `available` tras el análisis de seguridad y se asocia al reporte.
+7. La UI confirma: “Evidencia adjuntada. El equipo de conservación podrá consultarla.”
+
+Alternativas:
+
+- Reporte creado por `admin`, por un turista, rechazado o cerrado: `404 NOT_FOUND`.
+- Inspección o intervención como propietario: `404 NOT_FOUND`.
+- Reporte con 10 evidencias: `409 EVIDENCE_LIMIT_REACHED`.
+- El turista intenta listar o descargar evidencia: `403 FORBIDDEN`.
+- El reporte deja de estar abierto entre el listado y la carga: `404 NOT_FOUND`.
+
+Postcondiciones: la evidencia queda privada, asociada al reporte y visible solo para el
+reportante original, los inspectores autorizados y la auditoría de metadatos. El turista no
+conserva historial de reportes ni acceso a la evidencia existente.
+
 ## 4. Secuencias
 
 ### S-01 — Reporte con evidencia
@@ -581,7 +622,7 @@ no se infiere `unescoStatus` del nombre, del circuito ni de la ubicación.
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as Usuario autenticado
+    actor U as Personal autorizado
     participant SPA as Angular SPA
     participant API as API Express
     participant DB as MongoDB
@@ -601,6 +642,34 @@ sequenceDiagram
     API-->>SPA: 202 Evidence pending_scan
     API->>DB: scan result -> available
     API->>EV: insert evidence.available
+```
+
+### S-01b — Aporte ciudadano de evidencia
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor T as Turista
+    participant SPA as Angular SPA
+    participant API as API Express
+    participant DB as MongoDB
+    participant ST as Almacenamiento privado
+    participant EV as DomainEvent
+
+    T->>SPA: Abre /evidencias
+    SPA->>API: GET /api/reports/evidence-queue
+    API->>API: authorize(report.evidence.contribute)
+    API->>DB: reports de historian/inspector abiertos
+    API-->>SPA: 200 proyección segura + paginación
+    T->>SPA: Elige reporte, motivo y archivo
+    SPA->>API: POST /api/evidence (ownerType=Report)
+    API->>API: valida rol del reportante, estado y cupo
+    API->>ST: escribe archivo privado
+    API->>DB: insert Evidence available
+    API->>DB: push evidenceIds en Report
+    API->>EV: insert evidence.uploaded
+    API-->>SPA: 202 Evidence
+    SPA-->>T: Confirmación de aporte
 ```
 
 ### S-02 — Triaje y conversión

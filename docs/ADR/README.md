@@ -26,6 +26,7 @@
 | [ADR-007](./ADR-007-operacion-slo.md) | SLO, RPO/RTO, backups y rollback | Propuesta |
 | [ADR-008](./ADR-008-identidad-chivito.md) | Identidad Chivito, chat HTTP/RAG y celebración de check-in | Aceptada e implementada |
 | [ADR-009](./ADR-009-telegram-mcp.md) | Canal de Telegram vía MCP con identidad vinculada | Aceptada e implementada (MVP) |
+| [ADR-010](./ADR-010-consentimiento-legal.md) | Consentimiento legal demostrable y verificación de correo | Aceptada e implementada |
 
 ## Diseño de Fase 1
 
@@ -49,7 +50,7 @@ corresponde, indican qué partes ya están implementadas y cuáles siguen pendie
 | D-02 | Socket.IO es requisito duro. | Aceptada | Refactor de servidor, ticket y salas server-side. |
 | D-03 | RAG sin proveedor externo en v1 (recuperación léxica y respuesta con citas); UNESCO 100777 es fuente histórica, no estado actual. | Aceptada (revisada 2026-11-17) | Respuesta extractiva con citas; materiales de UNESCO por curación; etiqueta `Histórico 2008`. |
 | D-04 | Para POI no UNESCO se permite búsqueda externa etiquetada. | Aceptada | Guía turística con niveles D/E; asistente técnico no. |
-| D-05 | Los reportes son solo para usuarios autenticados. | Aceptada | `report.create` exige sesión. |
+| D-05 | Los reportes son solo para personal autorizado con sesión. | Aceptada | `report.create` y `report.read.own` exigen sesión y rol autorizado; `user` solo aporta evidencia a reportes abiertos del personal. |
 | D-06 | El cierre exige intervención verificada. | Aceptada | Máquina de estados y verificación por otra persona. |
 | D-07 | La marca pública es FALCONSYNC. | Aceptada | Tokens, textos y metadatos con esa marca. |
 | D-08 | SLO, RPO y RTO quedan a criterio del plan. | Aceptada | Se congelan en Fase 0. |

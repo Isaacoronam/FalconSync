@@ -12,7 +12,10 @@ const DUMMY_PASSWORD_HASH =
   '$2b$12$fzsY9OtowWfzeeAmGs5oU.Hjew9OhAgNZN9mrMx6P/nwy4GSg/hOq';
 
 export function publicUser(user) {
-  return user.toJSON();
+  const data = user.toJSON();
+  data.emailVerified = Boolean(user.emailVerifiedAt);
+  data.accountStatus = user.accountStatus ?? 'legacy';
+  return data;
 }
 
 export function hashPassword(password) {

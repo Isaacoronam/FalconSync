@@ -11,6 +11,7 @@ import RefreshSession from '../databases/models/RefreshSession.js';
 import User from '../databases/models/User.js';
 import { ensureAdmin } from '../microservices/adminBootstrap.js';
 import { hashPassword } from '../microservices/authService.js';
+import { ensureLegalDocuments } from '../microservices/legal/legalService.js';
 import { generateUniqueUsername } from '../microservices/usernameService.js';
 import { seedLocations } from '../seeders/seedLocations.js';
 import { ingestManifest, verifyCorpus } from './ingestRagCorpus.js';
@@ -150,6 +151,7 @@ async function prepareDatabase() {
     AuditLog.init(),
     Panorama.init(),
   ]);
+  await ensureLegalDocuments();
   await seedLocations();
 
   const admin = await ensureAdmin({
@@ -177,6 +179,10 @@ async function prepareDatabase() {
     email: 'inspector2@e2e.local',
     name: 'Inspector Dos E2E',
   });
+  await ensureInspector({
+    email: 'inspector3@e2e.local',
+    name: 'Inspector Tres E2E',
+  });
 
   const historian = await ensureHistorian({
     email: HISTORIAN_EMAIL,
@@ -195,7 +201,7 @@ async function prepareDatabase() {
   }
 
   console.log(
-    '[e2e] Base de datos reiniciada con 23 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, dos inspectores y un historiador.',
+    '[e2e] Base de datos reiniciada con 23 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y un historiador.',
   );
 }
 

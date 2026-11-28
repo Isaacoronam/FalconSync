@@ -2,12 +2,53 @@
   <div class="auth-card auth-card--register">
     <app-auth-brand />
     <p class="auth-card__eyebrow">Cuenta FalconSync</p>
-    <h1 id="register-title">Crea tu cuenta</h1>
-    <p class="auth-card__lead">
-      Regístrate para guardar tu progreso en CoroAventura y proponer experiencias del patrimonio.
-    </p>
+    @if (verification(); as verification) {
+      <h1 id="register-title">Revisa tu correo</h1>
+      <p class="auth-card__lead">
+        Enviamos un enlace de verificación a <strong>{{ verification.email }}</strong>. Ábrelo
+        para demostrar que el correo es tuyo; después aceptarás los documentos legales y recién
+        entonces se activará la cuenta.
+      </p>
 
-    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="verification-panel" role="status">
+        @if (!verification.emailSent) {
+          <p class="form-error" role="alert">
+            La cuenta se creó, pero no pudimos enviar el correo. Usa “Reenviar enlace” o escríbenos
+            a falconsyncgroup&#64;gmail.com.
+          </p>
+        }
+        <p>El enlace vence en 24 horas y solo puede usarse una vez.</p>
+        <ol class="verification-steps">
+          <li>Abre el enlace desde el mismo dispositivo o desde tu teléfono.</li>
+          <li>Acepta por separado los Términos y la Política de Privacidad.</li>
+          <li>Entra al mapa con tu cuenta ya activa.</li>
+        </ol>
+        <p class="verification-panel__hint">
+          Si no llega en unos minutos, revisa la carpeta de spam o reenvía el enlace.
+        </p>
+        <button
+          class="button button--ghost button--block"
+          type="button"
+          [disabled]="resending()"
+          (click)="resend()"
+        >
+          @if (resending()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          {{ resending() ? 'Reenviando…' : 'Reenviar enlace' }}
+        </button>
+        @if (resendMessage()) {
+          <p class="verification-panel__hint" role="status">{{ resendMessage() }}</p>
+        }
+      </div>
+    } @else {
+      <h1 id="register-title">Crea tu cuenta</h1>
+      <p class="auth-card__lead">
+        Regístrate para guardar tu progreso en CoroAventura y proponer experiencias del patrimonio.
+        Primero verificamos tu correo y después aceptas los documentos legales.
+      </p>
+
+      <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
       }
@@ -202,8 +243,18 @@
         }
       </button>
     </form>
+    }
 
     <div class="auth-card__footer">
+      <p class="auth-card__legal">
+        <a routerLink="/legal/terminos">Términos</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/legal/privacidad">Privacidad</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/legal/cookies">Cookies</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/legal/reembolsos">Reembolsos</a>
+      </p>
       <p>¿Ya tienes cuenta? <a routerLink="/login">Iniciar sesión</a></p>
       <p><a routerLink="/">Volver al mapa</a></p>
     </div>

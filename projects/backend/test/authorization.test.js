@@ -15,6 +15,14 @@ describe('Autorización por capacidades', () => {
     assert.equal(hasCapability('admin', 'break_glass.inspection'), false);
     assert.equal(hasCapability('moderator', 'report.read.own'), false);
     assert.equal(hasCapability('toString', 'report.read.own'), false);
+    assert.equal(hasCapability('user', 'report.create'), false);
+    assert.equal(hasCapability('user', 'report.read.own'), false);
+    assert.equal(hasCapability('user', 'evidence.upload'), false);
+    assert.equal(hasCapability('user', 'evidence.read.assigned'), false);
+    assert.equal(hasCapability('user', 'report.evidence.contribute'), true);
+    assert.equal(hasCapability('historian', 'report.evidence.contribute'), false);
+    assert.equal(hasCapability('historian', 'evidence.read.assigned'), true);
+    assert.equal(hasCapability('inspector', 'report.create'), true);
   });
 
   it('falla cerrado para capacidades desconocidas', () => {
@@ -65,5 +73,15 @@ describe('Autorización por capacidades', () => {
       },
     );
     assert.equal(denied.statusCode, 403);
+
+    let reportDenied;
+    requireAnyCapability('report.create')(
+      { user: { role: 'user', mustChangePassword: false } },
+      {},
+      (error) => {
+        reportDenied = error;
+      },
+    );
+    assert.equal(reportDenied.statusCode, 403);
   });
 });

@@ -1,0 +1,75 @@
+<section class="legal-page" aria-labelledby="legal-title">
+  <nav class="legal-nav" aria-label="Documentos legales">
+    <p class="legal-nav__eyebrow">Documentos legales</p>
+    @for (item of documents(); track item.slug) {
+      <a
+        class="legal-nav__link"
+        [routerLink]="['/legal', item.slug]"
+        [class.legal-nav__link--active]="item.slug === document()?.slug"
+        [attr.aria-current]="item.slug === document()?.slug ? 'page' : null"
+      >
+        {{ item.title }}
+      </a>
+    }
+  </nav>
+
+  <div class="legal-paper">
+    @if (loading()) {
+      <p class="legal-paper__status" role="status">Cargando documento…</p>
+    } @else if (error()) {
+      <div class="legal-paper__status" role="alert">
+        <p>{{ error() }}</p>
+        <a routerLink="/">Volver al mapa</a>
+      </div>
+    } @else if (document(); as item) {
+      <header class="legal-paper__header">
+        <p class="legal-paper__eyebrow">FalconSync · Prototipo académico</p>
+        <h1 id="legal-title">{{ item.title }}</h1>
+        <p class="legal-paper__summary">{{ item.summary }}</p>
+        <dl class="legal-paper__meta">
+          <div>
+            <dt>Versión</dt>
+            <dd>{{ item.version }}</dd>
+          </div>
+          <div>
+            <dt>Vigente desde</dt>
+            <dd>{{ formatDate(item.effectiveAt) }}</dd>
+          </div>
+          <div>
+            <dt>Huella del texto</dt>
+            <dd class="legal-paper__hash">{{ item.contentHash }}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div class="legal-paper__body">
+        @for (section of item.sections; track section.heading) {
+          <section class="legal-section">
+            <h2>{{ section.heading }}</h2>
+            @for (paragraph of section.paragraphs; track $index) {
+              <p>{{ paragraph }}</p>
+            }
+            @if (section.items.length > 0) {
+              <ul>
+                @for (listItem of section.items; track $index) {
+                  <li>{{ listItem }}</li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+
+      <footer class="legal-paper__footer">
+        <p>
+          FalconSync es un prototipo académico de la UNEFA Falcón - Coro. No ha sido adoptado
+          oficialmente por la universidad ni representa su posición institucional.
+        </p>
+        <p>
+          Contacto y privacidad:
+          <a href="mailto:falconsyncgroup@gmail.com">falconsyncgroup@gmail.com</a>
+        </p>
+      </footer>
+    }
+  </div>
+</section>

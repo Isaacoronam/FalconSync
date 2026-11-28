@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.delete-warning {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e0b4a9;
+  border-radius: 12px;
+  color: #7d2418;
+  background: #fae9e2;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.delete-warning p {
+  margin: 0;
+}
+
+.delete-warning p + p {
+  margin-top: 0.55rem;
+}
+
+.delete-warning ul {
+  margin: 0.45rem 0;
+  padding-left: 1.15rem;
+}
+
+.delete-warning li + li {
+  margin-top: 0.2rem;
+}
+
+.delete-checkbox {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.delete-checkbox input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.15rem;
+  accent-color: #7d2418;
+  flex: 0 0 auto;
+}

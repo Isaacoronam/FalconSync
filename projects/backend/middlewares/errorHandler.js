@@ -20,6 +20,7 @@ export function errorHandler(error, _request, response, next) {
         code: error.code,
         message: error.message,
         ...(error.details ? { details: error.details } : {}),
+        ...(error.meta ? { meta: error.meta } : {}),
       },
     });
   }

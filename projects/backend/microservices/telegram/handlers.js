@@ -646,7 +646,7 @@ export function registerHandlers(bot, {
         chatId: chatIdOf(ctx),
       });
       await ctx.reply(
-        `Listo, ${result.user?.name ?? 'explorador'}. Tu Telegram quedó vinculado a FalconSync. Ya puedes usar /reportar y /misreportes.`,
+        `Listo, ${result.user?.name ?? 'explorador'}. Tu Telegram quedó vinculado a FalconSync. Consulta los comandos disponibles con /ayuda.`,
         { reply_markup: mainMenu() },
       );
     } catch (error) {

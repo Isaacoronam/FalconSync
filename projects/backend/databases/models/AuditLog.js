@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   'user.role.updated',
   'user.status.updated',
   'user.sessions.revoked',
+  'account.deleted',
   'panorama.created',
   'panorama.updated',
   'panorama.approved',
@@ -32,6 +33,9 @@ export const AUDIT_ACTIONS = [
   'source.embeddings.rebuilt',
   'channel.linked',
   'channel.unlinked',
+  'legal.anchor.created',
+  'legal.consent.exported',
+  'legal.consent.certificate.read',
 ];
 
 const auditLogSchema = new mongoose.Schema(
@@ -69,6 +73,8 @@ const auditLogSchema = new mongoose.Schema(
         'Panorama',
         'SourceDocument',
         'ChannelLink',
+        'ConsentRecord',
+        'ConsentAnchor',
       ],
       index: true,
     },

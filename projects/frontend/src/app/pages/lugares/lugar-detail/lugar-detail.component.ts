@@ -12,6 +12,7 @@ import { DOCUMENT } from '@angular/common';
 import { PageSkeletonComponent } from '../../../components/ui/page-skeleton/page-skeleton.component';
 import { FalconLocation, ImageCredit } from '../../../models/location.model';
 import { PanoramaSummary } from '../../../models/panorama.model';
+import { poiBadgeAsset } from '../../../models/poi-badge.model';
 import { LocationApiService } from '../../../services/location-api.service';
 import { PanoramaApiService } from '../../../services/panorama-api.service';
 import { apiErrorMessage } from '../../../services/utils/api-error';
@@ -48,6 +49,7 @@ export class LugarDetailComponent implements OnInit {
   protected readonly tagLabels = LOCATION_TAG_LABELS;
   protected readonly conservationLabels = CONSERVATION_LABELS;
   protected readonly formatPanoramaDate = formatPanoramaDate;
+  protected readonly poiBadgeAsset = poiBadgeAsset;
 
   ngOnInit(): void {
     const slug = this.route.snapshot.paramMap.get('slug');
@@ -150,6 +152,10 @@ export class LugarDetailComponent implements OnInit {
   }
 
   protected onImageError(event: Event): void {
+    (event.target as HTMLImageElement).hidden = true;
+  }
+
+  protected onBadgeError(event: Event): void {
     (event.target as HTMLImageElement).hidden = true;
   }
 

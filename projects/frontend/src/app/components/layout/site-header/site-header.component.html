@@ -17,6 +17,18 @@
           </a>
         }
 
+        @if (auth.canContributeEvidence()) {
+          <a
+            class="site-nav__link"
+            routerLink="/evidencias"
+            routerLinkActive="site-nav__link--active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenus()"
+          >
+            Aportar evidencia
+          </a>
+        }
+
         @if (areaLinks().length > 0) {
           <div class="site-nav__dropdown">
             <button
@@ -252,6 +264,18 @@
           (click)="closeMobileNav()"
         >
           {{ link.label }}
+        </a>
+      }
+
+      @if (auth.canContributeEvidence()) {
+        <a
+          class="mobile-nav__link"
+          routerLink="/evidencias"
+          routerLinkActive="mobile-nav__link--active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileNav()"
+        >
+          Aportar evidencia
         </a>
       }
     </nav>

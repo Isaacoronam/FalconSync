@@ -43,6 +43,30 @@ export const passwordLimiter = createLimiter({
   message: 'Demasiados cambios de contraseña. Espera 15 minutos.',
 });
 
+export const accountDeletionLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  message: 'Demasiados intentos de eliminación. Espera una hora.',
+});
+
+export const verifyEmailLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  message: 'Demasiados intentos de verificación. Espera 15 minutos.',
+});
+
+export const resendVerificationLimiter = createLimiter({
+  windowMs: config.legal.resendWindowMinutes * 60 * 1000,
+  limit: config.legal.resendLimit,
+  message: 'Demasiados reenvíos de verificación. Intenta más tarde.',
+});
+
+export const consentLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  message: 'Demasiados intentos de consentimiento. Espera 15 minutos.',
+});
+
 export const checkInLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 30,

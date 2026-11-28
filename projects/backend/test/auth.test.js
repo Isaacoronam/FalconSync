@@ -18,7 +18,24 @@ const { default: RefreshSession } = await import(
   '../databases/models/RefreshSession.js'
 );
 const { default: Location } = await import('../databases/models/Location.js');
+const { default: ConsentRecord } = await import(
+  '../databases/models/ConsentRecord.js'
+);
+const { default: ConsentChallenge } = await import(
+  '../databases/models/ConsentChallenge.js'
+);
+const { default: ConsentEvidence } = await import(
+  '../databases/models/ConsentEvidence.js'
+);
+const { default: ConsentAnchor } = await import(
+  '../databases/models/ConsentAnchor.js'
+);
 const { ensureAdmin } = await import('../microservices/adminBootstrap.js');
+const { registerVerifiedUser } = await import('./helpers/registerUser.js');
+const { ensureLegalTestDocuments } = await import('./helpers/registerUser.js');
+const { findLastOutboxMessageFor } = await import(
+  '../microservices/mailService.js'
+);
 
 const USER_PASSWORD = 'UsuarioSegura123';
 const COOKIE_NAME = 'falconsync_refresh';
@@ -41,7 +58,7 @@ function cookiePair(response) {
   return refreshCookie(response).split(';')[0];
 }
 
-async function register(overrides = {}) {
+async function registerRequest(overrides = {}) {
   return request(app)
     .post('/api/auth/register')
     .send({
@@ -53,6 +70,23 @@ async function register(overrides = {}) {
     });
 }
 
+async function register(overrides = {}) {
+  const result = await registerVerifiedUser(app, {
+    password: USER_PASSWORD,
+    ...overrides,
+  });
+
+  return result.consented;
+}
+
+function tokenFromEmail(email) {
+  const message = findLastOutboxMessageFor(email);
+  const match = message?.text.match(/\/verificar-correo\?token=([A-Za-z0-9_-]+)/);
+
+  assert.ok(match, 'El correo de verificación debe incluir un token');
+  return match[1];
+}
+
 async function login(email = 'ana@example.com', password = USER_PASSWORD) {
   return request(app).post('/api/auth/login').send({ email, password });
 }
@@ -60,7 +94,16 @@ async function login(email = 'ana@example.com', password = USER_PASSWORD) {
 describe('Autenticación FalconSync', () => {
   before(async () => {
     await connectDB();
-    await Promise.all([User.init(), RefreshSession.init(), Location.init()]);
+    await ensureLegalTestDocuments();
+    await Promise.all([
+      User.init(),
+      RefreshSession.init(),
+      Location.init(),
+      ConsentRecord.init(),
+      ConsentChallenge.init(),
+      ConsentEvidence.init(),
+      ConsentAnchor.init(),
+    ]);
   });
 
   beforeEach(async () => {
@@ -68,6 +111,10 @@ describe('Autenticación FalconSync', () => {
       RefreshSession.deleteMany({}),
       User.deleteMany({}),
       Location.deleteMany({}),
+      ConsentRecord.deleteMany({}),
+      ConsentChallenge.deleteMany({}),
+      ConsentEvidence.deleteMany({}),
+      ConsentAnchor.deleteMany({}),
     ]);
   });
 
@@ -76,44 +123,128 @@ describe('Autenticación FalconSync', () => {
       RefreshSession.deleteMany({}),
       User.deleteMany({}),
       Location.deleteMany({}),
+      ConsentRecord.deleteMany({}),
+      ConsentChallenge.deleteMany({}),
+      ConsentEvidence.deleteMany({}),
+      ConsentAnchor.deleteMany({}),
     ]);
     await disconnectDB();
   });
 
-  it('registra un usuario y entrega un access token sin exponer el hash', async () => {
-    const response = await register({ email: 'Ana@Example.com' });
+  it('registra, verifica el correo y exige consentimiento antes de crear la sesión', async () => {
+    const registered = await registerRequest({ email: 'Ana@Example.com' });
 
-    assert.equal(response.status, 201);
-    assert.ok(response.body.data.accessToken);
-    assert.equal(response.body.data.user.email, 'ana@example.com');
-    assert.equal(response.body.data.user.name, 'Ana');
-    assert.equal(response.body.data.user.surname, 'Pérez');
-    assert.equal(response.body.data.user.role, 'user');
-    assert.equal(response.body.data.user.passwordHash, undefined);
+    assert.equal(registered.status, 201);
+    assert.equal(registered.body.data.requiresEmailVerification, true);
+    assert.equal(registered.body.data.emailSent, true);
+    assert.equal(registered.body.data.accessToken, undefined);
+    assert.equal(registered.headers['set-cookie'], undefined);
+    assert.equal(registered.body.data.user.email, 'ana@example.com');
+    assert.equal(registered.body.data.user.name, 'Ana');
+    assert.equal(registered.body.data.user.surname, 'Pérez');
+    assert.equal(registered.body.data.user.accountStatus, 'pending_email');
+    assert.equal(registered.body.data.user.passwordHash, undefined);
 
-    const cookie = refreshCookie(response);
+    const verificationMessage = findLastOutboxMessageFor('ana@example.com');
+    assert.ok(verificationMessage);
+    assert.match(verificationMessage.html, /cid:falconsync-logo/);
+    assert.equal(verificationMessage.attachments?.[0]?.cid, 'falconsync-logo');
+    assert.equal(
+      verificationMessage.attachments?.[0]?.contentType,
+      'image/png',
+    );
+
+    const pendingLogin = await login();
+    assert.equal(pendingLogin.status, 403);
+    assert.equal(pendingLogin.body.error.code, 'EMAIL_NOT_VERIFIED');
+
+    const verified = await request(app)
+      .post('/api/auth/verify-email')
+      .send({ token: tokenFromEmail('ana@example.com') });
+
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+    assert.equal(verified.body.data.status, 'pending_consent');
+    assert.ok(verified.body.data.consentTicket);
+    assert.deepEqual(
+      verified.body.data.documents.map((document) => document.slug).sort(),
+      ['privacidad', 'terminos'],
+    );
+
+    const versions = Object.fromEntries(
+      verified.body.data.documents.map((document) => [
+        document.slug,
+        document.version,
+      ]),
+    );
+
+    const incomplete = await request(app)
+      .post('/api/auth/consent')
+      .send({
+        ticket: verified.body.data.consentTicket,
+        acceptedTerms: true,
+        acceptedPrivacy: false,
+        termsVersion: versions.terminos,
+        privacyVersion: versions.privacidad,
+      });
+
+    assert.equal(incomplete.status, 400);
+    assert.equal(incomplete.body.error.code, 'CONSENT_REQUIRED');
+    assert.equal(
+      await ConsentRecord.countDocuments({ subjectEmail: 'ana@example.com' }),
+      0,
+    );
+
+    const consentRequired = await login();
+    assert.equal(consentRequired.status, 403);
+    assert.equal(consentRequired.body.error.code, 'CONSENT_REQUIRED');
+    assert.ok(consentRequired.body.error.meta.consentTicket);
+
+    const consented = await request(app)
+      .post('/api/auth/consent')
+      .send({
+        ticket: consentRequired.body.error.meta.consentTicket,
+        acceptedTerms: true,
+        acceptedPrivacy: true,
+        termsVersion: versions.terminos,
+        privacyVersion: versions.privacidad,
+      });
+
+    assert.equal(consented.status, 200, JSON.stringify(consented.body));
+    assert.ok(consented.body.data.accessToken);
+    assert.equal(consented.body.data.user.accountStatus, 'active');
+    assert.equal(consented.body.data.user.emailVerified, true);
+
+    const cookie = refreshCookie(consented);
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /SameSite=Strict/i);
     assert.match(cookie, /Path=\/api\/auth/i);
 
     const me = await request(app)
       .get('/api/auth/me')
-      .set('Authorization', `Bearer ${response.body.data.accessToken}`);
+      .set('Authorization', `Bearer ${consented.body.data.accessToken}`);
 
     assert.equal(me.status, 200);
     assert.equal(me.body.data.user.email, 'ana@example.com');
+
+    const records = await ConsentRecord.find({
+      subjectEmail: 'ana@example.com',
+    }).lean();
+    assert.equal(records.length, 2);
+    assert.ok(records.every((record) => record.subjectEmailVerified === true));
+    assert.ok(records.every((record) => record.accepted === true));
+    assert.ok(records.every((record) => record.contentHash.length === 64));
   });
 
   it('rechaza correos duplicados sin distinguir mayúsculas', async () => {
     await register();
-    const duplicate = await register({ email: 'ANA@example.com' });
+    const duplicate = await registerRequest({ email: 'ANA@example.com' });
 
     assert.equal(duplicate.status, 409);
     assert.equal(duplicate.body.error.code, 'EMAIL_IN_USE');
   });
 
   it('valida nombre, correo y fortaleza de la contraseña', async () => {
-    const response = await register({
+    const response = await registerRequest({
       name: 'A',
       email: 'correo-invalido',
       password: 'corta',
@@ -125,7 +256,7 @@ describe('Autenticación FalconSync', () => {
   });
 
   it('rechaza números y símbolos en nombre o apellido', async () => {
-    const response = await register({
+    const response = await registerRequest({
       name: 'Ana2',
       surname: 'Pérez!',
       email: 'ana-numeros@example.com',
@@ -138,7 +269,7 @@ describe('Autenticación FalconSync', () => {
   });
 
   it('exige apellido y limita nombre y apellido a 16 caracteres', async () => {
-    const missing = await register({
+    const missing = await registerRequest({
       surname: '',
       email: 'sin-apellido@example.com',
     });
@@ -149,7 +280,7 @@ describe('Autenticación FalconSync', () => {
       ),
     );
 
-    const tooLong = await register({
+    const tooLong = await registerRequest({
       name: 'Alejandra',
       surname: 'Fernández de la Cruz',
       email: 'apellido-largo@example.com',
@@ -163,7 +294,7 @@ describe('Autenticación FalconSync', () => {
   });
 
   it('acepta acentos, espacios internos, guiones y apóstrofes', async () => {
-    const response = await register({
+    const response = await registerRequest({
       name: 'María José',
       surname: "O'Brien-Pérez",
       email: 'maria@example.com',

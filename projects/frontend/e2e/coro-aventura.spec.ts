@@ -1,4 +1,5 @@
 import { APIRequestContext, Page, expect, test } from '@playwright/test';
+import { registerVerifiedUser } from './helpers/registration';
 
 const ADMIN_EMAIL = 'admin@e2e.local';
 const ADMIN_PASSWORD = 'AdminE2E12345';
@@ -30,15 +31,12 @@ test.use({ permissions: ['geolocation'] });
 async function crearUsuario(request: APIRequestContext): Promise<UsuarioE2E> {
   const email = `explorador-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@e2e.local`;
 
-  const registro = await request.post(`${BACKEND_URL}/api/auth/register`, {
-    data: {
-      name: 'Explorador',
-      surname: 'Visitante',
-      email,
-      password: EXPLORER_PASSWORD,
-    },
+  await registerVerifiedUser(request, {
+    name: 'Explorador',
+    surname: 'Visitante',
+    email,
+    password: EXPLORER_PASSWORD,
   });
-  expect(registro.ok(), 'registrar usuario E2E').toBeTruthy();
 
   return { email, password: EXPLORER_PASSWORD };
 }
@@ -203,18 +201,82 @@ test('check-in válido felicita, otorga insignia y enlaza la ficha del lugar', a
   await visitarLugar(page, cathedral);
   const celebration = page.getByRole('dialog', { name: /Felicidades/i });
   await expect(celebration).toBeVisible();
+  await expect(celebration).toContainText('¡Un lugar más descubierto en nuestro hermoso Falcón!');
+  await expect(celebration.locator('.celebration__bubble--one')).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: 'test-results/checkin-celebration-phase1.png', fullPage: false });
+
+  await page.getByRole('button', { name: 'Saltar animación' }).click();
+  await expect(celebration).toContainText('¡Has ganado una insignia!');
   await expect(celebration).toContainText('Catedral de Coro');
-  await expect(celebration.locator('.celebration__badge-image')).toBeVisible();
+  await expect(celebration.locator('.celebration__bubble--two')).toHaveCSS('opacity', '1');
+  await expect(celebration.locator('.celebration__actions')).toHaveCSS('opacity', '1');
+  await expect(celebration.locator('.celebration__badge-image')).toHaveAttribute(
+    'src',
+    /images\/badges\/pois\/catedral-de-coro\.png$/,
+  );
+  await expect
+    .poll(() =>
+      celebration
+        .locator('.celebration__badge-image')
+        .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    )
+    .toBe(true);
+
   await page.screenshot({ path: 'test-results/checkin-celebration.png', fullPage: false });
   await page.getByRole('button', { name: 'Seguir explorando' }).click();
   await expect(celebration).toBeHidden();
-  await expect(
-    page.locator('.checkin-logro').filter({ hasText: 'Catedral de Coro' }),
-  ).toBeVisible();
+
+  const earnedBadge = page.locator('.checkin-logro').filter({ hasText: 'Catedral de Coro' });
+  await expect(earnedBadge).toBeVisible();
+  await expect(earnedBadge.locator('.checkin-logro__icono')).toHaveAttribute(
+    'src',
+    /images\/badges\/pois\/catedral-de-coro\.png$/,
+  );
   await expect(page.locator('.checkin-chivito')).toContainText('Catedral de Coro');
   await page.getByRole('link', { name: 'Volver a la historia del lugar' }).click();
   await expect(page).toHaveURL(/\/lugares\/catedral-de-coro$/);
   await expect(page.locator('h1')).toContainText('Catedral de Coro');
+  await expect(page.locator('.lugar-article__badge img')).toHaveAttribute(
+    'src',
+    /images\/badges\/pois\/catedral-de-coro\.png$/,
+  );
+});
+
+test('la celebración de insignia se adapta a móvil', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const { cathedral } = await configurarEntorno(request);
+  const usuario = await crearUsuario(request);
+
+  await login(page, usuario.email, usuario.password);
+  await visitarLugar(page, cathedral);
+
+  const celebration = page.getByRole('dialog', { name: /Felicidades/i });
+  await expect(celebration).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Saltar animación' })).toBeVisible();
+  await expect(celebration.locator('.celebration__bubble--one')).toHaveCSS('opacity', '1');
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  await page.screenshot({
+    path: 'test-results/checkin-celebration-mobile-phase1.png',
+    fullPage: false,
+  });
+
+  await page.getByRole('button', { name: 'Saltar animación' }).click();
+  await expect(celebration.locator('.celebration__bubble--two')).toHaveCSS('opacity', '1');
+  await expect(celebration.locator('.celebration__actions')).toHaveCSS('opacity', '1');
+  await expect(celebration.locator('.celebration__badge-image')).toBeVisible();
+  await page.screenshot({
+    path: 'test-results/checkin-celebration-mobile-phase2.png',
+    fullPage: false,
+  });
+
+  await page.getByRole('button', { name: 'Seguir explorando' }).click();
+  await expect(celebration).toBeHidden();
 });
 
 test('check-in duplicado y fuera de radio rechazados', async ({ page, request }) => {

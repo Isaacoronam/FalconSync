@@ -1,4 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
+import { completeRegistration } from './helpers/registration';
 
 const ADMIN_EMAIL = 'admin@e2e.local';
 const ADMIN_PASSWORD = 'AdminE2E12345';
@@ -12,7 +13,10 @@ async function login(page: Page, email: string, password: string): Promise<void>
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
-test('protege /admin, registra, conserva la sesión y cierra sesión', async ({ page }) => {
+test('protege /admin, registra, conserva la sesión y cierra sesión', async ({
+  page,
+  request,
+}) => {
   const email = `usuario-${Date.now()}@example.com`;
 
   await page.goto('/admin');
@@ -28,6 +32,12 @@ test('protege /admin, registra, conserva la sesión y cierra sesión', async ({ 
   await page.locator('#register-password').fill('UsuarioE2E123');
   await page.locator('#register-confirm-password').fill('UsuarioE2E123');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+  await expect(page.locator('#register-title')).toContainText('Revisa tu correo');
+  await expect(page.locator('.auth-card')).toContainText(email);
+
+  await completeRegistration(request, email);
+  await login(page, email, 'UsuarioE2E123');
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('.site-nav__user')).toContainText('Usuario Prueba');

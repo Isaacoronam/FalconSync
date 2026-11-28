@@ -6,14 +6,16 @@ import { of } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { SiteHeaderComponent } from './site-header.component';
 
-function authenticatedAuthStub() {
+function authenticatedAuthStub(role: 'user' | 'inspector' = 'user') {
+  const staff = role === 'inspector';
+
   return {
     currentUser: signal({
       id: 'user-1',
       name: 'Ana',
       surname: 'Pérez',
       email: 'ana@example.com',
-      role: 'user' as const,
+      role,
       isActive: true,
       mustChangePassword: false,
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -21,11 +23,17 @@ function authenticatedAuthStub() {
     }),
     isAuthenticated: signal(true),
     isAdmin: signal(false),
-    canCreateReport: signal(true),
+    canCreateReport: signal(staff),
+    canReadOwnReports: signal(staff),
+    canContributeEvidence: signal(!staff),
     canPublishPanoramas: signal(false),
-    isInspector: signal(false),
+    isInspector: signal(staff),
     logout: () => of(void 0),
   };
+}
+
+function staffAuthStub() {
+  return authenticatedAuthStub('inspector');
 }
 
 async function createHeader(authStub?: ReturnType<typeof authenticatedAuthStub>) {
@@ -60,7 +68,7 @@ describe('SiteHeaderComponent', () => {
     expect(element.textContent).toContain('Crear cuenta');
   });
 
-  it('muestra el nombre completo y las áreas del usuario autenticado', async () => {
+  it('muestra el nombre completo y el acceso directo a aportar evidencia del turista', async () => {
     const fixture = await createHeader(authenticatedAuthStub());
     const element = fixture.nativeElement as HTMLElement;
 
@@ -72,6 +80,21 @@ describe('SiteHeaderComponent', () => {
 
     expect(element.querySelector('#account-menu')?.textContent).toContain('Mi perfil');
     expect(element.querySelector('#account-menu')?.textContent).toContain('Cambiar contraseña');
+
+    expect(element.textContent).toContain('Aportar evidencia');
+    expect(element.textContent).not.toContain('Reportes');
+
+    const areasTrigger = [...element.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent?.includes('Áreas'),
+    );
+    expect(areasTrigger).toBeUndefined();
+  });
+
+  it('mantiene Reportes en Áreas para el personal autorizado', async () => {
+    const fixture = await createHeader(staffAuthStub());
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).not.toContain('Aportar evidencia');
 
     const areasTrigger = [...element.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
       button.textContent?.includes('Áreas'),

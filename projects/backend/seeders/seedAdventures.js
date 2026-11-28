@@ -18,12 +18,12 @@ export const adventures = [
       "La Ruta del Casco Histórico propone un recorrido peatonal por cinco lugares emblemáticos de Santa Ana de Coro. La visita comienza frente a la Catedral, continúa por dos casonas coloniales, atraviesa la Plaza Bolívar y cierra en el Arco de la Federación. Cada parada invita a observar la arquitectura, el trazado urbano y la memoria de una ciudad inscrita en la Lista del Patrimonio Mundial. El recorrido está pensado para hacerse con calma, en familia o en grupo, y puede completarse en unas dos horas. Las paradas son independientes: cada check-in queda registrado aunque no se complete la ruta en un solo día.",
     difficulty: "easy",
     estimatedMinutes: 120,
-    coverImage: "/images/locations/catedral-de-coro.jpg",
+    coverImage: "/images/locations/catedral-de-coro-02.jpg",
     badge: {
       name: "Cronista de Coro",
       description:
         "Completa las cinco paradas de la Ruta del Casco Histórico y recibe la insignia de cronista.",
-      image: "/images/locations/arco-de-la-federacion.jpg",
+      image: "/images/locations/catedral-de-coro-03.jpg",
     },
     status: "published",
     stops: [

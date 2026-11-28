@@ -28,12 +28,23 @@ distintos, la cookie dejará de enviarse y habrá que revisar el diseño.
 
 | Método | Ruta | Acceso | Resultado |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | Público, rate limit | Crea usuario `user` con nombre y apellido, sesión y cookie. |
-| `POST` | `/api/auth/login` | Público, rate limit | Devuelve access token, usuario y cookie. |
+| `POST` | `/api/auth/register` | Público, rate limit | Crea usuario `pending_email`, envía verificación y **no** crea sesión. |
+| `POST` | `/api/auth/resend-verification` | Público, rate limit | Reenvía el enlace con respuesta genérica. |
+| `POST` | `/api/auth/verify-email` | Público, token de un uso | Marca el correo verificado y devuelve un ticket de consentimiento. |
+| `POST` | `/api/auth/consent` | Público, ticket de un uso | Registra Términos y Privacidad y crea la sesión. |
+| `POST` | `/api/auth/login` | Público, rate limit | Devuelve access token, usuario y cookie; bloquea cuentas pendientes. |
+| `GET` | `/api/legal/documents` | Público | Documentos legales vigentes. |
+| `GET` | `/api/legal/status` | Bearer | Consentimientos aceptados y pendientes. |
+| `POST` | `/api/legal/accept` | Bearer | Re-consentimiento tras cambiar la versión legal. |
+| `GET` | `/api/admin/legal/consent-records` | Bearer + rol `admin` | Registros de consentimiento paginados. |
+| `GET` | `/api/admin/legal/consent-records/:id/certificate` | Bearer + rol `admin` | Constancia y verificación de ancla. |
+| `GET` | `/api/admin/legal/consent-records/export` | Bearer + rol `admin` | Exportación JSON. |
+| `POST` | `/api/admin/legal/anchors` | Bearer + rol `admin` | Ancla diaria de consentimientos. |
 | `POST` | `/api/auth/refresh` | Cookie + origen confiable | Rota la sesión y devuelve un access token nuevo. |
 | `POST` | `/api/auth/logout` | Cookie | Revoca la sesión y borra la cookie. |
 | `GET` | `/api/auth/me` | Bearer | Devuelve el usuario autenticado. |
 | `POST` | `/api/auth/change-password` | Bearer | Cambia la contraseña, incrementa `tokenVersion` y revoca las demás sesiones. |
+| `POST` | `/api/auth/delete-account` | Bearer + contraseña | Elimina el contenido personal, anonimiza la cuenta, revoca sesiones y audita; conserva la evidencia de consentimiento. |
 | `GET` | `/api/profile/me` | Bearer | Perfil privado, estadísticas y últimos check-in. |
 | `PATCH` | `/api/profile/me` | Bearer | Edita nombre, apellido, `username` y biografía. |
 | `GET` | `/api/profile/avatar` | Bearer | Sirve el avatar del usuario autenticado. |
@@ -48,9 +59,10 @@ distintos, la cookie dejará de enviarse y habrá que revisar el diseño.
 | `*` | `/api/admin/locations/*` | Bearer + rol `admin` | CRUD de POI, imágenes, archivo y restauración. |
 | `GET` | `/api/admin/audit` | Bearer + rol `admin` | Historial de acciones administrativas. |
 
-Errores relevantes: `INVALID_CREDENTIALS`, `EMAIL_IN_USE`, `AUTHENTICATION_REQUIRED`,
-`INVALID_ACCESS_TOKEN`, `SESSION_REVOKED`, `PASSWORD_CHANGE_REQUIRED`, `FORBIDDEN`,
-`RATE_LIMITED`.
+Errores relevantes: `INVALID_CREDENTIALS`, `EMAIL_IN_USE`, `EMAIL_NOT_VERIFIED`,
+`CONSENT_REQUIRED`, `INVALID_OR_EXPIRED_TOKEN`, `LEGAL_DOCUMENTS_CHANGED`,
+`LEGAL_RECONSENT_REQUIRED`, `AUTHENTICATION_REQUIRED`, `INVALID_ACCESS_TOKEN`,
+`SESSION_REVOKED`, `PASSWORD_CHANGE_REQUIRED`, `FORBIDDEN`, `RATE_LIMITED`.
 
 ### Registro con nombre y apellido
 
@@ -65,6 +77,48 @@ Errores relevantes: `INVALID_CREDENTIALS`, `EMAIL_IN_USE`, `AUTHENTICATION_REQUI
   para evitar colisiones.
 - Las cuentas creadas antes de esta regla conservan `surname` vacío; la interfaz muestra
   el nombre disponible y permite completar el apellido desde el perfil.
+- El registro crea la cuenta en `pending_email` y responde `requiresEmailVerification`. No
+  emite access token ni cookie.
+
+### Verificación de correo y consentimiento
+
+1. El servidor crea un token aleatorio de 32 bytes y guarda solo su SHA-256 en
+   `ConsentChallenge`, con vencimiento de 24 horas.
+2. El enlace apunta a `PUBLIC_WEB_URL/verificar-correo?token=...`. El frontend lo envía por
+   `POST`, borra el token de la URL y no lo registra en logs.
+3. Al verificar, la cuenta pasa a `pending_consent` y recibe un ticket de 30 minutos.
+4. La pantalla muestra dos casillas separadas, nunca premarcadas: Términos y Privacidad.
+5. Al aceptar, se guardan dos `ConsentRecord` con versión, hash, fecha del servidor, correo
+   verificado y evidencia de red. Después se activa la cuenta y se crea la sesión.
+6. Los tokens son de un solo uso. Reenviar el correo o volver a iniciar sesión invalida el
+   anterior.
+7. Si cambia una versión legal, el middleware bloquea las escrituras con
+   `LEGAL_RECONSENT_REQUIRED` hasta que el usuario acepte la nueva versión en
+   `/legal/aceptar`.
+
+El detalle completo está en [`LEGAL.md`](./LEGAL.md). Los usuarios legados sin
+`accountStatus` conservan el acceso; su migración a re-consentimiento sigue pendiente.
+
+El correo de verificación usa la plantilla `microservices/email/verificationEmail.js`: emblema y
+panorama de Médanos incrustados por CID, una sola llamada a la acción, enlace de respaldo,
+versión texto plano y enlaces a Términos, Privacidad y Cookies. El diseño completo está en
+[`DISENO-UX.md`](./DISENO-UX.md).
+
+### Eliminación de cuenta
+
+1. La persona autenticada abre `/eliminar-cuenta` desde la zona de peligro del perfil.
+2. Escribe su contraseña actual, la palabra `ELIMINAR` y confirma que entiende las
+   consecuencias.
+3. El backend verifica la contraseña y rechaza la operación para roles administrativos o
+   institucionales.
+4. Se eliminan avatar, fotos de check-in, visitas, insignias, conversaciones, vinculación de
+   Telegram, tokens y sesiones.
+5. La cuenta se convierte en un tombstone: correo `deleted+<id>@falconsync.invalid`, sin
+   nombre, biografía ni contraseña utilizable. El correo original queda libre para un nuevo
+   registro.
+6. `ConsentRecord` y `ConsentEvidence` se conservan por el plazo legal de 5 años. Se registra
+   `account.deleted` en la auditoría.
+7. La respuesta borra la cookie de refresco y el frontend limpia la sesión.
 
 ## Flujo del frontend
 
@@ -88,6 +142,11 @@ Variables nuevas en `projects/backend/.env.example`:
 - `JWT_ACCESS_SECRET` y `JWT_REFRESH_SECRET`: obligatorias, mínimo 32 caracteres.
 - `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS`, `BCRYPT_COST`.
 - `REFRESH_COOKIE_NAME`, `COOKIE_SECURE`, `TRUST_PROXY`.
+- `PUBLIC_WEB_URL`, `EMAIL_VERIFICATION_TTL_MINUTES`, `CONSENT_TICKET_TTL_MINUTES`,
+  `EMAIL_RESEND_LIMIT`, `EMAIL_RESEND_WINDOW_MINUTES`.
+- `CONSENT_EVIDENCE_RETENTION_DAYS`, `PENDING_ACCOUNT_TTL_DAYS`,
+  `CONSENT_ANCHOR_SECRET`, `CONSENT_STORE_RAW_IP`.
+- `MAIL_TRANSPORT`, `MAIL_FROM`, `MAIL_REPLY_TO`, `MAIL_OUTBOX_FILE` y `SMTP_*`.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: solo para el script de bootstrap.
 
 El `.env` local está ignorado por Git y fue generado con secretos aleatorios. El
@@ -96,27 +155,37 @@ y debe cambiarse en el primer acceso.
 
 ## Verificación
 
-- 15 pruebas backend de autenticación y autorización.
-- 190 pruebas backend en total, incluidas las del perfil privado, roles, conservación,
-  evidencias, panoramas y seeds (verificado el 2026-11-26).
-- 111 pruebas frontend en total (verificado el 2026-11-26).
-- 48 pruebas E2E con navegador real. En modo rápido: 42 aprobadas y 6 omitidas (las cinco
-  del corpus RAG y el caso de los 23 lugares). En modo `npm run e2e:rag`: 47 aprobadas y
-  1 omitida (el caso que valida el estado sin corpus). Incluyen registro con
-  nombre/apellido, validación de caracteres, persistencia tras recarga, logout, acceso
-  admin, cambio obligatorio, bloqueo de usuario normal, CRUD de POI, perfil, avatar,
-  check-in con foto, gestión de rol/estado/sesiones, navegación móvil accesible, skeletons,
-  sticky header, catálogo con búsqueda/filtros/galería y las respuestas de los 23 lugares.
-- `npm run verify` completo en verde el 2026-11-26: backend 190, frontend 111, build y E2E.
-- `npm run e2e:rag` en verde el 2026-11-26: 47/48 con S-033 y una omisión esperada.
+- 19 pruebas backend de autenticación, autorización y eliminación de cuenta.
+- 205 pruebas backend en total, incluidas las del perfil privado, roles, conservación,
+  evidencias, panoramas, consentimiento legal, plantilla de correo y seeds (verificado el
+  2026-11-27).
+- 121 pruebas frontend en total (verificado el 2026-11-27).
+- 53 pruebas E2E con navegador real. En modo rápido: 47 aprobadas y 6 omitidas (las cinco
+  del corpus RAG y el caso de los 23 lugares). La ejecución con RAG no forma parte de esta
+  validación. Incluyen registro con
+  nombre/apellido, verificación de correo, consentimiento separado, reutilización de enlaces,
+  eliminación de cuenta con contraseña, persistencia tras recarga, logout, acceso admin, cambio
+  obligatorio, bloqueo de usuario normal, CRUD de POI, perfil, avatar, check-in con foto,
+  gestión de rol/estado/sesiones, navegación móvil accesible, skeletons, sticky header,
+  catálogo con búsqueda/filtros/galería y las respuestas de los 23 lugares.
+- `npm run verify` completo en verde el 2026-11-27: backend 205, frontend 121, build y E2E
+  47 aprobadas + 6 omitidas.
+- Correo de verificación probado por SMTP real con el emblema y el panorama CID (2026-11-27).
+- `npm run e2e:rag` no se ejecutó en esta validación; la última referencia en verde es del
+  2026-11-26 (47/48).
 - `npm audit --omit=dev`: 0 vulnerabilidades en backend y frontend (verificación previa).
 
 El contrato detallado del perfil, el avatar y las fotos está en [`PERFIL.md`](./PERFIL.md).
 
 ## Límites conocidos
 
-- No hay verificación de correo, recuperación de contraseña ni MFA. El usuario no puede
-  listar ni cerrar sus propias sesiones; solo un administrador puede revocarlas.
+- No hay recuperación de contraseña ni MFA. El usuario no puede listar ni cerrar sus propias
+  sesiones; solo un administrador puede revocarlas.
+- No hay cambio de correo autoservicio ni exportación autoservicio de datos. La eliminación
+  de cuenta con contraseña sí está disponible en `/eliminar-cuenta` para el rol `user`; las
+  cuentas administrativas o institucionales se gestionan con un administrador.
+- Los usuarios existentes sin `accountStatus` no están obligados a re-consentir. Antes de un
+  despliegue público hay que decidir y ejecutar la migración.
 - La detección de reutilización de un refresh token rechaza el token viejo, pero no
   revoca automáticamente toda la familia de sesiones.
 - El rate limit se desactiva cuando `NODE_ENV=test`; sus umbrales no están cubiertos por

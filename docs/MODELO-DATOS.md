@@ -692,7 +692,7 @@ una sola vez. No se persiste en MongoDB. El detalle está en
 | `heritageassets` | `{ unescoStatus: 1 }` | Filtro patrimonial. |
 | `heritageassets` | `{ geometry: '2dsphere' }` | Consultas espaciales. |
 | `reports` | `{ state: 1, createdAt: -1 }` | Bandeja de triaje. |
-| `reports` | `{ reporterId: 1, createdAt: -1 }` | Mis reportes. |
+| `reports` | `{ reporterId: 1, createdAt: -1 }` | Reportes del personal por autor. |
 | `reports` | `{ inspectionId: 1 }` único sparse | Conversión única. |
 | `reports` | `{ heritageAssetId: 1, createdAt: -1 }` | Historial por activo. |
 | `reports` | `{ locationId: 1, createdAt: -1 }` | Historial por POI. |

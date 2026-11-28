@@ -127,4 +127,5 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'location.image.removed': 'Imagen eliminada',
   'channel.linked': 'Canal vinculado',
   'channel.unlinked': 'Canal desvinculado',
+  'account.deleted': 'Cuenta eliminada',
 };

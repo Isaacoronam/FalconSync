@@ -211,6 +211,22 @@
   font-size: 1.15rem;
 }
 
+.perfil__panel--peligro {
+  border-color: #e0b4a9;
+  background: #fff9f6;
+}
+
+.perfil__panel--peligro h2 {
+  color: #7d2418;
+}
+
+.perfil__peligro-texto {
+  margin: 0 0 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
 .perfil__form {
   display: flex;
   flex-direction: column;

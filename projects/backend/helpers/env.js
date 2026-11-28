@@ -51,6 +51,67 @@ export const config = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   trustProxy: toBoolean(process.env.TRUST_PROXY, false),
+  app: {
+    // URL pública de la SPA. Se usa para construir el enlace de verificación
+    // de correo; nunca se envía el token a un dominio distinto.
+    publicWebUrl: (
+      process.env.PUBLIC_WEB_URL?.trim() || 'http://localhost:4200'
+    ).replace(/\/+$/, ''),
+  },
+  legal: {
+    emailVerificationTtlMinutes: toPositiveInteger(
+      process.env.EMAIL_VERIFICATION_TTL_MINUTES,
+      24 * 60,
+    ),
+    consentTtlMinutes: toPositiveInteger(
+      process.env.CONSENT_TICKET_TTL_MINUTES,
+      30,
+    ),
+    resendLimit: toPositiveInteger(process.env.EMAIL_RESEND_LIMIT, 3),
+    resendWindowMinutes: toPositiveInteger(
+      process.env.EMAIL_RESEND_WINDOW_MINUTES,
+      60,
+    ),
+    evidenceRetentionDays: toPositiveInteger(
+      process.env.CONSENT_EVIDENCE_RETENTION_DAYS,
+      5 * 365,
+    ),
+    pendingAccountTtlDays: toPositiveInteger(
+      process.env.PENDING_ACCOUNT_TTL_DAYS,
+      7,
+    ),
+    // Secreto dedicado para el HMAC de las anclas. Si falta, legalService
+    // deriva uno del secreto de acceso y avisa en el arranque.
+    anchorSecret: process.env.CONSENT_ANCHOR_SECRET?.trim() || '',
+    // La IP completa solo se guarda si se habilita explícitamente. El hash
+    // HMAC se guarda siempre para poder correlacionar sin conservar el dato
+    // crudo.
+    storeRawIp: toBoolean(process.env.CONSENT_STORE_RAW_IP, true),
+  },
+  mail: {
+    transport: process.env.MAIL_TRANSPORT === 'smtp' ? 'smtp' : 'outbox',
+    from:
+      process.env.MAIL_FROM?.trim() ||
+      'FalconSync <falconsyncgroup@gmail.com>',
+    replyTo:
+      process.env.MAIL_REPLY_TO?.trim() || 'falconsyncgroup@gmail.com',
+    outboxFile: path.resolve(
+      process.env.MAIL_OUTBOX_FILE?.trim() ||
+        path.join(backendRoot, 'logs', 'mail-outbox.jsonl'),
+    ),
+    // En pruebas solo se escribe el buzón si el entorno lo pide de forma
+    // explícita. La suite E2E lo hace para poder leer el enlace sin un
+    // proveedor de correo real.
+    outboxFileEnabled:
+      nodeEnv !== 'test' || Boolean(process.env.MAIL_OUTBOX_FILE?.trim()),
+    smtp: {
+      host: process.env.SMTP_HOST?.trim() || '',
+      port: toPositiveInteger(process.env.SMTP_PORT, 587),
+      secure: toBoolean(process.env.SMTP_SECURE, false),
+      user: process.env.SMTP_USER?.trim() || '',
+      pass: process.env.SMTP_PASS || '',
+    },
+  },
   auth: {
     accessSecret: requireSecret('JWT_ACCESS_SECRET'),
     refreshSecret: requireSecret('JWT_REFRESH_SECRET'),
@@ -234,5 +295,92 @@ if (
 if (config.auth.bcryptCost < 10 || config.auth.bcryptCost > 15) {
   throw new Error(
     '[FalconSync] BCRYPT_COST debe estar entre 10 y 15 para equilibrar seguridad y rendimiento.',
+  );
+}
+
+if (!/^https?:\/\/[^\s]+$/i.test(config.app.publicWebUrl)) {
+  throw new Error(
+    '[FalconSync] PUBLIC_WEB_URL debe ser una URL http(s) válida, por ejemplo https://falconsync.example.',
+  );
+}
+
+let publicWebHostname = '';
+
+try {
+  publicWebHostname = new URL(config.app.publicWebUrl).hostname;
+} catch {
+  publicWebHostname = '';
+}
+
+if (
+  nodeEnv === 'production' &&
+  (!/^https:\/\//i.test(config.app.publicWebUrl) ||
+    ['localhost', '127.0.0.1', '::1', '[::1]'].includes(publicWebHostname))
+) {
+  throw new Error(
+    '[FalconSync] PUBLIC_WEB_URL debe usar HTTPS y un dominio público en producción.',
+  );
+}
+
+if (
+  config.legal.emailVerificationTtlMinutes < 5 ||
+  config.legal.emailVerificationTtlMinutes > 7 * 24 * 60
+) {
+  throw new Error(
+    '[FalconSync] EMAIL_VERIFICATION_TTL_MINUTES debe estar entre 5 y 10080 minutos.',
+  );
+}
+
+if (config.legal.consentTtlMinutes < 5 || config.legal.consentTtlMinutes > 120) {
+  throw new Error(
+    '[FalconSync] CONSENT_TICKET_TTL_MINUTES debe estar entre 5 y 120 minutos.',
+  );
+}
+
+if (
+  config.legal.evidenceRetentionDays < 365 ||
+  config.legal.evidenceRetentionDays > 10 * 365
+) {
+  throw new Error(
+    '[FalconSync] CONSENT_EVIDENCE_RETENTION_DAYS debe estar entre 365 y 3650 días.',
+  );
+}
+
+if (
+  config.legal.anchorSecret &&
+  config.legal.anchorSecret.length < 32
+) {
+  throw new Error(
+    '[FalconSync] CONSENT_ANCHOR_SECRET debe tener al menos 32 caracteres.',
+  );
+}
+
+if (config.mail.transport === 'smtp') {
+  if (!config.mail.smtp.host) {
+    throw new Error(
+      '[FalconSync] MAIL_TRANSPORT=smtp exige SMTP_HOST. Configúralo en .env o en el gestor de secretos.',
+    );
+  }
+
+  if (config.mail.smtp.port > 65535) {
+    throw new Error('[FalconSync] SMTP_PORT debe ser un puerto válido.');
+  }
+
+  if (!config.mail.from.includes('@')) {
+    throw new Error(
+      '[FalconSync] MAIL_FROM debe incluir una dirección de correo válida.',
+    );
+  }
+
+  if (config.mail.smtp.user && !config.mail.smtp.pass) {
+    console.warn(
+      '[FalconSync] SMTP_USER está definido pero SMTP_PASS está vacío: el proveedor rechazará la autenticación.',
+    );
+  }
+}
+
+if (nodeEnv === 'production' && config.mail.transport !== 'smtp') {
+  throw new Error(
+    '[FalconSync] En producción MAIL_TRANSPORT debe ser smtp: la verificación de correo es obligatoria y el buzón de desarrollo no envía mensajes.',
   );
 }

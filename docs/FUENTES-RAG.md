@@ -539,7 +539,7 @@ ingiere las 14 fuentes activas más S-033 y ejecuta la suite completa. Resultado
 pruebas del chatbot que antes se omitían (B, B7, C, C3b y E) ahora se ejecutan, y el Caso F
 consulta los 23 lugares: verifica que cada uno resuelve su POI, no se abstiene, cita S-033 y
 responde con hechos clave (Arco 1920, Casa Ventanas 1765, Teatro 1891/1999, MUCOR 1988,
-Parque 1974 y Catedral 1531). La suite en modo rápido sigue en 42 aprobadas + 6 omitidas.
+Parque 1974 y Catedral 1531). La suite en modo rápido sigue en 47 aprobadas + 6 omitidas.
 
 ### 9.3 Métricas y umbrales
 

@@ -36,6 +36,7 @@ const API_MODULES = [
   'check-ins',
   'conservation',
   'evidence',
+  'legal',
   'locations',
   'panoramas',
   'sources',

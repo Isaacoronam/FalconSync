@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { registerVerifiedUser } from './helpers/registration';
 
 test('la barra mantiene la estructura, el estado activo y el sticky', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -89,18 +90,18 @@ test('la barra no desborda en tablet y cambia a menú móvil', async ({ page }) 
   }
 });
 
-test('el menú de cuenta muestra el perfil y las áreas por rol', async ({ page, request }) => {
+test('el menú de cuenta muestra el perfil y el aporte ciudadano del turista', async ({
+  page,
+  request,
+}) => {
   const email = `navegacion-${Date.now()}@example.com`;
 
-  const registered = await request.post('/api/auth/register', {
-    data: {
-      name: 'Navegante',
-      surname: 'Local',
-      email,
-      password: 'Navegacion123',
-    },
+  await registerVerifiedUser(request, {
+    name: 'Navegante',
+    surname: 'Local',
+    email,
+    password: 'Navegacion123',
   });
-  expect(registered.ok()).toBeTruthy();
 
   await page.goto('/login');
   await page.locator('#login-email').fill(email);
@@ -117,10 +118,11 @@ test('el menú de cuenta muestra el perfil y las áreas por rol', async ({ page,
   await page.keyboard.press('Escape');
   await expect(account).toBeFocused();
 
-  const areas = page.getByRole('button', { name: 'Áreas' });
-  await areas.click();
-  await expect(page.locator('#areas-menu')).toContainText('Reportes');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#areas-menu')).not.toBeVisible();
-  await expect(areas).toBeFocused();
+  const contributionLink = page
+    .locator('.site-nav__link')
+    .filter({ hasText: 'Aportar evidencia' });
+  await expect(contributionLink).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Áreas' })).toHaveCount(0);
+  await contributionLink.click();
+  await expect(page).toHaveURL(/\/evidencias$/);
 });

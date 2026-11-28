@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { config } from '../../helpers/env.js';
 import { HttpError } from '../../helpers/HttpError.js';
 
@@ -48,6 +49,36 @@ function detectImageMime(buffer) {
   }
 
   return null;
+}
+
+/**
+ * Re-codifica la imagen para eliminar EXIF, GPS, miniaturas y cualquier otro
+ * metadato incrustado. También corrige la orientación para que la foto no
+ * pierda sentido al perder el EXIF de rotación.
+ */
+async function stripImageMetadata(buffer, mimeType) {
+  try {
+    const pipeline = sharp(buffer, {
+      failOn: 'error',
+      limitInputPixels: 40_000_000,
+    }).rotate();
+
+    if (mimeType === 'image/jpeg') {
+      return await pipeline.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+    }
+
+    if (mimeType === 'image/png') {
+      return await pipeline.png({ compressionLevel: 9 }).toBuffer();
+    }
+
+    return await pipeline.webp({ quality: 90 }).toBuffer();
+  } catch {
+    throw new HttpError(
+      400,
+      'INVALID_IMAGE',
+      'No se pudo procesar la imagen. Intenta con otra fotografía.',
+    );
+  }
 }
 
 function resolveInsideRoot(root, relativePath) {
@@ -100,18 +131,21 @@ export const localStorageAdapter = {
       );
     }
 
+    const sanitizedBuffer = await stripImageMetadata(buffer, mimeType);
     const destination = normalizeFolder(folder);
     const directory = resolveInsideRoot(rootForFolder(destination), destination);
     await mkdir(directory, { recursive: true });
 
     const filename = `${Date.now()}-${randomUUID()}.${IMAGE_EXTENSIONS[mimeType]}`;
-    await writeFile(path.join(directory, filename), buffer, { flag: 'wx' });
+    await writeFile(path.join(directory, filename), sanitizedBuffer, {
+      flag: 'wx',
+    });
 
     return {
       filename,
       folder: destination,
       mimeType,
-      size: buffer.length,
+      size: sanitizedBuffer.length,
     };
   },
 

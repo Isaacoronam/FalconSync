@@ -77,7 +77,7 @@ async function clearTestData() {
   ]);
 }
 
-async function createUser(email = 'telegram@test.local') {
+async function createUser(email = 'telegram@test.local', role = 'user') {
   const username = email
     .split('@')[0]
     .toLowerCase()
@@ -85,11 +85,11 @@ async function createUser(email = 'telegram@test.local') {
     .slice(0, 30);
 
   return User.create({
-    name: 'Turista Telegram',
+    name: 'Usuario Telegram',
     username,
     email,
     passwordHash: await hashPassword(PASSWORD),
-    role: 'user',
+    role,
     mustChangePassword: false,
   });
 }
@@ -279,7 +279,7 @@ describe('Canal de Telegram y MCP', () => {
   });
 
   it('expone las herramientas MCP y crea una incidencia idempotente', async () => {
-    const user = await createUser();
+    const user = await createUser('telegram-tools@test.local', 'inspector');
     const poi = await createPoi();
     await createRoute(poi);
     const code = await createLinkCode(user._id);
@@ -440,10 +440,14 @@ describe('Canal de Telegram y MCP', () => {
     }
   });
 
-  it('rechaza reportar sin vínculo y no expone la clave de idempotencia por la API', async () => {
-    const user = await createUser();
+  it('rechaza reportar sin vínculo, limita al turista y no expone la clave de idempotencia', async () => {
+    const tourist = await createUser('telegram-tourist@test.local');
+    const inspector = await createUser(
+      'telegram-inspector@test.local',
+      'inspector',
+    );
     const poi = await createPoi();
-    const authorization = await authorizationFor(user.email);
+    const inspectorAuthorization = await authorizationFor(inspector.email);
 
     const mcp = await connectMcp();
     try {
@@ -464,20 +468,47 @@ describe('Canal de Telegram y MCP', () => {
       await mcp.close();
     }
 
-    const code = await createLinkCode(user._id);
+    const touristCode = await createLinkCode(tourist._id);
     await redeemLinkCode({
-      code: code.code,
+      code: touristCode.code,
       externalId: '777',
       chatId: '777',
     });
 
-    const mcpLinked = await connectMcp();
+    const mcpTourist = await connectMcp();
+    try {
+      const forbidden = await mcpTourist.client.callTool({
+        name: 'crear_incidencia',
+        arguments: {
+          telegramUserId: '777',
+          locationSlug: poi.slug,
+          category: 'moisture',
+          description: 'Hay humedad visible en el zócalo de la fachada.',
+          confirm: true,
+          idempotencyKey: 'update-3',
+        },
+      });
+      assert.equal(forbidden.isError, true);
+      assert.match(forbidden.content[0].text, /FORBIDDEN|permiso/i);
+      assert.equal(await Report.countDocuments({}), 0);
+    } finally {
+      await mcpTourist.close();
+    }
+
+    const inspectorCode = await createLinkCode(inspector._id);
+    await redeemLinkCode({
+      code: inspectorCode.code,
+      externalId: '778',
+      chatId: '778',
+    });
+
+    const mcpInspector = await connectMcp();
     try {
       const created = payloadOf(
-        await mcpLinked.client.callTool({
+        await mcpInspector.client.callTool({
           name: 'crear_incidencia',
           arguments: {
-            telegramUserId: '777',
+            telegramUserId: '778',
             locationSlug: poi.slug,
             category: 'moisture',
             description: 'Hay humedad visible en el zócalo de la fachada.',
@@ -489,17 +520,17 @@ describe('Canal de Telegram y MCP', () => {
 
       const detail = await request(app)
         .get(`/api/reports/${created.report.id}`)
-        .set('Authorization', authorization);
+        .set('Authorization', inspectorAuthorization);
       assert.equal(detail.status, 200, JSON.stringify(detail.body));
       assert.equal(detail.body.data.sourceChannel, 'telegram');
       assert.equal(detail.body.data.sourceActionKey, undefined);
     } finally {
-      await mcpLinked.close();
+      await mcpInspector.close();
     }
   });
 
   it('busca lugares cercanos y rechaza una confirmación ausente', async () => {
-    const user = await createUser();
+    const user = await createUser('telegram-nearby@test.local', 'inspector');
     const poi = await createPoi();
     const code = await createLinkCode(user._id);
     await redeemLinkCode({
@@ -538,7 +569,7 @@ describe('Canal de Telegram y MCP', () => {
   });
 
   it('notifica al autor vinculado cuando cambia el estado de su incidencia', async () => {
-    const user = await createUser('notify@telegram.local');
+    const user = await createUser('notify@telegram.local', 'inspector');
     await ChannelLink.create({
       user: user._id,
       channel: 'telegram',
@@ -609,5 +640,31 @@ describe('Canal de Telegram y MCP', () => {
       },
     );
     assert.equal(unlinked.sent, false);
+
+    const tourist = await createUser('notify-tourist@telegram.local');
+    await ChannelLink.create({
+      user: tourist._id,
+      channel: 'telegram',
+      externalId: '654',
+      chatId: '654',
+    });
+    const touristResult = await notifyReportState(
+      {
+        id: '64b000000000000000000003',
+        reporterId: tourist._id,
+        sourceChannel: 'telegram',
+        state: 'accepted',
+      },
+      {
+        enabled: true,
+        token: 'test-token',
+        webUrl: 'https://falconsync.test',
+        fetchImpl: async () => {
+          throw new Error('Un turista no debe recibir avisos de reportes');
+        },
+      },
+    );
+    assert.equal(touristResult.sent, false);
+    assert.equal(touristResult.reason, 'not_authorized');
   });
 });

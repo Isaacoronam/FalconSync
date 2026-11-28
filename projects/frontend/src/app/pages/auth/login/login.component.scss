@@ -1,3 +1,31 @@
 :host {
   display: block;
 }
+
+.login-verification {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: rgba(255, 252, 246, 0.75);
+}
+
+.login-verification p {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.login-verification__hint {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.auth-card__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.74rem;
+}

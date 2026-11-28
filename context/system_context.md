@@ -14,7 +14,7 @@ con QR y administración de POI.
 - Web: Angular 21 y Leaflet; vistas en `projects/frontend/src/app/pages/`.
 - Catálogo: 23 POI con fichas, fuentes editoriales y estado de conservación `unknown`
   mientras no exista una inspección cerrada y revisada con evidencia.
-- Conservación: reportes ciudadanos, triaje, inspecciones de campo, hallazgos,
+- Conservación: reportes del personal autorizado, triaje, inspecciones de campo, hallazgos,
   intervenciones, revisión, cierre y publicación del estado verificado. UI en `/reportes` e
   `/inspecciones`.
 - Evidencia privada: `uploads/documents/`, validación y recodificación con `sharp` sin EXIF,

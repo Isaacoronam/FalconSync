@@ -1,4 +1,5 @@
 import { expect, test, Page } from '@playwright/test';
+import { completeRegistration } from './helpers/registration';
 
 /**
  * E2E de Chivito (/guia) conversando con el corpus RAG real.
@@ -66,7 +67,12 @@ async function crearPerfilPorUi(page: Page): Promise<{ nombre: string; email: st
   await page.locator('#register-confirm-password').fill(contrasena);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('#register-title')).toContainText('Revisa tu correo');
+  await completeRegistration(page.context().request, email);
+
+  // El consentimiento por API comparte la cookie del contexto del navegador,
+  // así que la sesión ya está iniciada.
+  await page.goto('/');
   await expect(page.locator('.site-nav__user')).toContainText(nombre);
 
   return { nombre, email };

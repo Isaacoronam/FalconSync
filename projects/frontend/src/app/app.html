@@ -1,5 +1,6 @@
 <div class="app-shell">
   <app-site-header />
+  <app-legal-banner />
 
   <main id="contenido" class="site-main" tabindex="-1">
     <router-outlet />
@@ -10,6 +11,13 @@
       <strong>FALCONSYNC</strong> · Prototipo académico de patrimonio inteligente para Santa Ana de
       Coro.
     </p>
+    <nav class="site-footer__legal" aria-label="Documentos legales">
+      <a routerLink="/legal/aviso-legal">Aviso legal</a>
+      <a routerLink="/legal/terminos">Términos</a>
+      <a routerLink="/legal/privacidad">Privacidad</a>
+      <a routerLink="/legal/cookies">Cookies</a>
+      <a routerLink="/legal/reembolsos">Reembolsos</a>
+    </nav>
     <p>
       Cartografía ©
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"

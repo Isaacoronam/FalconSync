@@ -20,13 +20,38 @@ a una unidad académica.
 - El perfil y sus imágenes privadas pertenecen al usuario autenticado; no son recursos
   públicos.
 
+## Cuentas, correo y consentimiento
+
+- `POST /api/auth/register` crea la cuenta en `pending_email` y no emite sesión ni cookie.
+- La cuenta solo pasa a `active` después de verificar el correo y aceptar, en dos casillas
+  separadas, los Términos y la Política de Privacidad vigentes.
+- Los tokens de verificación y consentimiento son de un solo uso, se guardan hasheados y
+  vencen a las 24 horas y 30 minutos, respectivamente.
+- Cada aceptación guarda la versión, el hash del documento, la fecha/hora del servidor, el
+  correo verificado y evidencia de red. Los registros son append-only.
+- Cambiar el texto de un documento exige una versión nueva. Si el perfil legal vigente no
+  coincide, las escrituras autenticadas responden `LEGAL_RECONSENT_REQUIRED` hasta que el
+  usuario acepte la nueva versión.
+- El servicio no solicita RIF, cédula, pasaporte, teléfono, domicilio, fecha de nacimiento ni
+  datos bancarios. El operador tampoco publica RIF porque no realiza actividad comercial.
+- El check-in valida la geocerca con la posición recibida, pero guarda coordenadas
+  redondeadas; las imágenes de avatar, POI y check-in se re-codifican sin EXIF/GPS.
+- Ninguna imagen se publica sin autor, licencia y origen verificables. El seeder excluye las
+  pendientes y `npm --prefix projects/backend run audit:images` falla si reaparecen.
+- La evidencia de consentimiento y su red se conservan hasta 5 años; las cuentas no
+  verificadas se eliminan a los 7 días. La purga se ejecuta con `legal:purge`.
+- La eliminación de cuenta es autoservicio para el rol `user`: exige contraseña actual y la
+  palabra `ELIMINAR`, borra el contenido personal, revoca sesiones y anonimiza la cuenta. Los
+  roles administrativos o institucionales se gestionan con un administrador. Los registros de
+  consentimiento se conservan por el plazo legal.
+
 ## Roles y matriz RBAC
 
-Detalle completo, reglas por recurso y migración en [`docs/RBAC.md`](../docs/RBAC.md) (versión 1.2). La autorización se aplica en el servidor; los guards de Angular solo mejoran la experiencia.
+Detalle completo, reglas por recurso y migración en [`docs/RBAC.md`](../docs/RBAC.md) (versión 1.4). La autorización se aplica en el servidor; los guards de Angular solo mejoran la experiencia.
 
 | Rol de sistema | Etiqueta visible | Propósito | Estado |
 |---|---|---|---|
-| `user` | Turista | Consulta, check-in y reporte de daños. | Vigente |
+| `user` | Turista | Consulta, check-in y aporte de evidencia a reportes abiertos del personal. | Vigente |
 | `historian` | Historiador | Historia, fuentes y contenido editorial. | Rol asignable; permisos aplicados por capacidad donde existe endpoint |
 | `inspector` | Inspector | Triaje, inspección, hallazgos e intervenciones. | Rol asignable; permisos aplicados por capacidad y asignación del recurso |
 | `admin` | Administrador | Cuentas, roles, configuración no secreta y auditoría. | Vigente |
@@ -36,8 +61,8 @@ Matriz rol × capacidad (política objetivo; el estado de implementación está 
 
 | Capacidad | Visitante | `user` | `historian` | `inspector` | `admin` |
 |---|---:|---:|---:|---:|---:|
-| CAP-01 `report.create` | No | Sí | Sí | Sí | Sí |
-| CAP-02 `report.read.own` | No | Sí | Sí | Sí | Sí |
+| CAP-01 `report.create` | No | No | Sí | Sí | Sí |
+| CAP-02 `report.read.own` | No | No | Sí | Sí | Sí |
 | CAP-03 `report.read.all` | No | No | No | Sí | No |
 | CAP-04 `report.triage` | No | No | No | Sí | No |
 | CAP-05 `inspection.create` | No | No | No | Sí | No |
@@ -50,8 +75,8 @@ Matriz rol × capacidad (política objetivo; el estado de implementación está 
 | CAP-12 `finding.confirm` | No | No | No | Sí, como revisor | No |
 | CAP-13 `intervention.propose` | No | No | No | Sí | No |
 | CAP-14 `intervention.verify` | No | No | No | Sí, distinto del ejecutor | No |
-| CAP-15 `evidence.upload` | No | Sí, a su reporte | No | Sí, a su recurso | No |
-| CAP-16 `evidence.read.assigned` | No | Sí, a su reporte | No | Sí, asignada | No |
+| CAP-15 `evidence.upload` | No | No | No | Sí, a su recurso | No |
+| CAP-16 `evidence.read.assigned` | No | No | Sí, a su reporte | Sí, asignada | No |
 | CAP-17 `evidence.read.audit` | No | No | No | No | Sí, metadatos y accesos |
 | CAP-18 `asset.read` | Sí, datos públicos | Sí | Sí | Sí | Sí |
 | CAP-19 `asset.manage` | No | No | No | Sí | Sí, inventario; no inspección |
@@ -68,8 +93,11 @@ Matriz rol × capacidad (política objetivo; el estado de implementación está 
 | CAP-30 `realtime.connect` | No | Sí | Sí | Sí | Sí |
 | CAP-31 `assistant.tourist` | Sí, con rate limit | Sí | Sí | Sí | Sí |
 | CAP-32 `assistant.inspection` | No | No | Consulta | Sí | No |
+| CAP-33 `report.evidence.contribute` | No | Sí, solo reportes abiertos del personal | No | No | No |
 
 Un admin no puede usar su rol para inspeccionar, confirmar severidad ni cerrar una inspección. Un inspector no puede revisar su propia inspección ni verificar una intervención que él mismo ejecutó.
+
+El turista no conserva historial de reportes ni lee evidencia de terceros. Su único acceso al dominio de conservación es `/evidencias`: lista reportes abiertos de historiadores e inspectores y adjunta evidencia a uno de ellos. Los reportes de administradores, turistas, rechazados o cerrados no aparecen y responden `404`. La evidencia ciudadana queda disponible tras el análisis de seguridad y comparte el máximo de 10 archivos por reporte.
 
 ## Puntos de interés
 

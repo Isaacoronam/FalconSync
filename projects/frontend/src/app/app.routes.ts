@@ -3,8 +3,10 @@ import {
   adminGuard,
   authGuard,
   curatorGuard,
+  evidenceContributorGuard,
   guestGuard,
   inspectorGuard,
+  reportStaffGuard,
 } from './services/guards/auth.guard';
 import { checkInTokenGuard } from './services/guards/check-in-token.guard';
 
@@ -71,9 +73,9 @@ export const routes: Routes = [
     path: 'checkin',
     title: 'Escanear QR | FALCONSYNC',
     loadComponent: () =>
-      import(
-        './pages/aventuras/checkin-escaner/checkin-escaner.component'
-      ).then((module) => module.CheckinEscanerComponent),
+      import('./pages/aventuras/checkin-escaner/checkin-escaner.component').then(
+        (module) => module.CheckinEscanerComponent,
+      ),
   },
   {
     path: 'checkin/:locationId',
@@ -89,9 +91,7 @@ export const routes: Routes = [
     title: 'Mi perfil | FALCONSYNC',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./pages/perfil/perfil.component').then(
-        (module) => module.PerfilComponent,
-      ),
+      import('./pages/perfil/perfil.component').then((module) => module.PerfilComponent),
   },
   {
     path: 'login',
@@ -105,8 +105,36 @@ export const routes: Routes = [
     title: 'Crear cuenta | FALCONSYNC',
     canActivate: [guestGuard],
     loadComponent: () =>
-      import('./pages/auth/register/register.component').then(
-        (module) => module.RegisterComponent,
+      import('./pages/auth/register/register.component').then((module) => module.RegisterComponent),
+  },
+  {
+    path: 'verificar-correo',
+    title: 'Verificar correo | FALCONSYNC',
+    loadComponent: () =>
+      import('./pages/auth/verify-email/verify-email.component').then(
+        (module) => module.VerifyEmailComponent,
+      ),
+  },
+  {
+    path: 'consentimiento',
+    title: 'Consentimiento legal | FALCONSYNC',
+    loadComponent: () =>
+      import('./pages/auth/consent/consent.component').then((module) => module.ConsentComponent),
+  },
+  {
+    path: 'legal/aceptar',
+    title: 'Actualización legal | FALCONSYNC',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/legal/legal-accept/legal-accept.component').then(
+        (module) => module.LegalAcceptComponent,
+      ),
+  },
+  {
+    path: 'legal/:slug',
+    loadComponent: () =>
+      import('./pages/legal/legal-document/legal-document.component').then(
+        (module) => module.LegalDocumentComponent,
       ),
   },
   {
@@ -116,6 +144,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/auth/change-password/change-password.component').then(
         (module) => module.ChangePasswordComponent,
+      ),
+  },
+  {
+    path: 'eliminar-cuenta',
+    title: 'Eliminar cuenta | FALCONSYNC',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/auth/delete-account/delete-account.component').then(
+        (module) => module.DeleteAccountComponent,
       ),
   },
   {
@@ -204,33 +241,33 @@ export const routes: Routes = [
         pathMatch: 'full',
         title: 'Aventuras | FALCONSYNC',
         loadComponent: () =>
-          import(
-            './pages/admin/aventuras/admin-aventura-list/admin-aventura-list.component'
-          ).then((module) => module.AdminAventuraListComponent),
+          import('./pages/admin/aventuras/admin-aventura-list/admin-aventura-list.component').then(
+            (module) => module.AdminAventuraListComponent,
+          ),
       },
       {
         path: 'aventuras/nuevo',
         title: 'Nueva aventura | FALCONSYNC',
         loadComponent: () =>
-          import(
-            './pages/admin/aventuras/admin-aventura-form/admin-aventura-form.component'
-          ).then((module) => module.AdminAventuraFormComponent),
+          import('./pages/admin/aventuras/admin-aventura-form/admin-aventura-form.component').then(
+            (module) => module.AdminAventuraFormComponent,
+          ),
       },
       {
         path: 'aventuras/:id/editar',
         title: 'Editar aventura | FALCONSYNC',
         loadComponent: () =>
-          import(
-            './pages/admin/aventuras/admin-aventura-form/admin-aventura-form.component'
-          ).then((module) => module.AdminAventuraFormComponent),
+          import('./pages/admin/aventuras/admin-aventura-form/admin-aventura-form.component').then(
+            (module) => module.AdminAventuraFormComponent,
+          ),
       },
       {
         path: 'aventuras/:id/paradas',
         title: 'Paradas de aventura | FALCONSYNC',
         loadComponent: () =>
-          import(
-            './pages/admin/aventuras/admin-aventura-stops/admin-aventura-stops.component'
-          ).then((module) => module.AdminAventuraStopsComponent),
+          import('./pages/admin/aventuras/admin-aventura-stops/admin-aventura-stops.component').then(
+            (module) => module.AdminAventuraStopsComponent,
+          ),
       },
       {
         path: 'auditoria',
@@ -244,16 +281,16 @@ export const routes: Routes = [
         path: 'locations/:id/qr',
         title: 'Imprimir QR | FALCONSYNC',
         loadComponent: () =>
-          import(
-            './pages/admin/aventuras/qr-imprimir/qr-imprimir.component'
-          ).then((module) => module.QrImprimirComponent),
+          import('./pages/admin/aventuras/qr-imprimir/qr-imprimir.component').then(
+            (module) => module.QrImprimirComponent,
+          ),
       },
     ],
   },
   {
     path: 'reportes',
     title: 'Mis reportes | FALCONSYNC',
-    canActivate: [authGuard],
+    canActivate: [authGuard, reportStaffGuard],
     loadComponent: () =>
       import('./pages/conservation/report-list/report-list.component').then(
         (module) => module.ReportListComponent,
@@ -262,10 +299,28 @@ export const routes: Routes = [
   {
     path: 'reportes/:id',
     title: 'Detalle del reporte | FALCONSYNC',
-    canActivate: [authGuard],
+    canActivate: [authGuard, reportStaffGuard],
     loadComponent: () =>
       import('./pages/conservation/report-detail/report-detail.component').then(
         (module) => module.ReportDetailComponent,
+      ),
+  },
+  {
+    path: 'evidencias',
+    title: 'Aportar evidencia | FALCONSYNC',
+    canActivate: [authGuard, evidenceContributorGuard],
+    loadComponent: () =>
+      import('./pages/conservation/evidence-queue/evidence-queue.component').then(
+        (module) => module.EvidenceQueueComponent,
+      ),
+  },
+  {
+    path: 'evidencias/:id',
+    title: 'Reporte abierto | FALCONSYNC',
+    canActivate: [authGuard, evidenceContributorGuard],
+    loadComponent: () =>
+      import('./pages/conservation/evidence-contribute/evidence-contribute.component').then(
+        (module) => module.EvidenceContributeComponent,
       ),
   },
   {

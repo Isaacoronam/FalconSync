@@ -19,6 +19,8 @@ import panoramaRoutes from './api/panoramas/panoramaRoutes.js';
 import sourceRoutes from './api/sources/sourceRoutes.js';
 import uploadsRoutes from './api/uploads/uploadsRoutes.js';
 import profileRoutes from './api/users/profileRoutes.js';
+import legalRoutes from './api/legal/legalRoutes.js';
+import adminLegalRoutes from './api/admin/adminLegalRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -51,6 +53,8 @@ export function createApp() {
   app.use(config.uploads.publicPrefix, uploadsRoutes);
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/legal', legalRoutes);
+  app.use('/api/admin/legal', adminLegalRoutes);
   app.use('/api/admin/panoramas', adminPanoramaRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/adventures', adventureRoutes);

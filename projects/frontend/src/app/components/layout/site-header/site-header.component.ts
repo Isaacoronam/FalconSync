@@ -76,7 +76,7 @@ export class SiteHeaderComponent {
   protected readonly areaLinks = computed<HeaderLink[]>(() => {
     const links: HeaderLink[] = [];
 
-    if (this.auth.canCreateReport()) {
+    if (this.auth.canReadOwnReports()) {
       links.push({ label: 'Reportes', path: '/reportes' });
     }
 

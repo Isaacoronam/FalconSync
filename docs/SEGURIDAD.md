@@ -117,6 +117,13 @@ de accesos y retención configurable. Producción responde `503 EVIDENCE_SCAN_UN
 mientras no exista antimalware. Siguen pendientes el motor de escaneo, la cuarentena
 operativa, la purga por retención y el flujo de bloqueo legal.
 
+**Aporte ciudadano implementado el 2026-11-28:** `user` solo puede listar reportes abiertos de
+historiadores e inspectores activos mediante una proyección que excluye identidad, GPS, triaje
+y notas internas. La subida exige `report.evidence.contribute`, valida el rol del reportante y
+el estado del reporte, y comparte el límite de 10 evidencias. El turista no puede listar ni
+descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. Los reportes de
+`admin`, de otros turistas, rechazados o cerrados responden `404` para no revelar existencia.
+
 ### 4.4 Auditoría y eventos
 
 - `AuditLog` actual se conserva para operaciones administrativas no críticas.
@@ -155,7 +162,8 @@ operativa, la purga por retención y el flujo de bloqueo legal.
   red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio.
 - El bot solo responde en chats privados y no persiste el historial de mensajes.
 - La guía y los recorridos son de lectura anónima; crear incidencias exige un vínculo
-  con una cuenta activa y la capacidad `report.create`.
+  con una cuenta activa y la capacidad `report.create` (en la práctica, excluye al rol
+  `user`, que solo puede consultar sus incidencias).
 - La vinculación usa un código de 8 caracteres, hash SHA-256, TTL de 10 minutos, un
   solo uso e índices únicos por cuenta y por Telegram.
 - Los reportes de Telegram llevan `sourceChannel=telegram` y una

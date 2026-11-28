@@ -213,8 +213,11 @@ Rollback:
 
 1. Confirmar `TELEGRAM_ENABLED=true`, que `TELEGRAM_BOT_TOKEN` está en el entorno y que
    `TELEGRAM_WEB_URL` apunta a la SPA pública (HTTPS en producción).
-2. Revisar el log del proceso: `npm run telegram:start` debe mostrar el `@usuario` del bot.
-   Con PM2: `pm2 status`, `pm2 logs falconsync-telegram` y `logs/telegram-error.log`.
+2. Revisar el log del proceso: `npm run telegram:start` (desde la raíz o desde
+   `projects/backend`) debe mostrar `Bot @Falconsync_bot en modo polling`. El bot no se
+   inicia con `npm run dev`: es un proceso aparte y, sin PM2, vive mientras su terminal
+   siga abierta. Con PM2: `pm2 status`, `pm2 logs falconsync-telegram` y
+   `logs/telegram-error.log`.
 3. Si el error es `409 Conflict`, hay otra instancia en polling o un webhook activo.
    Ejecutar `npm run telegram:webhook:delete` y dejar una sola instancia.
 4. Si falla la guía, probar primero la API y el corpus; el MCP reutiliza

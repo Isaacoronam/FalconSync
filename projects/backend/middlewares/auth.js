@@ -1,5 +1,6 @@
 import User from '../databases/models/User.js';
 import { HttpError } from '../helpers/HttpError.js';
+import { assertCurrentConsent } from '../microservices/legal/legalService.js';
 import { verifyAccessToken } from '../microservices/authService.js';
 
 export async function authenticate(request, _response, next) {
@@ -16,7 +17,7 @@ export async function authenticate(request, _response, next) {
   }
 
   const payload = verifyAccessToken(header.slice(7).trim());
-  const user = await User.findById(payload.sub);
+  const user = await User.findById(payload.sub).select('+legalConsentProfile');
 
   if (!user || !user.isActive) {
     return next(
@@ -36,6 +37,12 @@ export async function authenticate(request, _response, next) {
         'La sesión fue revocada. Inicia sesión de nuevo',
       ),
     );
+  }
+
+  try {
+    await assertCurrentConsent(user, request);
+  } catch (error) {
+    return next(error);
   }
 
   request.user = user;

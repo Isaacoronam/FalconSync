@@ -145,7 +145,7 @@ export async function listAdminUsers(request, response) {
     parsePositiveInteger(request.query.limit, DEFAULT_PAGE_SIZE),
     MAX_PAGE_SIZE,
   );
-  const filter = {};
+  const filter = { accountStatus: { $ne: 'deleted' } };
   const issues = [];
 
   if (request.query.q !== undefined) {
