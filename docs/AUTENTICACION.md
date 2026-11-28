@@ -1,6 +1,6 @@
 # Autenticación y autorización — Cortes 1, 2 y 5
 
-Fecha de verificación: 2026-11-26.
+Fecha de verificación: 2026-11-28.
 
 ## Modelo de sesión
 
@@ -62,7 +62,8 @@ distintos, la cookie dejará de enviarse y habrá que revisar el diseño.
 Errores relevantes: `INVALID_CREDENTIALS`, `EMAIL_IN_USE`, `EMAIL_NOT_VERIFIED`,
 `CONSENT_REQUIRED`, `INVALID_OR_EXPIRED_TOKEN`, `LEGAL_DOCUMENTS_CHANGED`,
 `LEGAL_RECONSENT_REQUIRED`, `AUTHENTICATION_REQUIRED`, `INVALID_ACCESS_TOKEN`,
-`SESSION_REVOKED`, `PASSWORD_CHANGE_REQUIRED`, `FORBIDDEN`, `RATE_LIMITED`.
+`SESSION_REVOKED`, `PASSWORD_CHANGE_REQUIRED`, `FORBIDDEN`, `RATE_LIMITED`,
+`LOGIN_THROTTLED`.
 
 ### Registro con nombre y apellido
 
@@ -156,6 +157,9 @@ y debe cambiarse en el primer acceso.
 ## Verificación
 
 - 19 pruebas backend de autenticación, autorización y eliminación de cuenta.
+- El 2026-11-28 se ejecutaron `auth.test.js`, `emailTemplates.test.js` y `legal.test.js`:
+  26/26. Se añadieron pruebas de limitador HTTP, bloqueo progresivo por cuenta y detección
+  de secretos de ejemplo.
 - 205 pruebas backend en total, incluidas las del perfil privado, roles, conservación,
   evidencias, panoramas, consentimiento legal, plantilla de correo y seeds (verificado el
   2026-11-27).
@@ -177,6 +181,40 @@ y debe cambiarse en el primer acceso.
 
 El contrato detallado del perfil, el avatar y las fotos está en [`PERFIL.md`](./PERFIL.md).
 
+## Límites de acceso
+
+La API combina tres capas:
+
+- **Global**: 300 peticiones por minuto y por IP sobre `/api`. Responde `429` con
+  `Retry-After`.
+- **Por ruta**: registro, login, refresh, cambio de contraseña, borrado de cuenta,
+  verificación, reenvío, consentimiento, check-in, reportes, asistente, cargas y
+  vinculación tienen ventanas propias en `middlewares/rateLimiters.js`.
+- **Por cuenta**: tras 5 fallos de contraseña, `POST /api/auth/login` aplica un retraso
+  progresivo de 15 s, 30 s, 1 min, 2 min, 5 min, 15 min y un tope de 1 h. El estado se
+  guarda en MongoDB (`LoginAttempt`) con un HMAC del correo, no el correo en claro, y
+  expira a las 24 h de inactividad. Un acceso correcto limpia el contador.
+
+Las respuestas `429` incluyen `Retry-After` y el código `RATE_LIMITED` para los límites por
+IP, o `LOGIN_THROTTLED` para el bloqueo por cuenta. El bloqueo por cuenta no es permanente
+y no revela si el correo existe. El limitador de login por IP no cuenta los accesos
+correctos; el bloqueo por cuenta solo cuenta fallos.
+
+Limitaciones actuales:
+
+- Los limitadores por IP usan el almacén en memoria de `express-rate-limit`: cada instancia
+  mantiene su propio contador. El bloqueo por cuenta sí se comparte si las instancias usan
+  la misma base MongoDB.
+- `NODE_ENV=test` desactiva los limitadores por IP; el bloqueo por cuenta sigue activo y
+  tiene pruebas propias.
+- Un atacante que conozca un correo puede provocar un bloqueo temporal de hasta 1 h. No hay
+  CAPTCHA ni aviso automático al titular; para producción conviene añadir una notificación
+  o un desafío adicional.
+- No hay CAPTCHA ni MFA. Un ataque distribuido contra muchas cuentas sigue necesitando un
+  proxy/WAF con límites por IP y observabilidad.
+- Con `TRUST_PROXY=false` detrás de un proxy, todos los clientes comparten la IP del proxy;
+  con `TRUST_PROXY=true` hay que garantizar que el proxy sobrescriba `X-Forwarded-For`.
+
 ## Límites conocidos
 
 - No hay recuperación de contraseña ni MFA. El usuario no puede listar ni cerrar sus propias
@@ -188,8 +226,11 @@ El contrato detallado del perfil, el avatar y las fotos está en [`PERFIL.md`](.
   despliegue público hay que decidir y ejecutar la migración.
 - La detección de reutilización de un refresh token rechaza el token viejo, pero no
   revoca automáticamente toda la familia de sesiones.
-- El rate limit se desactiva cuando `NODE_ENV=test`; sus umbrales no están cubiertos por
-  una prueba automatizada.
+- Los limitadores por IP se desactivan con `NODE_ENV=test`; el bloqueo progresivo por
+  cuenta y la fábrica de limitadores tienen pruebas específicas, pero los umbrales no se
+  ejercitan en la suite E2E.
+- El almacén de los limitadores por IP es local a cada proceso; un despliegue con varias
+  instancias necesita un proxy/WAF o un almacén compartido.
 - `moderator` existe en el modelo y en los guards, pero todavía no tiene rutas propias.
 - La API y la interfaz administrativas permiten cambiar rol, activar/desactivar cuentas y
   revocar sesiones con reautenticación, protecciones y auditoría obligatoria. La migración

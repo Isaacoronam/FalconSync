@@ -17,6 +17,9 @@ const { default: User } = await import('../databases/models/User.js');
 const { default: RefreshSession } = await import(
   '../databases/models/RefreshSession.js'
 );
+const { default: LoginAttempt } = await import(
+  '../databases/models/LoginAttempt.js'
+);
 const { default: Location } = await import('../databases/models/Location.js');
 const { default: ConsentRecord } = await import(
   '../databases/models/ConsentRecord.js'
@@ -98,6 +101,7 @@ describe('Autenticación FalconSync', () => {
     await Promise.all([
       User.init(),
       RefreshSession.init(),
+      LoginAttempt.init(),
       Location.init(),
       ConsentRecord.init(),
       ConsentChallenge.init(),
@@ -109,6 +113,7 @@ describe('Autenticación FalconSync', () => {
   beforeEach(async () => {
     await Promise.all([
       RefreshSession.deleteMany({}),
+      LoginAttempt.deleteMany({}),
       User.deleteMany({}),
       Location.deleteMany({}),
       ConsentRecord.deleteMany({}),
@@ -121,6 +126,7 @@ describe('Autenticación FalconSync', () => {
   after(async () => {
     await Promise.all([
       RefreshSession.deleteMany({}),
+      LoginAttempt.deleteMany({}),
       User.deleteMany({}),
       Location.deleteMany({}),
       ConsentRecord.deleteMany({}),
@@ -319,6 +325,25 @@ describe('Autenticación FalconSync', () => {
     const unknownUser = await login('nadie@example.com', 'Incorrecta123');
     assert.equal(unknownUser.status, 401);
     assert.equal(unknownUser.body.error.code, 'INVALID_CREDENTIALS');
+  });
+
+  it('bloquea progresivamente una cuenta tras varios fallos de contraseña', async () => {
+    await register();
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const failed = await login('ana@example.com', 'Incorrecta123');
+      assert.equal(failed.status, 401);
+      assert.equal(failed.body.error.code, 'INVALID_CREDENTIALS');
+    }
+
+    const locked = await login();
+    assert.equal(locked.status, 429);
+    assert.equal(locked.body.error.code, 'LOGIN_THROTTLED');
+    assert.ok(Number(locked.headers['retry-after']) >= 1);
+
+    await LoginAttempt.deleteMany({});
+    const unlocked = await login();
+    assert.equal(unlocked.status, 200);
   });
 
   it('impide el acceso de cuentas desactivadas', async () => {

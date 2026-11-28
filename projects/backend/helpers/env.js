@@ -25,10 +25,48 @@ function toBoolean(value, fallback) {
   return value === 'true';
 }
 
+const PLACEHOLDER_SECRET_PATTERNS = [
+  /genera[- ]un[- ]secreto/i,
+  /cambia[- ](esta|esto)/i,
+  /change[-_ ]?me/i,
+  /your[-_ ]?(secret|key|password)/i,
+  /example/i,
+  /placeholder/i,
+  /^falconsync-(test|dev|demo)/i,
+  /^secreto/i,
+  /^test[-_]/i,
+];
+
+export function isPlaceholderSecret(value) {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (!normalized) {
+    return true;
+  }
+
+  return PLACEHOLDER_SECRET_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
 function requireSecret(name) {
   const value = process.env[name];
 
   if (value && value.length >= 32) {
+    if (nodeEnv === 'production' && isPlaceholderSecret(value)) {
+      throw new Error(
+        `[FalconSync] ${name} conserva un valor de ejemplo. Genera un secreto aleatorio propio antes de desplegar en producción.`,
+      );
+    }
+
+    if (nodeEnv === 'development' && isPlaceholderSecret(value)) {
+      console.warn(
+        `[FalconSync] ${name} usa un valor de ejemplo. No lo uses en producción.`,
+      );
+    }
+
     return value;
   }
 

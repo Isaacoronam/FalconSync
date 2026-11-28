@@ -29,6 +29,11 @@ import { sendMail } from '../../microservices/mailService.js';
 import { renderVerificationEmail } from '../../microservices/email/verificationEmail.js';
 import { deleteOwnAccount } from '../../microservices/accountDeletionService.js';
 import { recordAudit } from '../../microservices/auditService.js';
+import {
+  clearLoginFailures,
+  getLoginLock,
+  registerLoginFailure,
+} from '../../microservices/loginThrottleService.js';
 
 function refreshCookieOptions(expiresAt) {
   return {
@@ -369,10 +374,24 @@ export async function login(request, response) {
     );
   }
 
+  const lock = await getLoginLock(email);
+
+  if (lock.locked) {
+    response.set('Retry-After', String(lock.retryAfterSeconds));
+    throw new HttpError(
+      429,
+      'LOGIN_THROTTLED',
+      'Demasiados intentos de acceso. Espera antes de volver a intentarlo.',
+      undefined,
+      { retryAfterSeconds: lock.retryAfterSeconds },
+    );
+  }
+
   const user = await User.findOne({ email }).select('+passwordHash');
 
   if (!user) {
     await verifyDummyPassword(password);
+    await registerLoginFailure(email);
     throw new HttpError(
       401,
       'INVALID_CREDENTIALS',
@@ -383,12 +402,15 @@ export async function login(request, response) {
   const validPassword = await verifyPassword(password, user.passwordHash);
 
   if (!validPassword) {
+    await registerLoginFailure(email);
     throw new HttpError(
       401,
       'INVALID_CREDENTIALS',
       'Correo o contraseña incorrectos',
     );
   }
+
+  await clearLoginFailures(email);
 
   if (!user.isActive) {
     throw new HttpError(

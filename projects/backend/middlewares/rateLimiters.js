@@ -1,23 +1,42 @@
 import rateLimit from 'express-rate-limit';
 import { config } from '../helpers/env.js';
 
-function createLimiter({ windowMs, limit, message }) {
+export function createLimiter({
+  windowMs,
+  limit,
+  message,
+  skip,
+  skipSuccessfulRequests = false,
+}) {
   return rateLimit({
     windowMs,
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    skip: () => config.nodeEnv === 'test',
+    skip: skip ?? (() => config.nodeEnv === 'test'),
+    skipSuccessfulRequests,
     handler: (_request, response) => {
+      const retryAfterSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+
+      response.set('Retry-After', String(retryAfterSeconds));
       response.status(429).json({
         error: {
           code: 'RATE_LIMITED',
           message,
+          retryAfterSeconds,
         },
       });
     },
   });
 }
+
+export const globalLimiter = createLimiter({
+  windowMs: 60 * 1000,
+  limit: 300,
+  message: 'Demasiadas solicitudes. Espera un momento.',
+  skip: (request) =>
+    config.nodeEnv === 'test' || request.method === 'OPTIONS',
+});
 
 export const registerLimiter = createLimiter({
   windowMs: 60 * 60 * 1000,
@@ -29,6 +48,7 @@ export const loginLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   message: 'Demasiados intentos de acceso. Espera 15 minutos.',
+  skipSuccessfulRequests: true,
 });
 
 export const refreshLimiter = createLimiter({

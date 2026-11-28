@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Versión | 1.1 |
-| Fecha | 2026-11-15 |
+| Fecha | 2026-11-28 |
 | Estado | Línea base de Fase 0; hosting, dominio y topología pendientes. Incluye el procedimiento de migración de índices únicos de conservación |
 | Documentos relacionados | [`REQUISITOS.md`](./REQUISITOS.md), [`SEGURIDAD.md`](./SEGURIDAD.md), [`PLAN-IMPLEMENTACION.md`](./PLAN-IMPLEMENTACION.md) |
 
@@ -251,7 +251,8 @@ Rollback:
 - Si se usa clúster: sesiones pegajosas y adaptador Redis para Socket.IO.
 - RAG se escala por cuota y caché, no solo por CPU.
 - La carga se prueba en staging con datos sintéticos.
-- Los límites de subida, body, consultas y conexiones se configuran en API y proxy.
+- La API aplica límites de subida, body, consultas y conexiones; el proxy debe replicar
+  los límites por IP y conexiones cuando se despliegue.
 
 ## 9. Costes
 
@@ -263,7 +264,35 @@ Rollback:
 | CDN/360 | Cacheo y formatos optimizados. |
 | Observabilidad | Retención de logs y muestreo. |
 
-## 10. Decisiones pendientes
+## 10. Cabeceras de seguridad de la SPA
+
+La API aplica `helmet()`, pero la SPA se sirve como estático y necesita sus propias
+cabeceras en el hosting o proxy. Plantilla mínima:
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(self), geolocation=(self), microphone=()
+```
+
+- `style-src 'unsafe-inline'` es necesario para los estilos de componentes de Angular y el
+  esqueleto de arranque. No añadas `'unsafe-inline'` a `script-src`.
+- `img-src https:` cubre las teselas del mapa y las imágenes externas previstas. Si se
+  restringe a un proveedor, sustituye `https:` por su origen.
+- `connect-src 'self'` funciona cuando la SPA y la API comparten origen (`apiUrl: '/api'`).
+  Si se separan, añade el origen exacto de la API.
+- En desarrollo, el servidor de Angular puede necesitar `'unsafe-eval'` y
+  `ws://localhost:4200`; aplica la política estricta solo en producción.
+- `frame-ancestors` y `X-Frame-Options` no pueden aplicarse con `<meta>`; deben ir en la
+  respuesta HTTP del hosting.
+- El build de producción desactiva `optimization.styles.inlineCritical` en `angular.json`
+  para evitar el `onload` inline que Angular genera al cargar CSS. Si se vuelve a activar,
+  el CSP bloqueará la hoja de estilos salvo que se añada `'unsafe-hashes'` y el hash del
+  handler. La comprobación con navegador real debe repetirse después de cualquier cambio de
+  build.
+
+## 11. Decisiones pendientes
 
 | ID | Decisión | Impacto |
 |---|---|---|

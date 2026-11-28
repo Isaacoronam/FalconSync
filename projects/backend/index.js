@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { config } from './helpers/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { globalLimiter } from './middlewares/rateLimiters.js';
 import adminRoutes from './api/admin/adminRoutes.js';
 import adminPanoramaRoutes from './api/admin/adminPanoramaRoutes.js';
 import adventureRoutes from './api/adventures/adventureRoutes.js';
@@ -38,6 +39,7 @@ export function createApp() {
       credentials: true,
     }),
   );
+  app.use('/api', globalLimiter);
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
 
