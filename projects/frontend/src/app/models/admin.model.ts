@@ -32,7 +32,6 @@ export interface AdminSummary {
   };
   byRole: {
     admin: number;
-    moderator: number;
     historian: number;
     inspector: number;
     user: number;
@@ -92,8 +91,6 @@ export interface AdminUserFilters {
   page?: number;
   limit?: number;
 }
-
-export type AssignableUserRole = Exclude<UserRole, 'moderator'>;
 
 export interface AdminUserMutationResponse {
   data: AdminUser;

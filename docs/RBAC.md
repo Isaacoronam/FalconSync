@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.4 |
+| Versión | 1.5 |
 | Fecha | 2026-11-28 |
 | Estado | Autorización por capacidades aplicada a los endpoints de conservación implementados; las capacidades de módulos aún no construidos son política objetivo. D-16 y D-18 a D-20, D-22 y la parte de evidencia de D-23 siguen pendientes; D-24 a D-29 aceptadas el 2026-11-20. |
 | Documentos relacionados | [`REQUISITOS.md`](./REQUISITOS.md), [`PLAN-IMPLEMENTACION.md`](./PLAN-IMPLEMENTACION.md), [`SEGURIDAD.md`](./SEGURIDAD.md) |
@@ -18,10 +18,9 @@
 | `historian` | Historiador | Historia, fuentes y contenido editorial. | Rol asignable; permisos aplicados por capacidad donde existe endpoint |
 | `inspector` | Inspector | Triaje, inspección, hallazgos e intervenciones. | Rol asignable; permisos aplicados por capacidad y asignación del recurso |
 | `admin` | Administrador | Cuentas, roles, configuración no secreta y auditoría. | Vigente |
-| `moderator` | Moderador | Solo compatibilidad durante la migración. Sin capacidades nuevas. | Legacy temporal |
 
-`moderator` no se elimina del enum hasta completar la migración y verificar cero cuentas con
-ese rol. No se crea un rol `tourist`: “Turista” es la etiqueta de `user`.
+El catálogo se limita a cuatro roles. No se crea un rol `tourist`: “Turista” es la etiqueta
+de `user`.
 
 ## 2. Catálogo de capacidades
 
@@ -211,44 +210,21 @@ Reglas adicionales:
 | `GET /api/sources` | `source.read` | Registro en solo lectura para historiador, inspector y admin. |
 | `GET /api/admin/sources` | `source.manage` | Registro completo para administración. |
 
-## 6. Migración expand-contract
-
-| Paso | Acción | Verificación |
-|---|---|---|
-| 1. Expand | Añadir `historian` e `inspector` al enum; mantener `moderator`. | El modelo acepta los tres valores. |
-| 2. Desplegar | Código que entiende ambos esquemas; `moderator` sin capacidades nuevas. | Pruebas de auth y admin verdes. |
-| 3. Simular | `scripts/migrateRoles.js --dry-run` cuenta cuentas `moderator`. | Reporte con IDs y conteo. |
-| 4. Respaldar | Backup de `User` y de la base. | Restauración verificable. |
-| 5. Aplicar | `--apply` convierte `moderator` a `historian`. | Cero errores; auditoría por cuenta. |
-| 6. Revocar | Incrementar `tokenVersion` de las cuentas migradas. | Sesiones anteriores rechazadas. |
-| 7. Verificar | `scripts/verifyRoles.js` confirma cero `moderator` y último admin. | Reporte verde. |
-| 8. Contract | Retirar `moderator` del enum en una liberación posterior. | Búsqueda sin referencias. |
-
-Precondiciones:
-
-- No ejecutar `--apply` sin backup reciente y revisión del dry-run.
-- No asignar `inspector` automáticamente: los inspectores se crean explícitamente.
-- Si una cuenta `moderator` debe ser inspector, se decide caso por caso con aprobación.
-- El rollback de código conserva los datos; no se hace un `down` destructivo. Si la
-  migración debe revertirse, se restaura el backup y se documenta el incidente.
-
-### 6.1 Estado de implementación
+## 6. Estado de implementación
 
 | Elemento | Estado | Evidencia |
 |---|---|---|
-| Enum `historian` e `inspector` | Implementado | `User.js`, `ASSIGNABLE_USER_ROLES` |
+| Catálogo de cuatro roles | Implementado | `User.js`, `USER_ROLES` |
 | Cambio de rol con reautenticación | Implementado | `PATCH /api/admin/users/:id/role` |
 | Cambio de estado con reautenticación | Implementado | `PATCH /api/admin/users/:id/status` |
 | Revocación de sesiones | Implementado | `POST /api/admin/users/:id/revoke-sessions` |
 | Protección del último admin | Implementado | `LAST_ADMIN_PROTECTED` |
 | Prohibición de autodegradación/autodesactivación | Implementado | `SELF_DEMOTION_FORBIDDEN`, `SELF_DEACTIVATION_FORBIDDEN` |
 | Auditoría obligatoria con compensación | Implementado; las sesiones revocadas no se restauran | `recordAudit({ required: true })` |
-| Script de migración | Implementado, no ejecutado | `npm run migrate:roles -- --dry-run` |
 | Verificación de roles | Implementado | `npm run verify:roles` |
 | Pruebas de autorización | Implementado | `test/roles.test.js` y `test/authorization.test.js`; aislamiento de conservación en `test/conservation.test.js` |
-| Migración de datos | Pendiente | Requiere backup y autorización |
 | UI de gestión | Implementado | Diálogo de rol, estado y revocación; E2E `admin-users.spec.ts` |
-| `requireAnyCapability` y matriz rol-capacidad | Implementado para rutas actuales de conservación | `services/authorizationService.js`; rol legacy y roles desconocidos fallan cerrados |
+| `requireAnyCapability` y matriz rol-capacidad | Implementado para rutas actuales de conservación | `services/authorizationService.js`; los roles desconocidos fallan cerrados |
 | Reportes de conservación | Implementado | `user` solo aporta evidencia a reportes abiertos del personal; `report.create` para `historian`, `inspector` y `admin`; Telegram valida la misma capacidad y oculta el historial al turista |
 | Lectura de reportes e inspecciones para auditoría | Implementado con proyección reducida | `getReport`, `listInspections`, `getInspection`; sin contenido sensible |
 | Revisor asignado distinto del inspector | Implementado | Validación en creación/conversión y revisión/cierre |
@@ -257,7 +233,9 @@ Precondiciones:
 | API pública 360 y curaduría | Implementado | `/api/panoramas`, `/api/admin/panoramas`, galería, visor y `/curaduria/panoramas`; E2E `panoramas.spec.ts` |
 | Capacidades para módulos futuros | Política declarada; endpoints pendientes | No existe todavía notificaciones, realtime, RAG ni fuentes |
 | `break_glass.inspection` | No concedida | Denegada hasta implementar motivo, aprobador, vigencia y auditoría |
-| Contract de `moderator` | Pendiente | Liberación posterior |
+
+Antes de desplegar, `npm run verify:roles` debe confirmar que no hay cuentas con valores
+fuera del catálogo y que existe un administrador activo.
 
 ## 7. Protecciones administrativas
 
@@ -333,14 +311,6 @@ Precondiciones:
   administrativa o al intentar una transición sobre él.
 - La administración recibe `403` al intentar aprobar, publicar o archivar un panorama
   turístico; no puede saltarse la curaduría.
-
-### 8.3 Migración
-
-- `--dry-run` no escribe.
-- `--apply` convierte solo `moderator` y no toca `user`, `inspector` ni `admin`.
-- Una cuenta migrada pierde sus sesiones anteriores.
-- El último admin sigue siendo admin después de la migración.
-- `verifyRoles` falla si queda un `moderator`.
 
 ## 9. Frontend
 

@@ -1853,7 +1853,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [user, moderator, historian, inspector, admin]
+            enum: [user, historian, inspector, admin]
         - name: active
           in: query
           required: false
@@ -2370,7 +2370,7 @@ components:
           format: email
         role:
           type: string
-          enum: [user, moderator, historian, inspector, admin]
+          enum: [user, historian, inspector, admin]
         isActive:
           type: boolean
         lastLoginAt:

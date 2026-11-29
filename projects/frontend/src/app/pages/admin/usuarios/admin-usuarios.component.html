@@ -21,7 +21,6 @@
         <option value="user">Turista</option>
         <option value="historian">Historiador</option>
         <option value="inspector">Inspector</option>
-        <option value="moderator">Moderador (legacy)</option>
         <option value="admin">Administrador</option>
       </select>
     </div>
@@ -107,7 +106,9 @@
                     class="button button--ghost button--small"
                     type="button"
                     [disabled]="isSelf(user)"
-                    [attr.aria-label]="(user.isActive ? 'Desactivar a ' : 'Activar a ') + displayName(user)"
+                    [attr.aria-label]="
+                      (user.isActive ? 'Desactivar a ' : 'Activar a ') + displayName(user)
+                    "
                     (click)="openAccountDialog(user, 'status')"
                   >
                     {{ user.isActive ? 'Desactivar' : 'Activar' }}
@@ -190,9 +191,6 @@
             <div class="admin-field">
               <label for="account-role">Nuevo rol</label>
               <select id="account-role" formControlName="role">
-                @if (user.role === 'moderator') {
-                  <option value="moderator" disabled>Moderador (legacy)</option>
-                }
                 @for (role of assignableRoles; track role) {
                   <option [value]="role">{{ roleLabel(role) }}</option>
                 }
@@ -240,11 +238,7 @@
           }
 
           <footer class="admin-dialog__actions">
-            <button
-              class="button button--ghost"
-              type="button"
-              (click)="closeAccountDialog()"
-            >
+            <button class="button button--ghost" type="button" (click)="closeAccountDialog()">
               Cancelar
             </button>
             <button

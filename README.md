@@ -33,7 +33,7 @@ flowchart LR
 - Términos, Privacidad, Cookies y Reembolsos versionados, con aceptación separada
 - Evidencia de consentimiento con hash, IP, agente, ancla diaria de Merkle y exportación administrativa
 - Minimización de datos: sin RIF, cédula, teléfono ni domicilio; check-in redondeado y EXIF eliminado
-- Roles de usuario, historiador, inspector y administrador (`moderator` legacy en migración)
+- Roles de usuario, historiador, inspector y administrador
 - Gestión administrativa de POI, estados y validaciones
 - Flujo de conservación: reportes, inspecciones, hallazgos, intervenciones y cierre
 - Evidencia privada con hash, autorización por recurso y acceso auditado

@@ -29,7 +29,7 @@ Fecha de verificación: 2026-11-08. Actualizado con la identidad Chivito el 2026
 - Access token de 15 minutos en memoria; refresh de 7 días en cookie `httpOnly`,
   `SameSite=Strict` y `Path=/api/auth`.
 - Hash `bcryptjs` con coste 12, rate limit en endpoints sensibles y comprobación de origen.
-- Roles `user`, `moderator` (legacy temporal), `historian`, `inspector` y `admin`.
+- Roles `user`, `historian`, `inspector` y `admin`.
 - Bootstrap de administrador idempotente con `scripts/createAdmin.js`.
 - Cambio obligatorio de contraseña en el primer acceso del admin creado por bootstrap.
 - Frontend: login, registro, cambio de contraseña, guards, interceptor, header con sesión,
@@ -624,9 +624,8 @@ colaboración de conservación es el aporte de evidencia por la web en `/evidenc
   cuentas nuevas.
 - Faltan la revisión de un abogado venezolano, la confirmación escrita de la UNEFA, el
   re-consentimiento de usuarios legados y el registro de Chivito.
-- La migración de `moderator` a `historian` aún no se ejecutó y no existe exportación
-  autoservicio de datos de usuario. La eliminación autoservicio está limitada al rol `user`;
-  la UI no permite asignar `moderator`, solo reemplazarlo por un rol vigente.
+- No existe exportación autoservicio de datos de usuario. La eliminación autoservicio está
+  limitada al rol `user`.
 - El slug de un POI archivado no se reutiliza automáticamente; debe elegirse otro.
 - Las imágenes de POI se re-codifican y eliminan EXIF/GPS, pero no generan miniaturas ni están
   replicadas. La evidencia de conservación también elimina EXIF; sin escáner, producción

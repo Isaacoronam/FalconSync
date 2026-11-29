@@ -7,7 +7,7 @@ Fases y puertas de salida
 Fase	Objetivo	Se considera terminada cuando…
 0. Cerrar alcance y gobierno	Acordar qué entra en el lanzamiento, quién aprueba contenido y quién acepta el producto. Resolver decisiones abiertas: proveedor y costos de IA, región y retención, fuentes, derechos 360°, audio e idiomas. Registrar explícitamente el alcance móvil.	Existe un alcance de lanzamiento aprobado, responsables identificados y ninguna decisión sin resolver que bloquee una función incluida.
 1. Congelar diseño y contratos	Revisar requisitos e historias; cerrar el modelo POI ↔ activo patrimonial; aprobar estados y transiciones; conciliar OpenAPI con la API real; definir permisos, errores, evidencia y pantallas.	Los requisitos trazan a diseño, código y prueba; el contrato aprobado coincide con lo que se implementará.
-2. Terminar RBAC y migración de roles	Verificar permisos en servidor, mantener protecciones de administración y migrar moderator de forma reversible, con respaldo, simulación y revisión.	La migración fue autorizada y verificada; no quedan cuentas con roles heredados; las pruebas cubren permisos permitidos y denegados.
+2. Terminar RBAC y catálogo de roles	Verificar permisos en servidor, mantener protecciones de administración y confirmar el catálogo de cuatro roles.	El catálogo está verificado; no quedan roles fuera del enum; las pruebas cubren permisos permitidos y denegados.
 3. Completar conservación, evidencia e interfaz	Entregar el flujo vertical completo descrito abajo. Es la prioridad funcional principal.	Un usuario puede reportar y consultar su caso; un inspector asignado puede inspeccionar, registrar hallazgos y evidencia; un revisor autorizado puede decidir; el cierre conserva historial. Todo está probado de extremo a extremo.
 4. Notificaciones en tiempo real	Añadir notificaciones persistentes, autorización de conexiones y salas, reconexión y recuperación de eventos.	Las notificaciones no se pierden al desconectarse, no se filtran entre usuarios y la deduplicación y recuperación están probadas.
 5. Asistentes RAG	Registrar fuentes con derechos y versión, construir la ingesta y recuperación, y ofrecer asistentes turístico y técnico con citas.	Cada respuesta puede rastrearse a fuentes autorizadas; el asistente se abstiene si no hay evidencia y no se presenta como inspector ni autoridad.
@@ -34,7 +34,7 @@ Trabajo que debe avanzar en paralelo
 Hay tres líneas que conviene iniciar sin esperar a que termine todo el desarrollo:
 
 Contenido y datos: verificar en campo los POI, revisar sus coordenadas, fuentes, imágenes, autoría y licencias. La fecha de revisión documental no demuestra una visita o inspección en campo.
-Decisiones y contratos: cerrar la revisión de diseño y el contrato API, mientras se prepara la migración de roles sin ejecutarla hasta tener respaldo, simulación revisada y autorización.
+Decisiones y contratos: cerrar la revisión de diseño, el contrato API y la verificación del catálogo de roles en cada entorno.
 Calidad y operación: mantener pruebas, seguridad y accesibilidad como puertas de cada entrega, no como una tarea final.
 Para RAG, el corpus requiere responsables, derechos y evaluación antes de conectar un proveedor. Para 360°, la captura y los derechos también pueden prepararse en paralelo, pero la publicación debe esperar aprobación del contenido. Los requisitos de fuentes están descritos en FUENTES-RAG.md.
 

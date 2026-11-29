@@ -136,8 +136,7 @@ erDiagram
 
 | Constante | Valores | Nota |
 |---|---|---|
-| `USER_ROLES` | `user`, `moderator`, `historian`, `inspector`, `admin` | `moderator` es legacy temporal. |
-| `ASSIGNABLE_USER_ROLES` | `user`, `historian`, `inspector`, `admin` | No se asigna `moderator` desde la API. |
+| `USER_ROLES` | `user`, `historian`, `inspector`, `admin` | Catálogo único de roles; todos son asignables desde la API. |
 | `HERITAGE_ASSET_TYPES` | `building`, `monument`, `urban_space`, `archaeological_site`, `museum`, `natural_site`, `other` | No se deriva del `Location.category`. |
 | `HERITAGE_ASSET_STATUSES` | `draft`, `active`, `archived` | `active` es inspeccionable; `archived` no. |
 | `UNESCO_STATUSES` | `inscribed`, `buffer_zone`, `not_listed`, `unknown` | Se registra con fuente; nunca automático. |
@@ -183,8 +182,8 @@ erDiagram
 | `tokenVersion` | Number | Sí | Se incrementa al revocar sesiones. |
 | `lastLoginAt` | Date | No | Último acceso exitoso. |
 
-No se añaden capacidades al usuario: se calculan desde el rol. `moderator` no recibe
-capacidades nuevas y no es asignable desde la administración. Las cuentas anteriores a la
+No se añaden capacidades al usuario: se calculan desde el rol. El catálogo se limita a
+cuatro roles y todos son asignables desde la administración. Las cuentas anteriores a la
 regla de 16 caracteres conservan su `name` original hasta que se edite; el registro nuevo
 y la edición de perfil aplican la validación estricta.
 
@@ -1137,7 +1136,7 @@ sin bloqueo legal.
 
 ### 14.3 `User` y `AuditLog`
 
-- `User` ya acepta `historian` e `inspector`; no se modifica el enum en esta fase.
+- `User` usa el catálogo de cuatro roles: `user`, `historian`, `inspector` y `admin`.
 - `AuditLog` se conserva para operaciones administrativas. Si se amplía, añadir entidades
   `HeritageAsset`, `Report`, `Inspection`, `Intervention`, `Evidence` y `SourceDocument` sin
   sustituir `DomainEvent`.

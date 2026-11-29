@@ -9,16 +9,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
-import {
-  AdminUser,
-  AssignableUserRole,
-} from '../../../models/admin.model';
+import { AdminUser } from '../../../models/admin.model';
 import { UserRole } from '../../../models/auth.model';
 import { PageSkeletonComponent } from '../../../components/ui/page-skeleton/page-skeleton.component';
 import { AdminApiService } from '../../../services/admin-api.service';
@@ -40,8 +33,7 @@ export class AdminUsuariosComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly formBuilder = inject(NonNullableFormBuilder);
-  private readonly accountDialog =
-    viewChild<ElementRef<HTMLDialogElement>>('accountDialog');
+  private readonly accountDialog = viewChild<ElementRef<HTMLDialogElement>>('accountDialog');
   private readonly accountPasswordInput =
     viewChild<ElementRef<HTMLInputElement>>('accountPassword');
 
@@ -52,17 +44,9 @@ export class AdminUsuariosComponent implements OnInit {
   });
   protected readonly accountForm = this.formBuilder.group({
     role: this.formBuilder.control<UserRole>('user'),
-    currentPassword: [
-      '',
-      [Validators.required, Validators.maxLength(128)],
-    ],
+    currentPassword: ['', [Validators.required, Validators.maxLength(128)]],
   });
-  protected readonly assignableRoles: AssignableUserRole[] = [
-    'user',
-    'historian',
-    'inspector',
-    'admin',
-  ];
+  protected readonly assignableRoles: UserRole[] = ['user', 'historian', 'inspector', 'admin'];
   protected readonly users = signal<AdminUser[]>([]);
   protected readonly meta = signal({ page: 1, total: 0, totalPages: 0 });
   protected readonly loading = signal(true);
@@ -104,9 +88,7 @@ export class AdminUsuariosComponent implements OnInit {
         },
         error: (error: unknown) => {
           this.users.set([]);
-          this.error.set(
-            apiErrorMessage(error, 'No se pudieron cargar los usuarios.'),
-          );
+          this.error.set(apiErrorMessage(error, 'No se pudieron cargar los usuarios.'));
           this.loading.set(false);
         },
       });
@@ -118,10 +100,7 @@ export class AdminUsuariosComponent implements OnInit {
     this.load(1);
   }
 
-  protected openAccountDialog(
-    user: AdminUser,
-    action: AccountAction,
-  ): void {
+  protected openAccountDialog(user: AdminUser, action: AccountAction): void {
     this.selectedUser.set(user);
     this.accountAction.set(action);
     this.accountForm.reset({
@@ -172,16 +151,8 @@ export class AdminUsuariosComponent implements OnInit {
       return;
     }
 
-    const currentPassword =
-      this.accountForm.controls.currentPassword.value;
+    const currentPassword = this.accountForm.controls.currentPassword.value;
     const role = this.accountForm.controls.role.value;
-
-    if (action === 'role' && role === 'moderator') {
-      this.accountError.set(
-        'Selecciona un rol distinto de Moderador (legacy).',
-      );
-      return;
-    }
 
     this.accountBusy.set(true);
     this.accountError.set(null);
@@ -189,7 +160,7 @@ export class AdminUsuariosComponent implements OnInit {
     const request$: Observable<unknown> =
       action === 'role'
         ? this.adminApi.updateUserRole(user.id, {
-            role: role as AssignableUserRole,
+            role,
             currentPassword,
           })
         : action === 'status'
@@ -211,10 +182,7 @@ export class AdminUsuariosComponent implements OnInit {
       error: (error: unknown) => {
         this.accountBusy.set(false);
         this.accountError.set(
-          apiErrorMessage(
-            error,
-            'No se pudo completar la acción. Inténtalo de nuevo.',
-          ),
+          apiErrorMessage(error, 'No se pudo completar la acción. Inténtalo de nuevo.'),
         );
       },
     });
@@ -250,7 +218,7 @@ export class AdminUsuariosComponent implements OnInit {
 
     switch (action) {
       case 'role':
-        return `El cambio de rol de ${user.email} revoca sus sesiones y queda auditado. No puedes asignar Moderador (legacy).`;
+        return `El cambio de rol de ${user.email} revoca sus sesiones y queda auditado.`;
       case 'status':
         return user.isActive
           ? `La cuenta de ${user.email} quedará desactivada y se revocarán sus sesiones. Podrás reactivarla después.`
@@ -279,9 +247,7 @@ export class AdminUsuariosComponent implements OnInit {
     const user = this.selectedUser();
     const action = this.accountAction();
 
-    return (
-      action === 'revoke' || (action === 'status' && user?.isActive === true)
-    );
+    return action === 'revoke' || (action === 'status' && user?.isActive === true);
   }
 
   protected isSelf(user: AdminUser): boolean {
@@ -300,8 +266,6 @@ export class AdminUsuariosComponent implements OnInit {
         return 'Historiador';
       case 'inspector':
         return 'Inspector';
-      case 'moderator':
-        return 'Moderador (legacy)';
       default:
         return 'Turista';
     }

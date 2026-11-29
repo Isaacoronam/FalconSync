@@ -18,7 +18,7 @@
 | ADR | Tema | Estado |
 |---|---|---|
 | [ADR-001](./ADR-001-separacion-dominio.md) | Separación entre POI, activo, reporte, inspección, hallazgo e intervención | Aceptada por el plan |
-| [ADR-002](./ADR-002-roles-capacidades.md) | Roles por capacidades y migración expand-contract | Propuesta; backend y UI implementados; migración de datos pendiente |
+| [ADR-002](./ADR-002-roles-capacidades.md) | Roles por capacidades y evolución del catálogo | Aceptada e implementada; catálogo de cuatro roles |
 | [ADR-003](./ADR-003-evidencia-auditoria.md) | Evidencia privada y auditoría obligatoria | Propuesta; backend implementado; antimalware y retención pendientes |
 | [ADR-004](./ADR-004-tiempo-real.md) | Socket.IO, ticket y notificaciones persistidas | Aceptada; diseño propuesto |
 | [ADR-005](./ADR-005-rag-fuentes.md) | RAG con fuentes verificadas, citas y abstención | Aceptada (revisada 2026-11-17; addendum 2026-11-20): RAG v1 sin proveedor externo, respuesta extractiva e ingesta por CLI |

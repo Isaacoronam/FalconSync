@@ -88,7 +88,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 
 | ID | Regla |
 |---|---|
-| RN-01 | Los roles de producto son `user`, `historian`, `inspector` y `admin`. `moderator` solo existe durante la migración expand-contract y no recibe capacidades nuevas. |
+| RN-01 | Los roles de producto son `user`, `historian`, `inspector` y `admin`; el catálogo se limita a esos cuatro valores. |
 | RN-02 | “Turista” es la etiqueta visible de `user`; no se crea un rol `tourist` separado. |
 | RN-03 | El historiador no aprueba diagnósticos técnicos ni cierra inspecciones. El inspector no gestiona cuentas ni publica contenido editorial. El administrador no inspecciona por defecto. |
 | RN-04 | El último administrador activo no puede degradarse ni desactivarse. Ningún administrador puede autodegradarse. |
@@ -163,7 +163,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | ID | Requisito | Prioridad | HU |
 |---|---|---|---|
 | RF-01 | Mantener registro, login, refresh rotativo, logout, `me` y cambio de contraseña. | Alta | HU-03 |
-| RF-02 | Añadir `historian` e `inspector` al modelo de usuario y migrar `moderator` con expand-contract. | Alta | HU-06, HU-08, HU-19 |
+| RF-02 | Añadir `historian` e `inspector` al modelo de usuario y consolidar el catálogo en cuatro roles. | Alta | HU-06, HU-08, HU-19 |
 | RF-03 | Aplicar capacidades en el servidor; el guard de Angular solo mejora la experiencia. | Alta | Todas |
 | RF-04 | Permitir al admin cambiar rol y estado, revocar sesiones y consultar auditoría. | Alta | HU-19 |
 | RF-05 | Exigir reautenticación con contraseña actual para cambios sensibles de cuenta. | Alta | HU-19 |
@@ -367,7 +367,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 |---|---|
 | 0 | Requisitos, RBAC, fuentes, threat model, SLO y ADR aprobados; baseline reproducible; CI remoto verde o ejecución reproducible registrada. |
 | 1 | Modelo de dominio, estados, ER, OpenAPI, wireframes y eventos revisados; no se programa antes de aprobar el contrato. |
-| 2 | Matriz rol × capacidad probada; cero `moderator`; último admin protegido; sesiones revocadas; IDOR cubierto. |
+| 2 | Matriz rol × capacidad probada; catálogo de cuatro roles; último admin protegido; sesiones revocadas; IDOR cubierto. |
 | 3 | Flujo reporte → inspección → hallazgo → intervención → cierre E2E; historial conservado; evidencia privada; transiciones inválidas rechazadas. |
 | 4 | Handshake autorizado; salas server-side; notificaciones persistidas; reconexión y duplicados probados; carga medida. |
 | 5 | Citas válidas; abstención sin evidencia; conjunto dorado evaluado; fuentes autorizadas; coste y latencia medidos. |

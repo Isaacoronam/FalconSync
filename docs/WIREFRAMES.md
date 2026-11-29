@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.0-draft |
-| Fecha | 2026-11-13 |
+| Versión | 1.1-draft |
+| Fecha | 2026-11-28 |
 | Estado | Diseño de Fase 1; **propuesto, no implementado**. Los wireframes son de baja fidelidad. |
 | Autoridad | [`PLAN-IMPLEMENTACION.md`](./PLAN-IMPLEMENTACION.md), [`REQUISITOS.md`](./REQUISITOS.md), [`RBAC.md`](./RBAC.md) |
 | Documentos relacionados | [`CASOS-USO.md`](./CASOS-USO.md), [`MODELO-DATOS.md`](./MODELO-DATOS.md), [`EVENTOS-TIEMPO-REAL.md`](./EVENTOS-TIEMPO-REAL.md), [`360.md`](./360.md), [`openapi.yaml`](./openapi.yaml) |
@@ -115,7 +115,7 @@ Administrador
 | Componente | Uso | Reglas |
 |---|---|---|
 | `AppHeader` | Navegación pública | Barra flotante sticky, marca centrada, áreas por rol y menú de cuenta. Enlace activo con `aria-current`; hoja móvil con foco atrapado, Escape y retorno de foco. |
-| `RoleBadge` | Rol visible | Texto, no solo color; `moderator` se muestra como “Moderador (legacy)”. |
+| `RoleBadge` | Rol visible | Texto, no solo color; usa la etiqueta visible del rol. |
 | `ConservationBadge` | Estado público | “Buen estado”, “Estado regular”, “Estado deficiente” o “Sin inspección verificada”; incluye fecha. |
 | `StatePanel` | Carga, vacío, error | Skeleton con `aria-busy` y estado textual oculto para carga; `role="alert"` para error; acción de reintento. |
 | `ConfirmDialog` | Acciones críticas | `<dialog>` nativo, foco atrapado, Escape, motivo obligatorio cuando aplique. |

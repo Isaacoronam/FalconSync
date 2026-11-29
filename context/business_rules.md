@@ -3,14 +3,10 @@
 Estas reglas se resumen de la implementación y documentación del proyecto; no se atribuyen
 a una unidad académica.
 
-> **Migración en curso:** el backend ya acepta `historian` e `inspector`; `moderator` se
-> conserva como legacy temporal y la migración de datos aún no se ejecutó. La matriz
-> objetivo está en [`docs/RBAC.md`](../docs/RBAC.md).
-
 ## Usuarios y permisos
 
-- Los roles definidos son `user`, `moderator` (legacy temporal), `historian`, `inspector`
-  y `admin`. Solo `admin` accede a `/api/admin`; las rutas de conservación y evidencia se
+- Los roles definidos son `user`, `historian`, `inspector` y `admin`. Solo `admin` accede
+  a `/api/admin`; las rutas de conservación y evidencia se
   autorizan por capacidad y, además, por propietario o asignación del recurso.
 - Las rutas bajo `/api/admin` requieren autenticación y rol `admin`.
 - La interfaz `/admin/usuarios` permite cambiar rol, activar o desactivar cuentas y revocar
@@ -55,9 +51,8 @@ Detalle completo, reglas por recurso y migración en [`docs/RBAC.md`](../docs/RB
 | `historian` | Historiador | Historia, fuentes y contenido editorial. | Rol asignable; permisos aplicados por capacidad donde existe endpoint |
 | `inspector` | Inspector | Triaje, inspección, hallazgos e intervenciones. | Rol asignable; permisos aplicados por capacidad y asignación del recurso |
 | `admin` | Administrador | Cuentas, roles, configuración no secreta y auditoría. | Vigente |
-| `moderator` | Moderador | Solo compatibilidad durante la migración. Sin capacidades nuevas. | Legacy temporal |
 
-Matriz rol × capacidad (política objetivo; el estado de implementación está en `docs/RBAC.md` §6.1):
+Matriz rol × capacidad (política objetivo; el estado de implementación está en `docs/RBAC.md` §6):
 
 | Capacidad | Visitante | `user` | `historian` | `inspector` | `admin` |
 |---|---:|---:|---:|---:|---:|

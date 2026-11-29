@@ -35,7 +35,6 @@ Todas las rutas `/api/admin/*` exigen:
 5. rol `admin`.
 
 Los roles de producto son `user` (Turista), `historian`, `inspector` y `admin`.
-`moderator` se conserva como legacy temporal hasta ejecutar la migración a `historian`.
 El administrador puede consultar usuarios registrados y, desde la API o la interfaz,
 cambiar rol, activar o desactivar cuentas y revocar sesiones. Esas operaciones exigen la
 contraseña actual del administrador, revocan las sesiones del afectado y registran
@@ -215,9 +214,7 @@ reactiva y revoca sus sesiones, comprobando los avisos y el estado de la fila.
 
 ## Límites y pendientes
 
-- La migración de `moderator` a `historian` aún no se ejecutó y no existe exportación de
-  datos de usuario. La UI no permite asignar `moderator`, solo reemplazarlo por un rol
-  vigente. Tampoco existe historial de viajes individuales.
+- No existe exportación de datos de usuario ni historial de viajes individuales.
 - Los indicadores de demanda dependen de los check-ins por QR/geocerca; no existen reservas,
   ventas, pagos ni inventario de servicios en el alcance actual.
 - No hay flujo editorial con revisión por un segundo usuario.

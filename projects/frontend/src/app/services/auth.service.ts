@@ -47,16 +47,13 @@ export class AuthService {
   readonly isAdmin = computed(() => this.currentUserState()?.role === 'admin');
   readonly isHistorian = computed(() => this.currentUserState()?.role === 'historian');
   readonly isInspector = computed(() => this.currentUserState()?.role === 'inspector');
-  readonly isModerator = computed(() => this.currentUserState()?.role === 'moderator');
   readonly canCreateReport = computed(() =>
     ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
   readonly canReadOwnReports = computed(() =>
     ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
-  readonly canContributeEvidence = computed(
-    () => this.currentUserState()?.role === 'user',
-  );
+  readonly canContributeEvidence = computed(() => this.currentUserState()?.role === 'user');
   readonly canTriageReports = computed(() => this.currentUserState()?.role === 'inspector');
   readonly canInspect = computed(() => this.currentUserState()?.role === 'inspector');
   readonly canUploadEvidence = computed(() => this.currentUserState()?.role === 'inspector');

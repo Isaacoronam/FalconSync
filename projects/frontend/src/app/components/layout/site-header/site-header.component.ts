@@ -67,8 +67,6 @@ export class SiteHeaderComponent {
         return 'Historiador';
       case 'inspector':
         return 'Inspector';
-      case 'moderator':
-        return 'Moderador (legacy)';
       default:
         return 'Turista';
     }

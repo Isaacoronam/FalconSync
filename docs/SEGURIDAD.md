@@ -198,8 +198,7 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
 | Sin RAG | Desactualizada | El RAG extractivo ya existe con embeddings locales, citas y abstención. Falta ampliar el corpus dorado, la evaluación adversaria y la medición de calidad. |
 | CSP de la SPA | Resuelto parcialmente | CSP base en `src/index.html`, verificado con el build de producción y un navegador real sin violaciones. Falta aplicar `frame-ancestors` y `X-Frame-Options` en las cabeceras del hosting. |
 | Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin y aislamiento de inspección | Falta contenido real con derechos, revisión manual de accesibilidad y medición de rendimiento. |
-| Rol `moderator` legacy sin rutas | Confirmada | Migrar a `historian`; `inspector` ya es asignable. |
-| Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Ejecutar la migración de `moderator` y revisar la exportación de datos. |
+| Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Revisar la exportación de datos de usuario. |
 | CI remoto no verificado | Confirmada | Primera ejecución autorizada en Fase 0. |
 | Imágenes de POI con autoría pendiente | Confirmada | Bloquear publicación hasta verificar derechos. |
 

@@ -2,16 +2,6 @@ import mongoose from 'mongoose';
 
 export const USER_ROLES = [
   'user',
-  'moderator',
-  'historian',
-  'inspector',
-  'admin',
-];
-
-// `moderator` se conserva solo durante la migración expand-contract.
-// No se permite asignarlo desde la administración.
-export const ASSIGNABLE_USER_ROLES = [
-  'user',
   'historian',
   'inspector',
   'admin',

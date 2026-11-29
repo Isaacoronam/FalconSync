@@ -13,7 +13,7 @@ describe('Autorización por capacidades', () => {
     assert.equal(hasCapability('admin', 'inspection.execute'), false);
     assert.equal(hasCapability('historian', 'report.triage'), false);
     assert.equal(hasCapability('admin', 'break_glass.inspection'), false);
-    assert.equal(hasCapability('moderator', 'report.read.own'), false);
+    assert.equal(hasCapability('editor', 'report.read.own'), false);
     assert.equal(hasCapability('toString', 'report.read.own'), false);
     assert.equal(hasCapability('user', 'report.create'), false);
     assert.equal(hasCapability('user', 'report.read.own'), false);

@@ -12,7 +12,7 @@ Fecha de verificación: 2026-11-28.
 | Persistencia de sesión | Colección `RefreshSession` con hash SHA-256 del refresh token, expiración y estado de revocación. |
 | Revocación global | `User.tokenVersion` se incrementa al cambiar la contraseña; el backend lo compara en cada petición autenticada. |
 | Hash de contraseña | `bcryptjs` con coste 12 en desarrollo/producción y 10 en pruebas. |
-| Roles | `user`, `moderator` (legacy temporal), `historian`, `inspector` y `admin`. La migración de `moderator` a `historian` aún no se ejecutó. |
+| Roles | `user`, `historian`, `inspector` y `admin`. |
 | Bootstrap admin | `scripts/createAdmin.js` con variables `ADMIN_*`; idempotente y sin credenciales por defecto. |
 | Cambio obligatorio | El admin creado por bootstrap recibe `mustChangePassword=true`; el backend bloquea rutas de rol hasta el cambio. |
 | Nombre de usuario | `User.username` único, generado al registrar o crear el admin. Se edita desde el perfil privado y no se expone como ruta pública. |
@@ -231,10 +231,8 @@ Limitaciones actuales:
   ejercitan en la suite E2E.
 - El almacén de los limitadores por IP es local a cada proceso; un despliegue con varias
   instancias necesita un proxy/WAF o un almacén compartido.
-- `moderator` existe en el modelo y en los guards, pero todavía no tiene rutas propias.
 - La API y la interfaz administrativas permiten cambiar rol, activar/desactivar cuentas y
-  revocar sesiones con reautenticación, protecciones y auditoría obligatoria. La migración
-  de datos de `moderator` sigue pendiente de ejecución.
+  revocar sesiones con reautenticación, protecciones y auditoría obligatoria.
 - No hay perfiles públicos por `username`; el nombre de usuario solo se usa dentro del
   perfil privado en este corte.
 - No hay lista de nombres de usuario reservados ni historial de cambios.

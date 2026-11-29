@@ -20,7 +20,7 @@ con QR y administración de POI.
 - Evidencia privada: `uploads/documents/`, validación y recodificación con `sharp` sin EXIF,
   hash SHA-256, autorización por recurso y registro de accesos. En producción, sin motor
   antimalware desplegado, la carga responde `503 EVIDENCE_SCAN_UNAVAILABLE`.
-- Roles: `user`, `moderator` (legacy en migración), `historian`, `inspector` y `admin`.
+- Roles: `user`, `historian`, `inspector` y `admin`.
 - RAG: Chivito, guía turística activa con corpus curado, citas, abstención y evaluación; el
   asistente técnico está implementado pero cerrado hasta aprobar su corpus. Las rutas son
   recomendaciones y datos de acceso registrados, sin navegación giro a giro ni cálculo de

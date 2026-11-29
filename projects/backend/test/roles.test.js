@@ -133,8 +133,13 @@ describe('Roles y administración sensible', () => {
     assert.equal(summary.body.data.byRole.admin, 1);
     assert.equal(summary.body.data.byRole.historian, 1);
     assert.equal(summary.body.data.byRole.inspector, 1);
-    assert.equal(summary.body.data.byRole.moderator, 0);
     assert.equal(summary.body.data.byRole.user, 1);
+    assert.deepEqual(Object.keys(summary.body.data.byRole).sort(), [
+      'admin',
+      'historian',
+      'inspector',
+      'user',
+    ]);
   });
 
   it('cambia el rol con reautenticación, revoca sesiones y audita', async () => {
@@ -227,22 +232,13 @@ describe('Roles y administración sensible', () => {
     assert.equal(unchanged.tokenVersion, 0);
   });
 
-  it('rechaza moderator y roles fuera del catálogo asignable', async () => {
+  it('rechaza roles fuera del catálogo', async () => {
     const admin = await createUser({
       email: 'admin@roles.local',
       role: 'admin',
     });
     const target = await createUser({ email: 'objetivo@roles.local' });
     const authorization = await authorizationFor(admin.email);
-
-    const moderator = await patchRole(
-      target._id,
-      { role: 'moderator', currentPassword: PASSWORD },
-      authorization,
-    );
-
-    assert.equal(moderator.status, 400);
-    assert.equal(moderator.body.error.code, 'VALIDATION_ERROR');
 
     const unknown = await patchRole(
       target._id,

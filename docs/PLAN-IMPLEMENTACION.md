@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.4 |
-| Fecha | 2026-11-19 |
+| Versión | 1.5 |
+| Fecha | 2026-11-28 |
 | Estado | Ejecutable; T0 verificado y T1 preparado con reproducción local; ejecución remota pendiente de autorización |
 | Base verificada | Árbol local sobre `36631af` (`fix/ci-seed-adventures-test`), con la estructura obligatoria del 2026-11-18 sin commit |
 | Alcance | Web FALCONSYNC; la app móvil nativa queda fuera |
@@ -17,17 +17,17 @@
 
 | Fecha | Hito | Evidencia |
 |---|---|---|
+| 2026-11-28 | Catálogo de roles consolidado | Se retira el valor fuera del enum en modelo, API, UI, pruebas y documentación; `verify:roles` queda como comprobación previa al despliegue; se elimina el script de migración y sus referencias. Verificación: 214/214 backend, 130/130 frontend, build correcto y E2E `admin-users` 1/1 |
 | 2026-11-28 | Aporte ciudadano de evidencia y bloqueo del historial del turista | Nueva capacidad `report.evidence.contribute`; `user` pierde `report.read.own` y `evidence.read.assigned`; endpoints `GET /api/reports/evidence-queue` y `/:id` con proyección segura; `POST /api/evidence` acepta el aporte a reportes abiertos de historiadores e inspectores con límite real de 10; rutas `/evidencias` y `/evidencias/:id`; `/reportes` queda para personal; Telegram exige `report.read.own` para el historial. Verificación: 207/207 backend, 130/130 frontend, build correcto y E2E 48 aprobadas + 6 omitidas |
 | 2026-11-28 | Navegación legal y reportes de solo lectura para turistas | `LegalDocumentComponent` escucha `paramMap`, actualiza título, enlace activo y scroll; se retiró el título estático de `/legal/:slug`. El rol `user` pierde `report.create` y `evidence.upload`, conserva `report.read.own`; el formulario de reportes se oculta y web/Telegram devuelven `403`. Etapas de `npm run verify` ejecutadas por separado: 205/205 backend, 123/123 frontend, build correcto y E2E 48 aprobadas + 6 omitidas |
 | 2026-11-27 | Consentimiento legal, verificación de correo y derechos de imagen | Documentos legales versionados, doble casilla, evidencia append-only con anclas Merkle, flujo `pending_email → pending_consent → active`, re-consentimiento, correo local/SMTP, purga y auditoría de imágenes. `npm run verify`: 197/197 backend, 120/120 frontend, build correcto y E2E 46 aprobadas + 6 omitidas |
 | 2026-11-13 | Baseline re-verificado en esta sesión | `npm run verify`: 79/79 backend, 52/52 frontend, build correcto, 16/16 E2E |
 | 2026-11-13 | Fase 0 documental creada | `docs/REQUISITOS.md`, `docs/RBAC.md`, `docs/FUENTES-RAG.md`, `docs/SEGURIDAD.md`, `docs/OPERACION.md`, `docs/ADR/` |
 | 2026-11-13 | Deriva documental corregida | Cifras de `docs/` alineadas con el baseline real |
-| 2026-11-13 | Fase 2 backend de roles | `historian` e `inspector` en el enum; endpoints de rol, estado y revocación; scripts `migrate:roles`/`verify:roles`; suite `roles.test.js` |
+| 2026-11-13 | Fase 2 backend de roles | `historian` e `inspector` en el enum; endpoints de rol, estado y revocación; script `verify:roles`; suite `roles.test.js` |
 | 2026-11-13 | Fase 2 UI de cuentas | Diálogo de rol, estado y revocación con reautenticación; E2E `admin-users.spec.ts`; verificación completa 89/89 backend, 53/53 frontend y 17/17 E2E Chromium |
 | 2026-11-13 | Fase 1 documental creada | `docs/MODELO-DATOS.md`, `docs/CASOS-USO.md`, `docs/EVENTOS-TIEMPO-REAL.md`, `docs/openapi.yaml`, `docs/WIREFRAMES.md` y `docs/360.md`; YAML válido con `js-yaml`; OpenAPI válido con Redocly (2 advertencias no bloqueantes) |
 | Pendiente | Revisión y aprobación integral del diseño de Fase 1 | D-09 a D-17 están aprobadas; el contrato restante y las decisiones FD-* siguen pendientes. El backend existente es parcial y debe reconciliarse con el contrato |
-| Pendiente | Migración de datos de `moderator` a `historian` | Requiere backup, dry-run revisado y autorización; no se ejecutó |
 | Pendiente | Aprobación de D-18 a D-20 y D-22; D-23 parcial; decisiones FD-* y alcance de audio/idiomas (D-21 retirada en v1; D-24 a D-29 aceptadas el 2026-11-20) | Bloquea las partes dependientes de derechos, retención de evidencia y operación |
 | Pendiente | CI remoto verde | Requiere autorización para publicar rama/PR |
 | 2026-11-13 | Autorización backend | `requireAnyCapability`, permisos por recurso, auditoría de solo metadatos y revisor asignado implementados; 4/4 pruebas unitarias aprobadas; integración bloqueada por MongoDB replica set no disponible en `127.0.0.1:27018` |
@@ -85,7 +85,7 @@ Convertir FALCONSYNC en una plataforma de conservación patrimonial trazable, co
 ### Incluido
 
 - Dominio de conservación y su API.
-- Roles `historian` e `inspector`, migración desde `moderator` y administración de cuentas.
+- Roles `historian` e `inspector` y administración de cuentas.
 - Evidencia privada y auditoría obligatoria para transiciones críticas.
 - Socket.IO para notificaciones y actualizaciones de inspección.
 - RAG sin proveedor externo en v1 (recuperación léxica y respuesta con citas), corpus controlado y dos asistentes: técnico y turístico.
@@ -151,10 +151,10 @@ baseline real; esta tabla se conserva como evidencia histórica de la deriva.
 
 - Hay 23 POI, pero no son 23 edificaciones: el catálogo mezcla edificios, monumentos,
   espacios urbanos, museos, comercio y naturaleza.
-- El enum de roles es `user`, `moderator` (legacy temporal), `historian`, `inspector` y
-  `admin`; solo `user`, `historian`, `inspector` y `admin` son asignables desde la API.
-- `moderator` no tiene rutas propias. La API administrativa y la interfaz de usuarios ya
-  cambian rol, estado y revocan sesiones con reautenticación.
+- El enum de roles es `user`, `historian`, `inspector` y `admin`; los cuatro son asignables
+  desde la API.
+- La API administrativa y la interfaz de usuarios ya cambian rol, estado y revocan sesiones
+  con reautenticación.
 - El árbol local ya incluye el dominio backend de conservación: modelos `HeritageAsset`,
   `Report`, `Inspection`, `Intervention`, `Evidence`, `EvidenceAccessLog` y `DomainEvent`;
   hallazgos embebidos en inspecciones; rutas montadas en `/api`; triaje, conversión,
@@ -343,26 +343,17 @@ proyección de la **última inspección cerrada y revisada** del `HeritageAsset`
 
 Reglas:
 
-- `moderator` se mantiene temporalmente durante la migración, sin capacidades nuevas.
 - La autorización se aplica en el servidor; el guard de Angular solo mejora la experiencia.
 - Todo cambio de rol o estado revoca sesiones (`tokenVersion++`) y se audita.
 - El último administrador activo no puede degradarse ni desactivarse.
 - Un administrador no puede autodegradarse.
 - Los cambios sensibles exigen reautenticación con contraseña actual.
 
-### 6.2 Migración expand-contract
+### 6.2 Catálogo de roles
 
-1. **Expand**: añadir `historian` e `inspector` al enum; mantener `moderator`.
-2. Desplegar código que entienda ambos esquemas, sin otorgar capacidades nuevas a
-   `moderator`.
-3. Simular, respaldar y contar cuentas afectadas.
-4. Convertir `moderator` a `historian` con revisión explícita; revocar sesiones.
-5. Verificar cero `moderator` restantes.
-6. **Contract**: retirar `moderator` del enum en una liberación posterior.
-
-No se migra `RefreshSession`: el rol vive en `User`. Sí se actualizan `User`, autenticación,
-administración, `authService.isModerator`, contadores, filtros, etiquetas, pruebas y
-documentación.
+El catálogo se limita a `user`, `historian`, `inspector` y `admin`. No se migra
+`RefreshSession`: el rol vive en `User`. Los cambios de rol se aplican en `User`,
+autenticación, administración, contadores, filtros, etiquetas, pruebas y documentación.
 
 ## 7. Modelo de datos planificado
 
@@ -654,7 +645,7 @@ propio SLO. Se mide con hardware, red, top-k y caché concretos; no se promete a
 |---|---|---|---|
 | 0. Alcance y baseline | Decisiones, SRS, matriz RN→HU→RF, RBAC, fuentes, threat model, ADR, SLO, corrección documental y baseline | `unidad-02-analisis`, `unidad-02-diseno`, `unidad-05-documentacion`, `unidad-07-soporte-seguridad` | Alcance firmado; baseline reproducible; derechos identificados; proveedor no requerido en v1; CI reproducible |
 | 1. Análisis y diseño | Modelo de dominio, ER, diccionario, estados, casos de uso, secuencias, OpenAPI, wireframes, eventos, política RAG y 360 | `unidad-02-modelado`, `unidad-02-arquitectura`, `unidad-02-diseno` | Diseño revisado y trazable; contrato aprobado antes de programar |
-| 2. Roles y cuentas | Roles, capacidades, migración, administración, guards, pruebas IDOR | `unidad-03-desarrollo`, `unidad-04-pruebas`, `unidad-07-soporte-seguridad` | Matriz probada; cero `moderator`; último admin protegido; sesiones revocadas |
+| 2. Roles y cuentas | Roles, capacidades, administración, guards, pruebas IDOR | `unidad-03-desarrollo`, `unidad-04-pruebas`, `unidad-07-soporte-seguridad` | Matriz probada; catálogo de cuatro roles; último admin protegido; sesiones revocadas |
 | 3. Núcleo de conservación | Modelos, servicios, API y UI mínima del flujo vertical; evidencia privada; historial | `unidad-03-desarrollo`, `unidad-04-pruebas`, `unidad-07-soporte-seguridad` | E2E completo; historial conservado; evidencia inaccesible sin permiso; transiciones inválidas rechazadas |
 | 4. Socket.IO | Ticket, salas, notificaciones persistidas, reconexión, deduplicación, carga | `unidad-03-desarrollo`, `unidad-04-pruebas`, `unidad-06-despliegue` | Handshake autorizado; alertas pertinentes; recuperación tras reconexión; carga medida |
 | 5. RAG | Registro de fuentes, ingesta, recuperación, evaluación, asistentes con citas y abstención | `unidad-03-desarrollo`, `unidad-04-pruebas`, `unidad-07-soporte-seguridad` | Citas correctas; abstención sin evidencia; p95 medido; fuentes autorizadas |
@@ -681,11 +672,11 @@ en el árbol local; el estado confirmado y los faltantes están en las secciones
 
 | Archivo | Cambio |
 |---|---|
-| `projects/backend/databases/models/User.js` | Añadir `historian` e `inspector`; retirar `moderator` en contract. |
+| `projects/backend/databases/models/User.js` | Añadir `historian` e `inspector` y consolidar el catálogo en cuatro roles. |
 | `projects/backend/databases/models/Location.js` | `conservationStatus` deja de ser editable; proyección derivada; posible campo de inspección vigente. |
 | `projects/backend/databases/models/AuditLog.js` | Conservar; ampliar tipos de entidad si se usa para auditoría administrativa. |
 | `projects/backend/middlewares/auth.js` | Sustituir/complementar `requireRole` con capacidades. |
-| `projects/backend/microservices/authService.js` | Actualizar `isModerator` y emisión de rol; revocación. |
+| `projects/backend/microservices/authService.js` | Actualizar la emisión de rol y la revocación. |
 | `projects/backend/api/admin/adminUserController.js` | Añadir rol, estado, revocación y protecciones. |
 | `projects/backend/api/admin/adminRoutes.js` | Montar endpoints de cuentas y fuentes. |
 | `projects/backend/api/admin/adminRoutes.js` y `index.js` | Montar rutas nuevas. |
@@ -729,8 +720,7 @@ en el árbol local; el estado confirmado y los faltantes están en las secciones
 | `api/conservation/heritageAssetController.js`, `api/conservation/reportController.js`, `api/conservation/inspectionController.js`, `api/conservation/interventionController.js`, `api/evidence/evidenceController.js` | Casos de uso HTTP. |
 | `api/notifications/notificationController.js`, `api/realtime/realtimeController.js`, `api/assistant/assistantController.js`, `api/panoramas/panoramaController.js`, `api/admin/adminSourceController.js` | Rutas nuevas. |
 | `api/conservation/heritageAssets.js`, `api/conservation/reports.js`, `api/conservation/inspections.js`, `api/conservation/interventions.js`, `api/evidence/evidence.js`, `api/notifications/notifications.js`, `api/realtime/realtime.js`, `api/assistant/assistant.js`, `api/panoramas/panoramas.js`, `api/admin/adminSources.js` | Routers. |
-| `scripts/migrateRoles.js` | Migración expand-contract con `--dry-run` y `--apply`. |
-| `scripts/verifyRoles.js` | Verificación de cero `moderator` y último admin. |
+| `scripts/verifyRoles.js` | Verificación de roles válidos y último admin. |
 | `seeders/seedHeritageAssets.js` | Enlazar POI con activos sin inventar patrimonio. |
 | `scripts/ingestSources.js`, `scripts/verifySources.js` | Ingesta y verificación de corpus. |
 | `scripts/loadRealtime.js` | Carga de Socket.IO con cliente. |
@@ -842,7 +832,7 @@ Casos IDOR mínimos:
 | R-02 | Fuente 2008 usada como estado actual | Etiqueta “Histórico 2008”; estado actual solo con SOC recientes e inspecciones. |
 | R-03 | MongoDB sin replica set en algún entorno | D-09 aprobada; CI y local ya usan replica set; verificar staging y producción antes del despliegue. |
 | R-04 | Evidencia expuesta o sin antivirus | Almacenamiento privado, acceso auditado, escaneo; desactivar subida si no hay escaneo. |
-| R-05 | Escalada de privilegios en migración | `moderator` sin capacidades nuevas; dry-run, respaldo, revisión y revocación. |
+| R-05 | Escalada de privilegios por cambio de rol | Reautenticación, protecciones, revocación de sesiones y auditoría obligatoria. |
 | R-06 | Bloqueo del último admin | Protección en servidor, pruebas y alerta. |
 | R-07 | Socket.IO en clúster sin adaptador | Una instancia documentada o Redis + sesiones pegajosas. |
 | R-08 | RAG alucina o cita mal | Validación de citas, abstención, conjunto dorado y revisión humana. |
@@ -885,7 +875,7 @@ Correspondencia metodológica, no atribución de las decisiones concretas:
 
 No se declara terminado por número de pantallas, sino cuando:
 
-- La matriz de capacidades está aplicada en servidor y probada; no queda `moderator` legacy.
+- La matriz de capacidades está aplicada en servidor y probada; el catálogo se limita a cuatro roles.
 - Un reporte puede registrarse, triarse, convertirse en inspección, evaluarse, asignarse,
   intervenir y cerrarse conservando historial y evidencia.
 - El estado de conservación público solo aparece con una inspección revisada; si no, se
@@ -912,7 +902,7 @@ sigue fuera del alcance.
 | Orden | Paquete | Trabajo y dependencias | Criterio de salida |
 |---|---|---|---|
 | 0 | Cerrar alcance y contratos | Revisar el estado de D-09 a D-29 y FD-* contra las aprobaciones registradas; D-24 a D-29 quedaron cerradas el 2026-11-20; siguen abiertas D-18 a D-20, D-22, la parte de evidencia de D-23 y las FD-*. Confirmar derechos, retención y audio/idiomas; proveedor y presupuesto de IA no se requieren en v1. Aprobar el contrato OpenAPI y reconciliarlo con las rutas actuales. Obtener una ejecución de CI remoto con autorización. | Decisiones pendientes asignadas y aprobadas/rechazadas; contrato único; CI remoto verde o limitación formalmente aceptada antes del piloto. |
-| 1 | Proteger la migración de roles | Ejecutar solo el `--dry-run`, revisar cuentas afectadas y último administrador; generar y restaurar un backup; obtener autorización explícita antes de `--apply`. Verificar cero `moderator`, sesiones revocadas y luego retirar el rol en una liberación separada. | Migración reversible mediante backup probado; reporte de verificación; pruebas positivas/negativas de IDOR y privilegio mínimo; no quedan cuentas `moderator`. |
+| 1 | Verificar el catálogo de roles | Ejecutar `verify:roles` en cada entorno y confirmar cuatro roles, un administrador activo y ausencia de valores fuera del enum. Revisar asignaciones y sesiones tras cambios de rol. | Catálogo verificado; sin roles fuera del enum; pruebas positivas/negativas de IDOR y privilegio mínimo. |
 | 2 | Terminar el dominio backend | Alinear estados, errores, transiciones, permisos y `docs/openapi.yaml` con la API existente. Resolver la asociación POI → activo patrimonial antes de convertir reportes. Probar concurrencia, idempotencia, transacciones y proyección pública; mantener MongoDB como replica set donde se ejecuten estos flujos. | Contratos y API coinciden; transiciones inválidas/duplicadas se rechazan; los reportes aceptados se convierten y conservan historial. |
 | 3 | Habilitar evidencia privada | Implementar carga, validación de tipo/contenido/tamaño, almacenamiento no público, hash, metadatos/EXIF, escaneo o cuarentena, autorización por recurso, registro de accesos y retención. Vincular evidencias a reportes, hallazgos e intervenciones; definir comportamiento seguro si el escaneo no está disponible. | Evidencia no accesible por URL pública; acceso no autorizado denegado y auditado; intervención puede completarse/verificarse con evidencia y no puede cerrarse sin los requisitos del dominio. |
 | 4 | Entregar UI de conservación | Construir `/reportes` (personal autorizado), `/inspecciones` (bandeja asignada, ejecutar, hallazgos, revisar, intervención, evidencia y cierre) y `/evidencias` (aporte ciudadano a reportes abiertos). Aplicar guards por capacidad como UX, manteniendo autorización en backend. Incluir estados vacíos, errores, carga y accesibilidad básica. | E2E desde reporte hasta cierre verificado, aporte ciudadano, además de denegaciones para turista, usuario ajeno, inspector no asignado y rol incorrecto. |

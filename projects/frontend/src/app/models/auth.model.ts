@@ -1,11 +1,6 @@
 import type { LegalConsentDocument } from './legal.model';
 
-export type UserRole =
-  | 'user'
-  | 'moderator'
-  | 'historian'
-  | 'inspector'
-  | 'admin';
+export type UserRole = 'user' | 'historian' | 'inspector' | 'admin';
 
 export interface AuthUser {
   id: string;
@@ -100,5 +95,3 @@ export interface ConsentSessionResponse extends AuthSessionResponse {
     };
   };
 }
-
-
