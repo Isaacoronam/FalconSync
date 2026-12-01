@@ -8,13 +8,14 @@ import { completeRegistration } from './helpers/registration';
  * - Por defecto (sin RAG_TOURIST_ENABLED/RAG_CORPUS_VERSION del entorno que
  *   lanza la suite): la guía está "en preparación"; los casos B y C se omiten
  *   y el caso D valida el estado bloqueado. `guia.spec.ts` no cambia.
- * - Con corpus: el backend ingiere las 14 fuentes de la evaluación dorada más
- *   S-033 (investigación patrimonial) al arrancar y esta spec conversa de verdad
- *   con la guía.
+ * - Con corpus: el backend ingiere las fuentes de la evaluación dorada más
+ *   S-035 (investigación patrimonial) y S-036 (catálogo) al arrancar, y esta
+ *   spec conversa de verdad con la guía.
  *
  * Cada pregunta deja evidencia en la salida: `[Q]` con la pregunta, `[A]` con
  * el texto literal de la respuesta visible en la UI y `[API]` con los
  * metadatos de la respuesta HTTP (tipo, abstención, fuentes citadas, latencia).
+ * Las citas no se muestran en la UI hasta que se solicitan.
  */
 
 const FALLBACK_MESSAGE =
@@ -236,7 +237,7 @@ async function prepararGuiaConPerfil(page: Page): Promise<() => Promise<DatosRes
   return capturarConsultas(page);
 }
 
-test('Caso B — la guía responde preguntas diversas con evidencia visible', async ({ page }) => {
+test('Caso B — la guía responde con evidencia y muestra fuentes bajo demanda', async ({ page }) => {
   const consultar = await prepararGuiaConPerfil(page);
 
   // B1 — lugares publicados: se registra lo que responda (cita del registro o
@@ -258,17 +259,22 @@ test('Caso B — la guía responde preguntas diversas con evidencia visible', as
   expect(b2.errorUi).toBeNull();
   expect(datosDe(b2).abstained).toBe(false);
   expect(fuentesDe(b2)).toContain('S-003');
+  expect(b2.citasUi).toBe(0);
+  const respuestaB2 = page.locator('.chat-message--assistant').last();
+  await respuestaB2.getByRole('button', { name: 'Ver fuentes' }).click();
+  const fuentesB2 = page.locator('.chat-message--assistant').last();
+  await expect(fuentesB2.locator('.chat-citations li').first()).toBeVisible();
 
   // B3/B4 — adobe y tapia por separado.
   const b3 = await hacerPregunta(page, consultar, '¿Qué es el adobe?');
   expect(b3.errorUi).toBeNull();
   expect(datosDe(b3).abstained).toBe(false);
-  expect(b3.citasUi).toBeGreaterThanOrEqual(1);
+  expect(b3.citasUi).toBe(0);
 
   const b4 = await hacerPregunta(page, consultar, '¿Qué es la tapia?');
   expect(b4.errorUi).toBeNull();
   expect(datosDe(b4).abstained).toBe(false);
-  expect(b4.citasUi).toBeGreaterThanOrEqual(1);
+  expect(b4.citasUi).toBe(0);
 
   // B5/B6 — identidad de Coro (caso her-05) y del producto (caso faq-01).
   const b5 = await hacerPregunta(page, consultar, '¿Qué es Coro?');
@@ -364,9 +370,11 @@ test('Caso E — saludos, identidad de Coro y producto sin enlaces internos', as
   expect(productoDatos.citations).toHaveLength(1);
   expect(productoDatos.citations[0].sourceId).toBe('S-022');
   expect(producto.respuestaUi).toContain('plataforma digital');
-  await expect(
-    page.locator('.chat-message--assistant').last().locator('.chat-citations a'),
-  ).toHaveCount(0);
+  const respuestaProducto = page.locator('.chat-message--assistant').last();
+  await respuestaProducto.getByRole('button', { name: 'Ver fuentes' }).click();
+  const fuentesProducto = page.locator('.chat-message--assistant').last();
+  await expect(fuentesProducto.locator('.chat-citations li').first()).toBeVisible();
+  await expect(fuentesProducto.locator('.chat-citations a')).toHaveCount(0);
 
   const enlaces = await page
     .locator('.chat-citations a')
@@ -404,7 +412,7 @@ test('Caso C — preguntas compuestas: una sola respuesta y abstención completa
   expect(datosDe(c1).abstained).toBe(false);
   expect(fuentesDe(c1)).toContain('S-024');
   expect(fuentesDe(c1)).toContain('S-025');
-  expect(c1.citasUi).toBeGreaterThanOrEqual(2);
+  expect(c1.citasUi).toBe(0);
 
   // C2 — mezcla conocida + precio sin fuente: el comportamiento real es una
   // abstención completa (una sola respuesta, sin responder a medias), con el
@@ -453,8 +461,8 @@ test('Caso C — preguntas compuestas: una sola respuesta y abstención completa
   expect(c1b.errorUi).toBeNull();
   expect(datosDe(c1b).abstained).toBe(false);
   expect(fuentesDe(c1b)).toContain('S-002');
-  expect(fuentesDe(c1b).some((fuente) => fuente === 'S-020' || fuente === 'S-033')).toBe(true);
-  expect(c1b.citasUi).toBeGreaterThanOrEqual(2);
+  expect(fuentesDe(c1b).some((fuente) => ['S-020', 'S-033', 'S-035'].includes(fuente))).toBe(true);
+  expect(c1b.citasUi).toBe(0);
 });
 
 test('Caso C3b — la forma «y quién» de la mezcla conocida+desconocida también debe abstenerse', async ({
@@ -480,7 +488,7 @@ test('Caso C3b — la forma «y quién» de la mezcla conocida+desconocida tambi
   expect(c3b.citasUi).toBe(0);
 });
 
-test('Caso F — los 23 lugares responden con la investigación patrimonial y hechos clave', async ({
+test('Caso F — los 25 lugares responden con la investigación patrimonial y hechos clave', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -512,13 +520,15 @@ test('Caso F — los 23 lugares responden con la investigación patrimonial y he
       slug: 'parque-nacional-medanos-de-coro',
       title: 'Parque Nacional Médanos de Coro',
     },
-    { slug: 'paseo-independencia', title: 'Paseo Independencia' },
+    { slug: 'piedra-de-san-martin', title: 'Piedra de San Martín' },
     { slug: 'plaza-antillana', title: 'Plaza Antillana' },
+    { slug: 'plaza-bicentenario', title: 'Plaza Bicentenario' },
     { slug: 'plaza-bolivar-de-coro', title: 'Plaza Bolívar de Coro' },
     { slug: 'teatro-armonia', title: 'Teatro Armonía' },
+    { slug: 'virgen-de-santa-ana-de-coro', title: 'Virgen de Santa Ana de Coro' },
   ];
 
-  expect(lugares).toHaveLength(23);
+  expect(lugares).toHaveLength(25);
 
   for (const lugar of lugares) {
     const observacion = await hacerPregunta(page, consultar, `¿Qué es ${lugar.title}?`);
@@ -528,7 +538,10 @@ test('Caso F — los 23 lugares responden con la investigación patrimonial y he
     expect(datos.abstained, `${lugar.title} no debe abstenerse`).toBe(false);
     expect(datos.poi?.slug, `${lugar.title} debe resolver su POI`).toBe(lugar.slug);
     expect(datos.citations.length, `${lugar.title} debe citar evidencia`).toBeGreaterThan(0);
-    expect(fuentesDe(observacion), `${lugar.title} debe usar S-033`).toContain('S-033');
+    expect(
+      fuentesDe(observacion).some((fuente) => ['S-033', 'S-035'].includes(fuente)),
+      `${lugar.title} debe usar la investigación patrimonial vigente`,
+    ).toBe(true);
     expect(observacion.respuestaUi.length).toBeGreaterThan(30);
   }
 

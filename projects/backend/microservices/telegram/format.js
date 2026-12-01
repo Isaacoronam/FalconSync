@@ -87,8 +87,8 @@ export function splitText(text, maxLength = 3900) {
 export function formatGuideAnswer(answer) {
   const parts = [answer.answer];
 
-  if (answer.citations?.length) {
-    const sources = answer.citations.slice(0, 2).map((citation) => {
+  if ((answer.showSources || answer.answerType === 'sources') && answer.citations?.length) {
+    const sources = answer.citations.map((citation) => {
       const link = citation.url ? ` — ${citation.url}` : '';
       const institution = citation.institution ? ` (${citation.institution})` : '';
       return `• ${citation.title}${institution}${link}`;
@@ -201,9 +201,7 @@ export function formatReportList(result) {
 
   const page = result.meta?.page ?? 1;
   if (result.meta?.hasMore) {
-    lines.push(
-      `Mostrando ${result.reportes.length} de ${result.meta.total} (página ${page}).`,
-    );
+    lines.push(`Mostrando ${result.reportes.length} de ${result.meta.total} (página ${page}).`);
   } else if ((result.meta?.total ?? 0) > result.reportes.length) {
     lines.push(`Mostrando ${result.reportes.length} de ${result.meta.total}.`);
   }

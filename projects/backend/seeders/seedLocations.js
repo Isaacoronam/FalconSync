@@ -491,25 +491,45 @@ export const locations = [
     status: "published",
   },
   {
-    title: "Paseo Independencia",
-    slug: "paseo-independencia",
+    title: "Plaza Bicentenario",
+    slug: "plaza-bicentenario",
     category: "urban",
     description:
-      "Paseo urbano de Coro concebido como espacio de circulación peatonal y recreación. Articula actividades al aire libre y forma parte de los espacios públicos de la ciudad.",
-    address: "Paseo Independencia, Coro",
+      "Plaza cívica de Coro construida para conmemorar el Bicentenario de la Batalla de Carabobo. Reúne la estatua ecuestre de Simón Bolívar, el conjunto de banderas y un espacio público de encuentro.",
+    whatIs:
+      "La Plaza Bicentenario es un espacio cívico de Coro concebido para conmemorar el Bicentenario de la Batalla de Carabobo. El conjunto incluye una estatua ecuestre de Simón Bolívar sobre un pedestal de piedra, un grupo de mástiles con banderas y una explanada pavimentada con motivos patrios. Es un lugar de actos públicos, encuentro y fotografía; la fecha exacta de inauguración y la autoría de la obra deben confirmarse con fuentes municipales.",
+    historicalStory:
+      "La plaza se asocia a la conmemoración del Bicentenario de la Batalla de Carabobo, librada en 1821, y a la memoria de la independencia venezolana. Su diseñador, la fecha de inauguración y el programa escultórico no están confirmados en las fuentes disponibles. La ficha evita atribuirle un origen colonial: se trata de un espacio contemporáneo de representación cívica.",
+    interestingFacts: [
+      "La estatua ecuestre de Bolívar preside el conjunto y está rodeada por banderas de Venezuela y de otros países.",
+      "El pavimento combina los colores amarillo, azul y rojo como parte de la simbología patriótica del lugar.",
+    ],
+    visitorInfo:
+      "Es un espacio abierto de acceso gratuito. Conviene visitarlo de día y confirmar en el sitio si hay actos programados, iluminación nocturna o restricciones de acceso.",
+    contentReviewedAt: RESEARCH_REVIEWED_AT,
+    address: "Plaza Bicentenario, Coro",
     circuits: ["espacios-urbanos"],
-    tags: ["promenade", "family", "photogenic"],
+    tags: ["family", "photogenic", "free-entry"],
     location: {
       type: "Point",
       coordinates: [-69.6479324, 11.4229136],
     },
     conservationStatus: "unknown",
     sourceUrl: googleMapsUrl(11.4229136, -69.6479324),
+    contentSources: [googleMapsUrl(11.4229136, -69.6479324)],
     coordinateSource: "Google Maps, Plus Code C9F2+5R8",
     coordinateVerifiedAt: REVIEWED_AT,
     verificationLevel: "single-source",
-    images: ["/images/locations/paseo-independencia-coro.jpg"],
-    imageCredits: [],
+    images: ["/images/locations/plaza-bicentenario.png"],
+    imageCredits: [
+      {
+        url: "/images/locations/plaza-bicentenario.png",
+        author: "Responsable del proyecto FalconSync",
+        license: "Uso autorizado por el autor",
+        licenseUrl: null,
+        sourceUrl: null,
+      },
+    ],
     isProvisional: false,
     status: "published",
   },
@@ -604,6 +624,92 @@ export const locations = [
     verificationLevel: "single-source",
     images: ["/images/locations/plaza-antillana-coro.jpg"],
     imageCredits: [],
+    isProvisional: false,
+    status: "published",
+  },
+  {
+    title: "Piedra de San Martín",
+    slug: "piedra-de-san-martin",
+    category: "nature",
+    description:
+      "Formación rocosa costera del municipio Colina, cerca de La Vela de Coro. Es un punto de referencia del paisaje litoral y de las leyendas locales asociadas a su nombre.",
+    whatIs:
+      "La Piedra de San Martín es una gran roca marina frente a la costa de La Vela de Coro. Su interés es paisajístico y cultural: forma parte de las leyendas locales y es un punto frecuente de visita y fotografía. La fecha de formación, la autoría de las leyendas y las condiciones actuales de acceso deben confirmarse con fuentes locales.",
+    historicalStory:
+      "Las leyendas locales vinculan el nombre de la roca con el bautismo del cacique Manaure, con las aves martín pescador que descansaban en el lugar o con un antiguo cuidador llamado Martín. Son relatos de tradición oral, no hechos documentados. La ficha los presenta como leyendas y no como historia verificada.",
+    interestingFacts: [
+      "Es una formación rocosa costera de gran tamaño, visible desde la orilla y desde el agua.",
+      "Su nombre aparece asociado a varias leyendas locales que no han sido contrastadas con documentación histórica.",
+    ],
+    visitorInfo:
+      "Se llega por la vía de Muaco, cerca de La Vela de Coro. Es un entorno natural sin servicios confirmados; conviene confirmar el acceso, el estado del camino y las mareas antes de la visita.",
+    contentReviewedAt: RESEARCH_REVIEWED_AT,
+    address: "Vía Muaco, cerca de La Vela de Coro, municipio Colina",
+    circuits: ["la-vela", "naturaleza-miradores"],
+    tags: ["photogenic", "free-entry"],
+    location: {
+      type: "Point",
+      coordinates: [-69.560301, 11.479856],
+    },
+    conservationStatus: "unknown",
+    sourceUrl: googleMapsUrl(11.479856, -69.560301),
+    contentSources: [googleMapsUrl(11.479856, -69.560301)],
+    coordinateSource: "Google Maps, consulta directa",
+    coordinateVerifiedAt: REVIEWED_AT,
+    verificationLevel: "single-source",
+    images: ["/images/locations/piedra-de-san-martin.png"],
+    imageCredits: [
+      {
+        url: "/images/locations/piedra-de-san-martin.png",
+        author: "Responsable del proyecto FalconSync",
+        license: "Uso autorizado por el autor",
+        licenseUrl: null,
+        sourceUrl: null,
+      },
+    ],
+    isProvisional: false,
+    status: "published",
+  },
+  {
+    title: "Virgen de Santa Ana de Coro",
+    slug: "virgen-de-santa-ana-de-coro",
+    category: "religious",
+    description:
+      "Monumento a la Virgen de Santa Ana en el mirador de Caujarao, en Coro. Comparte el espacio con el Mirador Alí Primera y ofrece una vista panorámica de la ciudad.",
+    whatIs:
+      "La Virgen de Santa Ana de Coro es una estatua blanca instalada en el mirador de Caujarao, en la salida de Coro hacia Churuguara. El conjunto incluye una escalinata, miradores y el monumento a Alí Primera. La fecha de instalación, la autoría de la obra y las condiciones actuales de acceso deben confirmarse con fuentes locales.",
+    historicalStory:
+      "El mirador de Caujarao reúne dos monumentos frente a frente: la Virgen de Santa Ana de Coro y el monumento a Alí Primera. La estatua forma parte de un espacio de devoción y de mirador urbano, pero la fecha de instalación, la autoría y el promotor de la obra no están confirmados. La ficha no le atribuye una antigüedad que no consta.",
+    interestingFacts: [
+      "La estatua comparte el mirador con el monumento a Alí Primera.",
+      "El acceso incluye una escalinata y ofrece una vista panorámica de Coro.",
+    ],
+    visitorInfo:
+      "El acceso es gratuito y se realiza por una escalinata. Conviene visitarlo de día, llevar calzado cómodo y confirmar el estado de la iluminación y del acceso antes de subir.",
+    contentReviewedAt: RESEARCH_REVIEWED_AT,
+    address: "Mirador de Caujarao, Coro, municipio Miranda",
+    circuits: ["naturaleza-miradores"],
+    tags: ["family", "photogenic", "free-entry"],
+    location: {
+      type: "Point",
+      coordinates: [-69.660873, 11.376925],
+    },
+    conservationStatus: "unknown",
+    sourceUrl: googleMapsUrl(11.376925, -69.660873),
+    contentSources: [googleMapsUrl(11.376925, -69.660873)],
+    coordinateSource: "Google Maps, consulta directa",
+    coordinateVerifiedAt: REVIEWED_AT,
+    verificationLevel: "single-source",
+    images: ["/images/locations/virgen-de-santa-ana-de-coro.png"],
+    imageCredits: [
+      {
+        url: "/images/locations/virgen-de-santa-ana-de-coro.png",
+        author: "Responsable del proyecto FalconSync",
+        license: "Uso autorizado por el autor",
+        licenseUrl: null,
+        sourceUrl: null,
+      },
+    ],
     isProvisional: false,
     status: "published",
   },
@@ -1134,6 +1240,15 @@ for (const location of locations) {
     location.contentReviewedAt = RESEARCH_REVIEWED_AT;
   }
 
+  if (location.contentCitations?.length) {
+    location.contentSources = [
+      ...new Set([
+        ...location.contentCitations.map((citation) => citation.url),
+        ...(location.contentSources ?? []),
+      ]),
+    ];
+  }
+
   for (const image of researchImages[location.slug] ?? []) {
     const url = `/images/locations/${image.file}`;
 
@@ -1172,6 +1287,7 @@ const SYNC_FIELDS = [
   "interestingFacts",
   "visitorInfo",
   "contentSources",
+  "contentCitations",
   "address",
   "circuits",
   "tags",
@@ -1251,7 +1367,7 @@ async function syncEditorialContent() {
 
   const slugs = locations.map((location) => location.slug);
   const stored = await Location.find({ slug: { $in: slugs } }).select(
-    "slug whatIs historicalStory contentReviewedAt interestingFacts visitorInfo contentSources",
+    "slug whatIs historicalStory contentReviewedAt interestingFacts visitorInfo contentSources contentCitations",
   );
   const bySlug = new Map(stored.map((location) => [location.slug, location]));
   const missing = slugs.filter((slug) => !bySlug.has(slug));
@@ -1270,7 +1386,8 @@ async function syncEditorialContent() {
         location.contentReviewedAt ||
         location.interestingFacts?.length ||
         location.visitorInfo?.trim() ||
-        location.contentSources?.length,
+        location.contentSources?.length ||
+        location.contentCitations?.length,
     )
     .map((location) => location.slug);
 
@@ -1322,6 +1439,13 @@ async function syncEditorialContent() {
         { contentSources: { $size: 0 } },
       ],
     },
+    {
+      $or: [
+        { contentCitations: { $exists: false } },
+        { contentCitations: null },
+        { contentCitations: { $size: 0 } },
+      ],
+    },
   ];
   let updated = 0;
 
@@ -1334,6 +1458,7 @@ async function syncEditorialContent() {
         "interestingFacts",
         "visitorInfo",
         "contentSources",
+        "contentCitations",
       ].map((field) => [field, location[field]]),
     );
     const result = await Location.updateOne(

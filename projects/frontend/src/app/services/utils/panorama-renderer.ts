@@ -46,6 +46,10 @@ interface UniformLocations {
   aspect: WebGLUniformLocation | null;
 }
 
+function isPowerOfTwo(value: number): boolean {
+  return Number.isInteger(value) && value > 0 && (value & (value - 1)) === 0;
+}
+
 function compileShader(
   gl: WebGLRenderingContext,
   type: number,
@@ -156,6 +160,31 @@ export class PanoramaRenderer {
       gl.UNSIGNED_BYTE,
       source,
     );
+
+    const dimensions = source as {
+      naturalWidth?: number;
+      naturalHeight?: number;
+      videoWidth?: number;
+      videoHeight?: number;
+      width?: number;
+      height?: number;
+    };
+    const width =
+      dimensions.naturalWidth ?? dimensions.videoWidth ?? dimensions.width ?? 0;
+    const height =
+      dimensions.naturalHeight ??
+      dimensions.videoHeight ??
+      dimensions.height ??
+      0;
+
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_WRAP_S,
+      isPowerOfTwo(width) && isPowerOfTwo(height)
+        ? gl.REPEAT
+        : gl.CLAMP_TO_EDGE,
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.textureLoaded = true;
   }
 

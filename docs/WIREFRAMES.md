@@ -164,7 +164,7 @@ Reglas:
 │ Conoce la historia, los detalles…                            │
 │ [Escanear el QR de un lugar]                                 │
 ├──────────────────────────────────────────────────────────────┤
-│ Encuentra tu próximo lugar              23 de 23 lugares     │
+│ Encuentra tu próximo lugar              25 de 25 lugares     │
 │ [Buscar nombre o contenido] [Categoría] [Zona] [Limpiar]     │
 ├──────────────────────────────────────────────────────────────┤
 │ [Foto]  Catedral de Coro      [Foto]  Casa del Sol           │
@@ -235,6 +235,12 @@ Reglas:
 - La galería solo usa imágenes locales con crédito; si una falla, se oculta y la portada
   conserva el fallback.
 - La fecha de revisión se formatea en UTC para no desplazarse un día según la zona horaria.
+- La ficha usa una hoja de lectura translúcida después de la portada: prosa de 18–20 px y 38 rem
+  (~65 caracteres), auxiliares de 14–15 px y una sola acción principal («Compartir»). El
+  check-in es secundario y, en móvil, cierra la ficha; la historia va antes de la cédula de
+  datos. La insignia del lugar se coloca después del H1 y los créditos usan cintas de papel.
+- El foco local usa anillo dorado + contorno de tinta para no depender del dorado solo (2,28:1
+  sobre papel); no modifica el foco global.
 
 ### W-03 — Crear reporte (personal autorizado)
 

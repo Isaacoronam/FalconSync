@@ -91,8 +91,13 @@ export function createMcpServer() {
       inputSchema: {
         pregunta: z.string().trim().min(2).max(2000),
         contextLocationId: z.string().trim().optional(),
+        telegramChatId: z.string().trim().min(1).max(64).optional(),
       },
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
     },
     tool(consultarGuia),
   );
@@ -115,8 +120,7 @@ export function createMcpServer() {
     'buscar_lugar_cercano',
     {
       title: 'Buscar lugares cercanos',
-      description:
-        'Devuelve puntos de interés publicados a menos de 2 km de una coordenada.',
+      description: 'Devuelve puntos de interés publicados a menos de 2 km de una coordenada.',
       inputSchema: {
         latitude: z.number().min(-90).max(90),
         longitude: z.number().min(-180).max(180),
@@ -157,8 +161,7 @@ export function createMcpServer() {
     'reclamar_actualizacion',
     {
       title: 'Reclamar una actualización de Telegram',
-      description:
-        'Registra un update_id para deduplicar reintentos. Solo lo invoca el bot.',
+      description: 'Registra un update_id para deduplicar reintentos. Solo lo invoca el bot.',
       inputSchema: {
         updateId: z.number().int().positive(),
         chatId: z.string().trim().max(64).optional(),
@@ -186,8 +189,7 @@ export function createMcpServer() {
     'estado_vinculo',
     {
       title: 'Consultar el vínculo de Telegram',
-      description:
-        'Indica si el usuario de Telegram está vinculado a una cuenta de FalconSync.',
+      description: 'Indica si el usuario de Telegram está vinculado a una cuenta de FalconSync.',
       inputSchema: { telegramUserId },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -263,8 +265,7 @@ export function createMcpServer() {
     'consultar_mis_incidencias',
     {
       title: 'Consultar mis incidencias',
-      description:
-        'Devuelve los reportes de conservación creados por la cuenta vinculada.',
+      description: 'Devuelve los reportes de conservación creados por la cuenta vinculada.',
       inputSchema: {
         telegramUserId,
         page: z.number().int().min(1).max(1000).optional(),
@@ -279,8 +280,7 @@ export function createMcpServer() {
     'consultar_incidencia',
     {
       title: 'Consultar una incidencia propia',
-      description:
-        'Devuelve el detalle de una incidencia creada por la cuenta vinculada.',
+      description: 'Devuelve el detalle de una incidencia creada por la cuenta vinculada.',
       inputSchema: {
         telegramUserId,
         reportId: z.string().trim().min(1).max(64),

@@ -26,18 +26,23 @@ const INSPECTOR_PASSWORD = 'InspectorE2E123';
 const HISTORIAN_EMAIL = 'historian@e2e.local';
 const HISTORIAN_PASSWORD = 'HistorianE2E123';
 
-// Corpus que usa la suite E2E: las 14 fuentes de la evaluación dorada más
-// S-033, la investigación patrimonial que sustituye a S-021. Solo se ingiere
-// cuando el entorno que lanza la suite pide el corpus RAG a propósito.
-// El orden importa: S-033 se ingiere después de S-021 para marcarla como
-// superseded y conservar la versión anterior en la base.
+// Corpus que usa la suite E2E: incluye las versiones vigentes S-037 (FAQ) y
+// S-039 (investigación POI) después de sus fuentes predecesoras. Solo se
+// ingiere cuando el entorno que lanza la suite pide el corpus RAG a propósito.
+// El orden importa: cada reemplazo se ingiere después de la fuente que sustituye.
 const RAG_CORPUS_MANIFESTS = [
   'S-002',
   'S-003',
   'S-020',
   'S-021',
   'S-033',
+  'S-034',
+  'S-035',
+  'S-038',
+  'S-039',
+  'S-036',
   'S-022',
+  'S-037',
   'S-024',
   'S-025',
   'S-026',
@@ -54,7 +59,7 @@ const RAG_CORPUS_MANIFESTS = [
  * declaran como verificador de derechos al historiador del entorno de
  * desarrollo; aquí se sustituye en memoria por el historiador E2E recién
  * creado, que es el único historiador activo de esta base. La activación no es
- * necesaria: los 14 manifiestos ya declaran status=active.
+ * necesaria: los 21 manifiestos ya declaran status=active.
  */
 async function ingestE2eCorpus(historian) {
   const startedAt = Date.now();
@@ -201,7 +206,7 @@ async function prepareDatabase() {
   }
 
   console.log(
-    '[e2e] Base de datos reiniciada con 23 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y un historiador.',
+    '[e2e] Base de datos reiniciada con 25 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y un historiador.',
   );
 }
 

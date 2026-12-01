@@ -20,18 +20,129 @@ const LAC_GEO = 'https://lacgeo.com/coro-port-vela-venezuela';
 const CRUZ_PDF =
   'https://media.diarioversionfinal.com/wp-content/uploads/2017/01/d2990.pdf';
 
+const CITATIONS_ACCESSED_AT = new Date('2026-11-28T00:00:00.000Z');
+
+function citation({ title, publisher, author, url, publishedAt = null }) {
+  return {
+    title,
+    publisher,
+    author,
+    url,
+    publishedAt: publishedAt ? new Date(`${publishedAt}T00:00:00.000Z`) : null,
+    accessedAt: CITATIONS_ACCESSED_AT,
+  };
+}
+
+const CATEDRAL_IAM = citation({
+  title: 'Catedral de Coro',
+  publisher: 'IAM Venezuela',
+  url: 'https://iamvenezuela.org/2017/02/catedral-de-coro/',
+  publishedAt: '2017-02-21',
+});
+
+const ARCO_MINUBE = citation({
+  title: 'Arco de la Federación',
+  author: 'Silvio González',
+  publisher: 'minube',
+  url: 'https://www.minube.com/rincon/arco-de-la-federacion-a3639968',
+  publishedAt: '2026-02-11',
+});
+
+const ARCO_NUEVO_DIA = citation({
+  title: '¿Qué significado tiene el Arco de la Federación?',
+  author: 'Josmary Escalona',
+  publisher: 'Nuevo Día',
+  url: NUEVO_DIA_ARCO,
+  publishedAt: '2024-02-25',
+});
+
+const MEDANOS_ENYOI = citation({
+  title: 'Parque Nacional Médanos de Coro',
+  publisher: 'Enyoi Venezuela',
+  url: 'https://www.enyoivenezuela.com/spots/detail/parque-nacional-medanos-de-coro',
+});
+
+const PLAZA_MINUBE = citation({
+  title: 'Plaza Bolívar',
+  author: 'Estefanía S',
+  publisher: 'minube',
+  url: 'https://www.minube.com/rincon/plaza-bolivar-a3639973',
+  publishedAt: '2026-02-02',
+});
+
+const SAN_FRANCISCO_INSTAGRAM = citation({
+  title: 'Iglesia San Francisco de Asís de Santa Ana de Coro',
+  author: 'Instituto Nacional de Turismo (INATUR Falcón)',
+  publisher: 'Instagram — @inatur_falcon_ve',
+  url: 'https://www.instagram.com/reels/DE0fap7hPET/',
+  publishedAt: '2025-01-14',
+});
+
+const SAN_CLEMENTE_IAM = citation({
+  title: 'Iglesia de San Clemente',
+  publisher: 'IAM Venezuela',
+  url: 'https://iamvenezuela.org/2017/02/iglesia-de-san-clemente/',
+  publishedAt: '2017-02-13',
+});
+
+const CRUZ_IAM = citation({
+  title: 'Cruz de San Clemente',
+  publisher: 'IAM Venezuela',
+  url: 'https://iamvenezuela.org/2017/03/cruz-de-san-clemente/',
+  publishedAt: '2017-03-01',
+});
+
+const ARCAYA_MINUBE = citation({
+  title: 'Casa Balcón de los Arcaya',
+  author: 'Iván H Espina',
+  publisher: 'minube',
+  url: 'https://www.minube.com/rincon/casa-balcon-de-los-arcaya-a3639985',
+  publishedAt: '2026-04-09',
+});
+
+const MUSEO_ALBERTO_IAM = citation({
+  title: 'Museo Alberto Henríquez, recinto de la prosapia judía en Coro',
+  publisher: 'IAM Venezuela',
+  url: 'https://iamvenezuela.org/2017/11/museo-alberto-henriquez-coro/',
+  publishedAt: '2017-11-13',
+});
+
+const MUSEO_DIOCESANO_WIKIPEDIA = citation({
+  title: 'Museo Diocesano de Coro Lucas Guillermo Castillo',
+  author: 'Colaboradores de los proyectos Wikimedia',
+  publisher: 'Wikipedia, la enciclopedia libre',
+  url: 'https://es.wikipedia.org/wiki/Museo_Diocesano_de_Coro_Lucas_Guillermo_Castillo',
+  publishedAt: '2024-01-24',
+});
+
+const MADRES_TIKTOK = citation({
+  title: 'Monumento de las Madres',
+  author: 'dariodecoro',
+  publisher: 'TikTok — @gomezoliverarubendario',
+  url: 'https://www.tiktok.com/@gomezoliverarubendario/video/7458473516397022470',
+  publishedAt: '2025-01-11',
+});
+
+const HELADERIA_TIKTOK = citation({
+  title: 'Heladería El Sol',
+  author: 'Pequeño Edward',
+  publisher: 'TikTok — @pequenoedward',
+  url: 'https://www.tiktok.com/@pequenoedward/video/7465392730642910470',
+  publishedAt: '2025-01-29',
+});
+
 export const locationResearch = {
   'arco-de-la-federacion': {
     historicalPeriod: 'Siglo XX (memoria del siglo XIX)',
     description:
       'Arco conmemorativo de la Guerra Federal y de Juan Crisóstomo Falcón, reconstruido en el siglo XX. Es un hito del paisaje urbano de Coro, distinto del Arco de la Federación de Caracas.',
     whatIs:
-      'El Arco de la Federación de Coro es un monumento cívico de medio punto, con columnas y un remate escultórico femenino que las crónicas locales identifican con la libertad. No es un arco decimonónico: el original coriano se inauguró en 1920, fue demolido en 1953 y reconstruido después. Conmemora hechos de la Guerra Federal, iniciada con el Grito de la Federación del 20 de febrero de 1859, y el legado de Juan Crisóstomo Falcón.\n\nSu valor es principalmente simbólico y urbano. Ayuda a leer cómo la ciudad ha representado su memoria política y cómo un monumento puede ser a la vez hito visual, lugar de paso y soporte de ceremonias cívicas.',
+      'La cronología del Arco de la Federación es discutida: Nuevo Día (2024), citando al cronista de Coro, sitúa el primer arco en 1880 y el actual en 1999; otras referencias dan 1920 para el primero y fechas distintas para sus reconstrucciones. No hay base suficiente para presentar una única secuencia como definitiva.\n\nEl Arco de la Federación de Coro es un monumento cívico con columnas y un remate escultórico femenino que crónicas locales identifican con la libertad. Recuerda la Guerra Federal, iniciada con el Grito de la Federación del 20 de febrero de 1859, y el legado de Juan Crisóstomo Falcón. Su valor es principalmente simbólico y urbano: ayuda a leer cómo la ciudad ha representado su memoria política.',
     historicalStory:
-      'El arco recuerda la Federación venezolana y la figura de Juan Crisóstomo Falcón, nacido en Falcón y protagonista de la Guerra Federal. El Grito de la Federación del 20 de febrero de 1859 marcó el inicio de ese conflicto. El monumento coriano se inauguró en 1920, fue demolido en 1953 y reconstruido posteriormente. Las fuentes consultadas discrepan sobre las fases de reconstrucción: una referencia patrimonial menciona 1997 y otras referencias locales citan una intervención en 1980. FalconSync conserva ambas referencias y no las simplifica.\n\nEl conjunto actual debe explicarse como una reconstrucción del siglo XX que conmemora hechos del XIX. Es distinto del Arco de la Federación de Caracas, inaugurado en 1895.',
+      'La cronología del Arco de la Federación es discutida: Nuevo Día (2024), citando al cronista de Coro Arcadio González Acosta, sitúa el primer arco en 1880 y el actual en 1999; otras referencias dan 1920 para el primero y fechas distintas para las reconstrucciones. No hay base suficiente para presentar una única secuencia como definitiva.\n\nEl arco recuerda la Federación venezolana y la figura de Juan Crisóstomo Falcón, nacido en Falcón y protagonista de la Guerra Federal. El Grito de la Federación del 20 de febrero de 1859 marcó el inicio de ese conflicto. El conjunto actual conmemora hechos del siglo XIX y es distinto del Arco de la Federación de Caracas, inaugurado en 1895.',
     interestingFacts: [
-      'El arco coriano se inauguró en 1920, fue demolido en 1953 y reconstruido después; no es una obra del siglo XIX.',
-      'Las fuentes difieren entre una reconstrucción en 1980 y otra en 1997; la ficha conserva la discrepancia.',
+      'Nuevo Día (2024), citando al cronista de Coro, sitúa el primer arco en 1880 y el actual en 1999.',
+      'Otras referencias ofrecen fechas distintas, incluido 1920 para el primer arco; la cronología sigue en discrepancia.',
       'El remate escultórico femenino representa la libertad según crónicas locales.',
       'El Grito de la Federación se produjo el 20 de febrero de 1859 y dio inicio a la Guerra Federal.',
       'No debe confundirse con el Arco de la Federación de Caracas, de 1895.',
@@ -39,6 +150,7 @@ export const locationResearch = {
     visitorInfo:
       'Se aprecia desde el espacio público y se combina bien con un recorrido por el casco histórico. Visítalo de día y observa el remate y los detalles del arco. Ten precaución si está junto a una vía vehicular y no subas a la estructura. Horarios, acceso y estado de conservación deben confirmarse en el sitio.',
     contentSources: [NUEVO_DIA_ARCO, UNESCO],
+    contentCitations: [ARCO_NUEVO_DIA, ARCO_MINUBE],
   },
 
   'casa-balcon-de-los-arcaya': {
@@ -59,6 +171,7 @@ export const locationResearch = {
     visitorInfo:
       'Observa el balcón y la carpintería desde el espacio público. Antes de ir, confirma si hay visita interior o una exposición activa; no ingreses a áreas privadas sin autorización. Horarios, tarifas y accesibilidad están por confirmar.',
     contentSources: [NOTICIAS_ARCAYA, UNESCO],
+    contentCitations: [ARCAYA_MINUBE],
   },
 
   'casa-museo-locos-de-la-vela': {
@@ -138,6 +251,7 @@ export const locationResearch = {
     visitorInfo:
       'Es un templo activo. Consulta los horarios de culto y las condiciones de visita antes de entrar; viste con respeto y evita interrumpir celebraciones. Solicita autorización para fotografiar el interior. El horario de misas publicado (lunes a sábado a las 6 p.m.; domingo a las 7:30 a.m. y 6 p.m.) es una referencia que debe confirmarse con la parroquia.',
     contentSources: [UNESCO, 'https://es.catholic.net/op/articulos/2374/catedral-baslica-menor-de-santa-ana.html'],
+    contentCitations: [CATEDRAL_IAM],
   },
 
   'ciudad-deportiva': {
@@ -176,6 +290,7 @@ export const locationResearch = {
     visitorInfo:
       'Visítala con respeto: es un lugar de significado religioso para la comunidad. Evita tocar la cruz o ingresar al templete si no está autorizado. Combina la visita con San Clemente y la Casa del Sol. Horarios y acceso están por confirmar.',
     contentSources: [CRUZ_PDF, UNESCO],
+    contentCitations: [CRUZ_IAM],
   },
 
   'heladeria-el-sol': {
@@ -195,6 +310,7 @@ export const locationResearch = {
     visitorInfo:
       'Confirma que siga operativo, consulta horario y menú, y revisa opiniones recientes verificables antes de publicar puntuaciones. La disponibilidad de productos puede cambiar. Horarios, precios y accesibilidad están por confirmar.',
     contentSources: ['https://www.google.com/maps/search/?api=1&query=Gelateria+El+Sol+Coro+Falcon'],
+    contentCitations: [HELADERIA_TIKTOK],
   },
 
   'iglesia-de-san-clemente': {
@@ -214,6 +330,7 @@ export const locationResearch = {
     visitorInfo:
       'Observa la fachada y el entorno; combina la visita con la Cruz de San Clemente y la Casa del Sol. Confirma los horarios litúrgicos antes de entrar y respeta las celebraciones. El acceso y los horarios están por confirmar.',
     contentSources: [IAM, UNESCO],
+    contentCitations: [SAN_CLEMENTE_IAM],
   },
 
   'iglesia-de-san-francisco': {
@@ -233,6 +350,7 @@ export const locationResearch = {
     visitorInfo:
       'Visita la iglesia junto al Museo Diocesano si está abierto y confirma previamente acceso, culto y estado de conservación. Mantén silencio si hay una actividad religiosa. Horarios y acceso están por confirmar.',
     contentSources: [UNESCO, IAM],
+    contentCitations: [SAN_FRANCISCO_INSTAGRAM],
   },
 
   'mirador-ali-primera': {
@@ -271,6 +389,7 @@ export const locationResearch = {
     visitorInfo:
       'Visítalo de día y combina el paseo con otros espacios públicos de la ciudad. Mantén despejadas las áreas de circulación y cuida el mobiliario y la vegetación. No se afirma que la fuente esté funcionando; horarios y accesibilidad están por confirmar.',
     contentSources: ['https://mindtrip.ai/attraction/coro-central-western-region/monumento-de-las-madres/at-XG4qOipG', 'https://www.google.com/maps/search/?api=1&query=Monumento+de+las+Madres+Coro'],
+    contentCitations: [MADRES_TIKTOK],
   },
 
   'museo-alberto-henriquez': {
@@ -290,6 +409,7 @@ export const locationResearch = {
     visitorInfo:
       'Confirma apertura, visitas guiadas, exposiciones y condiciones de acceso antes de ir. No lo confundas con otros museos de temática religiosa. Horarios, tarifas y accesibilidad están por confirmar.',
     contentSources: [ICOM, IAM],
+    contentCitations: [MUSEO_ALBERTO_IAM],
   },
 
   'museo-diocesano': {
@@ -309,6 +429,7 @@ export const locationResearch = {
     visitorInfo:
       'No te desplaces sin confirmar apertura, acceso y visitas guiadas con el museo o la diócesis. Si está cerrado, considera alternativas cercanas como la Catedral, la Plaza Bolívar o el MUCOR. Horarios, tarifas y accesibilidad están por confirmar.',
     contentSources: [IAM, ICOM, UNESCO],
+    contentCitations: [MUSEO_DIOCESANO_WIKIPEDIA],
   },
 
   'museo-guadalupano': {
@@ -388,6 +509,7 @@ export const locationResearch = {
     visitorInfo:
       'Respeta las normas de INPARQUES: no extraigas flora, fauna ni arena, no dejes residuos y verifica los accesos y actividades autorizadas. Lleva agua y protección solar. Horarios, tarifas y accesibilidad deben confirmarse con la administración del parque.',
     contentSources: [INPARQUES, UNESCO, 'https://es.wikipedia.org/wiki/Parque_nacional_Los_M%C3%A9danos_de_Coro'],
+    contentCitations: [MEDANOS_ENYOI],
   },
 
   'paseo-independencia': {
@@ -445,6 +567,7 @@ export const locationResearch = {
     visitorInfo:
       'Úsala como punto de partida de un recorrido peatonal y visita con la Catedral y las calles patrimoniales cercanas. Respeta las actividades cívicas y comunitarias, cuida las áreas verdes y considera el sol y el calor. Horarios y accesibilidad están por confirmar.',
     contentSources: [UNESCO, 'https://es.wikipedia.org/wiki/Coro_(Venezuela)'],
+    contentCitations: [PLAZA_MINUBE],
   },
 
   'teatro-armonia': {

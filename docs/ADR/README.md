@@ -27,6 +27,7 @@
 | [ADR-008](./ADR-008-identidad-chivito.md) | Identidad Chivito, chat HTTP/RAG y celebración de check-in | Aceptada e implementada |
 | [ADR-009](./ADR-009-telegram-mcp.md) | Canal de Telegram vía MCP con identidad vinculada | Aceptada e implementada (MVP) |
 | [ADR-010](./ADR-010-consentimiento-legal.md) | Consentimiento legal demostrable y verificación de correo | Aceptada e implementada |
+| [ADR-011](./ADR-011-fuentes-chivito.md) | Fuentes bajo demanda y contexto temporal de Chivito | Aceptada e implementada |
 
 ## Diseño de Fase 1
 
@@ -68,15 +69,16 @@ corresponde, indican qué partes ya están implementadas y cuáles siguen pendie
 | D-20 | Instancia única o clúster con Redis. | Pendiente | Define Socket.IO y escalado. |
 | D-21 | Proveedor RAG, presupuesto y tratamiento de datos. | Retirada (2026-11-17) | No aplica en v1: RAG sin proveedor externo. |
 | D-22 | Herramienta de monitoreo y alertas. | Pendiente | Bloquea observabilidad de Fase 9. |
-| D-23 | Retención de evidencia y conversaciones. | Parcial (2026-11-20): conversaciones técnicas 90 días; turísticas anónimas sin persistencia; evidencia pendiente | TTL en `Conversation` y `Message`; menor superficie de datos personales. |
+| D-23 | Retención de evidencia y conversaciones. | Parcial (revisada 2026-11-30): turismo 24 h de inactividad/6 respuestas; técnico 90 días; evidencia pendiente | TTL por canal y máximo de turnos; minimización de datos. |
 | D-24 | Clasificación patrimonial explícita de POI (`patrimonialStatus`). | Aceptada (2026-11-20) | Enum con `sin_clasificar` por defecto; evita tratar POI turísticos como patrimonio y reemplaza la etiqueta `unesco` sin verificación. |
 | D-25 | Ingesta RAG por CLI y manifiestos; sin subida de PDF en v1. | Aceptada (2026-11-20) | Sin parser ni superficie de archivos; corpus reproducible y auditado. |
-| D-26 | Conversaciones turísticas anónimas sin persistencia; técnicas 90 días. | Aceptada (2026-11-20) | Sin `Conversation` turística; TTL en ambas colecciones técnicas. |
+| D-26 | Conversaciones turísticas anónimas sin persistencia; técnicas 90 días. | Revisada por ADR-011 (2026-11-30) | Chivito guarda hasta 6 preguntas y respuestas turísticas durante 24 h desde la última interacción, con citas si las hubo; técnicas 90 días. |
 | D-27 | El historiador valida y propone fuentes; admin ejecuta `source.manage`. | Aceptada (2026-11-20) | RBAC sin cambios; la CLI exige actor autorizado y auditoría. |
 | D-28 | Búsqueda externa en vivo (RF-60) diferida a v1.1. | Aceptada (2026-11-20) | v1 responde solo con corpus curado y fechado. |
 | D-29 | Apertura del asistente solo con cobertura oficial verificada. | Aceptada (2026-11-20) | Sin cobertura suficiente: modo restringido o no se abre. |
 | D-30 | Chivito es la identidad del guía turístico; el apoyo técnico no usa su avatar ni su voz. | Aceptada (2026-11-25) | Chat, perfil y celebración comparten personaje; conservación mantiene su separación. |
 | D-31 | La celebración de check-in solo se abre con `201` y una insignia nueva; los registros sin imagen usan el medallón de su categoría. | Aceptada (2026-11-25) | No se festejan errores ni duplicados; no se inventan datos de insignias. |
+| D-32 | Chivito muestra fuentes solo bajo demanda y aclara la respuesta cuando hay varias candidatas. | Aceptada por ADR-011 (2026-11-30) | Mismo comportamiento web/Telegram, con citas retenidas en el hilo temporal. |
 
 ## Regla de cambio
 

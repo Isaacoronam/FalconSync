@@ -4,7 +4,8 @@
     <h1 id="guide-title">Conoce Coro con Chivito, tu guía turístico.</h1>
     <p>
       Pregunta por el patrimonio de Coro, los lugares publicados y FALCONSYNC. Chivito responde solo
-      con información registrada o verificada y te muestra sus fuentes.
+      con información registrada o verificada. Puedes pedir las fuentes de una respuesta cuando las
+      necesites.
     </p>
   </header>
 
@@ -24,7 +25,11 @@
       <div class="guide-context__rule"></div>
       <h3>Cómo responde</h3>
       <ul>
-        <li>Cada respuesta muestra sus fuentes.</li>
+        <li>Puedes pedir las fuentes de una respuesta en cualquier momento.</li>
+        <li>
+          Para mantener el contexto, el hilo guarda hasta seis respuestas durante 24 horas desde tu
+          última interacción.
+        </li>
         <li>
           Si no tiene evidencia suficiente, lo indica y te sugiere preguntas que sí puede responder.
         </li>
@@ -32,6 +37,7 @@
           No reemplaza una visita guiada ni informa horarios, accesos o estado actual sin fuente
           vigente.
         </li>
+        <li>No escribas datos personales ni información sensible en el chat.</li>
       </ul>
       @if (mode() === 'technical') {
         <p class="guide-context__notice">
@@ -207,6 +213,22 @@
                         {{ suggestion }}
                       </button>
                     }
+                  </div>
+                }
+                @if (
+                  mode() === 'tourist' &&
+                  message.role === 'assistant' &&
+                  message.turnId &&
+                  !message.showSources
+                ) {
+                  <div class="chat-actions">
+                    <button
+                      type="button"
+                      [disabled]="!canUseChat() || sending()"
+                      (click)="requestSources(message)"
+                    >
+                      Ver fuentes
+                    </button>
                   </div>
                 }
                 @if (message.citations.length > 0) {

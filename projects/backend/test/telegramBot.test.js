@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   CATEGORY_LABELS,
+  formatGuideAnswer,
   formatNearbyPois,
   formatReportConfirmation,
   formatReportCreated,
@@ -26,10 +27,7 @@ describe('Formato y estado del bot de Telegram', () => {
       assert.ok(chunk.length <= 500);
       assert.ok(chunk.length > 0);
     }
-    assert.equal(
-      chunks.join(' ').replace(/\s+/g, ' ').trim(),
-      text.replace(/\s+/g, ' ').trim(),
-    );
+    assert.equal(chunks.join(' ').replace(/\s+/g, ' ').trim(), text.replace(/\s+/g, ' ').trim());
   });
 
   it('incluye el aviso de alcance y las paradas del recorrido', () => {
@@ -66,6 +64,81 @@ describe('Formato y estado del bot de Telegram', () => {
 
     assert.match(text, /Ubicación compartida \(0\.00000, -69\.60000\)/);
     assert.match(text, new RegExp(CATEGORY_LABELS.cracks));
+  });
+
+  it('solo incluye fuentes en la guía de Telegram cuando se solicitaron', () => {
+    const citation = {
+      title: 'Ficha de Coro',
+      institution: 'UNESCO',
+      url: 'https://whc.unesco.org/',
+    };
+    const normal = formatGuideAnswer({
+      answer: 'Coro fue inscrito en 1993.',
+      answerType: 'extractive',
+      citations: [citation],
+      showSources: false,
+    });
+    const requested = formatGuideAnswer({
+      answer: 'Fuentes de la respuesta:',
+      answerType: 'sources',
+      citations: [
+        citation,
+        { ...citation, sourceId: 'S-003', title: 'Historia de Coro' },
+        { ...citation, sourceId: 'S-004', title: 'Catálogo turístico' },
+      ],
+      showSources: true,
+    });
+
+    assert.doesNotMatch(normal, /Fuentes:/);
+    assert.match(requested, /Ficha de Coro/);
+    assert.match(requested, /https:\/\/whc\.unesco\.org/);
+    assert.match(requested, /Historia de Coro/);
+    assert.match(requested, /Catálogo turístico/);
+  });
+
+  it('asocia las consultas de la guía de Telegram al chat para conservar su contexto temporal', async () => {
+    let toolArgs;
+    const handlers = registerHandlers(
+      { command: () => {}, on: () => {}, use: () => {} },
+      {
+        mcp: {
+          callTool: async (name, args) => {
+            assert.equal(name, 'consultar_guia');
+            toolArgs = args;
+            return {
+              answer: 'Coro fue inscrito en 1993.',
+              answerType: 'extractive',
+              citations: [
+                {
+                  title: 'Ficha de Coro',
+                  institution: 'UNESCO',
+                  url: 'https://whc.unesco.org/',
+                },
+              ],
+              showSources: false,
+            };
+          },
+        },
+        sessions: new ReportSessionStore(),
+        limiter: new RateLimiter(),
+        limits: { maxQueriesPerHour: 20, maxReportsPerDay: 3 },
+        linkCodeTtlMinutes: 10,
+        webUrl: 'https://falconsync.test',
+      },
+    );
+    const replies = [];
+
+    await handlers.handleGuide(
+      {
+        chat: { id: 123, type: 'private' },
+        from: { id: 123 },
+        reply: async (text) => replies.push(text),
+      },
+      '¿Qué es Coro?',
+    );
+
+    assert.equal(toolArgs.telegramChatId, '123');
+    assert.doesNotMatch(replies[0], /Fuentes:/);
   });
 
   it('formatea el reporte creado y la lista de recorridos', () => {
@@ -272,5 +345,40 @@ describe('Formato y estado del bot de Telegram', () => {
 
     now += 1001;
     assert.equal(limiter.consume('query', 'user-1', 2, 1000), true);
+  });
+
+  it('no muestra reportes ni detalles de incidencia en chats grupales', async () => {
+    let toolCalls = 0;
+    const replies = [];
+    const handlers = registerHandlers(
+      { command: () => {}, on: () => {}, use: () => {} },
+      {
+        mcp: {
+          callTool: async () => {
+            toolCalls += 1;
+            return {};
+          },
+        },
+        sessions: new ReportSessionStore(),
+        limiter: new RateLimiter(),
+        limits: { maxQueriesPerHour: 20, maxReportsPerDay: 3 },
+        linkCodeTtlMinutes: 10,
+        webUrl: 'https://falconsync.test',
+        logger: { error: () => {} },
+      },
+    );
+    const ctx = {
+      chat: { id: -100, type: 'supergroup' },
+      from: { id: 123 },
+      reply: async (text) => replies.push(text),
+    };
+
+    await handlers.listReports(ctx, 1);
+    await handlers.showReport(ctx, '507f1f77bcf86cd799439011');
+
+    assert.equal(toolCalls, 0);
+    assert.equal(replies.length, 2);
+    assert.match(replies[0], /privado/i);
+    assert.match(replies[1], /privado/i);
   });
 });

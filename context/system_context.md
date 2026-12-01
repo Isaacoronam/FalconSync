@@ -12,7 +12,8 @@ con QR y administración de POI.
 - Backend: Node.js ESM, Express 5, MongoDB y Mongoose. Rutas y controladores en
   `projects/backend/api/<módulo>/`, servicios en `microservices/` y modelos en `databases/`.
 - Web: Angular 21 y Leaflet; vistas en `projects/frontend/src/app/pages/`.
-- Catálogo: 23 POI con fichas, fuentes editoriales y estado de conservación `unknown`
+- Catálogo: 25 POI con fichas, fuentes editoriales y estado de conservación `unknown`; incluye
+  Plaza Bicentenario (antes Paseo Independencia), Piedra de San Martín y Virgen de Santa Ana de Coro
   mientras no exista una inspección cerrada y revisada con evidencia.
 - Conservación: reportes del personal autorizado, triaje, inspecciones de campo, hallazgos,
   intervenciones, revisión, cierre y publicación del estado verificado. UI en `/reportes` e
@@ -26,8 +27,9 @@ con QR y administración de POI.
   recomendaciones y datos de acceso registrados, sin navegación giro a giro ni cálculo de
   rutas por calles. Los horarios solo se responden con fuente publicada y fechada.
 - Visitas 360°: panoramas publicados, visor WebGL propio, hotspots y fallback estático.
-- Conservación y evidencia usan transacciones: requieren replica set. En local se usa
-  `127.0.0.1:27018` (`replicaSet=falconsyncTest`).
+- Conservación, evidencia y guía RAG usan transacciones y corpus: requieren el replica set
+  local de `127.0.0.1:27018` (`replicaSet=falconsyncTest`). El standalone de `27017` queda
+  para pruebas que no usan transacciones.
 - `test/structure.test.js` comprueba que el árbol mantiene la estructura aprobada y
   `test/uploads.test.js` cubre la separación público/privada y los guards de arranque.
 - CI: `.github/workflows/ci.yml` dispara en `develop`, `main` y `master`, inicia un replica set

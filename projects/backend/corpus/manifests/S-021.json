@@ -406,10 +406,10 @@
       ]
     },
     {
-      "chunkKey": "S-021#poi.paseo-independencia",
+      "chunkKey": "S-021#poi.plaza-bicentenario",
       "ordinal": 18,
-      "section": "Paseo Independencia",
-      "text": "Paseo Independencia es un espacio urbano registrado en FALCONSYNC, en el circuito Espacios urbanos. Dirección registrada: Paseo Independencia, Coro. Coordenadas registradas: 11.42291, -69.64793. Historia, horarios y estado actual no están verificados en el corpus.",
+      "section": "Plaza Bicentenario",
+      "text": "Plaza Bicentenario es un espacio urbano registrado en FALCONSYNC, en el circuito Espacios urbanos. Dirección registrada: Plaza Bicentenario, Coro. Coordenadas registradas: 11.42291, -69.64793. Historia, horarios y estado actual no están verificados en el corpus.",
       "assistantScopes": [
         "tourist"
       ],
@@ -418,12 +418,12 @@
         "orientación turística"
       ],
       "poiSlugs": [
-        "paseo-independencia"
+        "plaza-bicentenario"
       ],
       "questions": [
-        "¿Qué es Paseo Independencia?",
-        "¿Dónde está Paseo Independencia?",
-        "¿Qué puedes contarme sobre Paseo Independencia?"
+        "¿Qué es Plaza Bicentenario?",
+        "¿Dónde está Plaza Bicentenario?",
+        "¿Qué puedes contarme sobre Plaza Bicentenario?"
       ]
     },
     {

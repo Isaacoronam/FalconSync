@@ -6,7 +6,9 @@ export type AssistantAnswerType =
   | 'mixed'
   | 'abstention'
   | 'clarification'
-  | 'greeting';
+  | 'greeting'
+  | 'sources'
+  | 'source_clarification';
 export type AssistantAbstentionReason =
   'NO_EVIDENCE' | 'OUT_OF_SCOPE' | 'NO_CURRENT_STATUS' | 'RIGHTS_RESTRICTED' | 'AMBIGUOUS_POI';
 export type AssistantClaimType =
@@ -91,10 +93,14 @@ export interface AssistantAnswer {
   poi: AssistantPoi | null;
   corpusVersion: string;
   latencyMs: number;
-  /** Solo se rellena en el asistente técnico. */
+  /** Identificador opaco del hilo turístico o conversación técnica. */
   conversationId: string | null;
   /** Solo se rellena en el asistente técnico. */
   messageId: string | null;
+  /** Identificador de la respuesta turística, usado para pedir sus fuentes. */
+  turnId?: string | null;
+  /** Solo se activa cuando la persona pidió las fuentes. */
+  showSources?: boolean;
 }
 
 export interface AssistantQueryResponse {
@@ -110,6 +116,8 @@ export interface AssistantQueryRequest {
   contextLocationId?: string;
   /** Solo se envía en el asistente técnico. */
   conversationId?: string;
+  /** Respuesta turística concreta cuyas fuentes se solicitan. */
+  sourceTurnId?: string;
   locale: 'es';
 }
 
@@ -121,4 +129,6 @@ export interface ChatMessage {
   abstained: boolean;
   suggestions: string[];
   options: AssistantOption[];
+  turnId: string | null;
+  showSources: boolean;
 }

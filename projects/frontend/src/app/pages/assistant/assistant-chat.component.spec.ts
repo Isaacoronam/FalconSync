@@ -133,6 +133,7 @@ describe('AssistantChatComponent', () => {
   let locations: { list: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    window.sessionStorage.removeItem('falconsync.chivito.conversationId');
     api = {
       query: vi.fn().mockReturnValue(of({ data: answer })),
       getStatus: vi.fn().mockReturnValue(of(status)),
@@ -195,7 +196,16 @@ describe('AssistantChatComponent', () => {
     expect(textareaOf(page).disabled).toBe(false);
   });
 
-  it('envía la pregunta turística sin lugar de seguimiento y presenta la cita recibida', async () => {
+  it('envía la pregunta turística y oculta sus fuentes hasta que la persona las pide', async () => {
+    api.query.mockReturnValue(
+      of({
+        data: answerWith({
+          conversationId: '4bf34b28-9123-4f82-a155-880ab8c3431d',
+          turnId: 'cfdb4fd1-5a3e-4e16-8fcf-dcefdadf8200',
+          showSources: false,
+        }),
+      }),
+    );
     const { fixture, page } = await createPage();
 
     askQuestion(fixture, page, '¿Cuándo fue inscrita Coro?');
@@ -204,10 +214,49 @@ describe('AssistantChatComponent', () => {
       question: '¿Cuándo fue inscrita Coro?',
       locale: 'es',
     });
-    expect(page.textContent).toContain('Coro fue inscrito en 1993.');
-    expect(page.textContent).toContain('Ficha de Coro');
+    expect(page.textContent).toContain(answer.answer);
+    expect(page.textContent).not.toContain('Ficha de Coro');
+    expect(buttonByText(page, 'Ver fuentes')).toBeTruthy();
     expect(page.querySelectorAll('.chat-message__avatar')).toHaveLength(1);
     expect(page.querySelector('.chat-message--assistant')?.textContent).toContain('Chivito');
+  });
+
+  it('envía el identificador de la respuesta al pedir sus fuentes', async () => {
+    const conversationId = '4bf34b28-9123-4f82-a155-880ab8c3431d';
+    const turnId = 'cfdb4fd1-5a3e-4e16-8fcf-dcefdadf8200';
+    api.query
+      .mockReturnValueOnce(
+        of({
+          data: answerWith({
+            conversationId,
+            turnId,
+            showSources: false,
+          }),
+        }),
+      )
+      .mockReturnValueOnce(
+        of({
+          data: answerWith({
+            answerType: 'sources',
+            answer: 'Fuentes de la respuesta:',
+            conversationId,
+            turnId,
+            showSources: true,
+          }),
+        }),
+      );
+    const { fixture, page } = await createPage();
+
+    askQuestion(fixture, page, '¿Qué es Coro?');
+    clickButton(fixture, page, 'Ver fuentes');
+
+    expect(api.query).toHaveBeenLastCalledWith('tourist', {
+      question: '¿Y la fuente?',
+      locale: 'es',
+      conversationId,
+      sourceTurnId: turnId,
+    });
+    expect(page.textContent).toContain('Ficha de Coro');
   });
 
   it.each(['ASSISTANT_UNAVAILABLE', 'ASSISTANT_MODEL_UNAVAILABLE'])(
@@ -378,7 +427,7 @@ describe('AssistantChatComponent', () => {
     const { page } = await createPage();
 
     expect(page.querySelector('h1')?.textContent).toContain('Conoce Coro con Chivito');
-    expect(page.textContent).toContain('Cada respuesta muestra sus fuentes.');
+    expect(page.textContent).toContain('Puedes pedir las fuentes de una respuesta');
     expect(page.textContent).toContain('¿Qué es FALCONSYNC?');
     expect(page.textContent).not.toContain('Respuestas con citas');
   });

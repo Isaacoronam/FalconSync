@@ -111,12 +111,46 @@ describe("Seed de POI", () => {
     );
   });
 
-  it("mantiene los 23 POI publicados y deja Cataratas de Hueque como borrador fuera del catálogo", () => {
+  it("asigna una cita bibliográfica verificable a cada ficha con fuente específica", () => {
+    const expectedCitations = new Map([
+      ["arco-de-la-federacion", "https://www.minube.com/rincon/arco-de-la-federacion-a3639968"],
+      ["casa-balcon-de-los-arcaya", "https://www.minube.com/rincon/casa-balcon-de-los-arcaya-a3639985"],
+      ["catedral-de-coro", "https://iamvenezuela.org/2017/02/catedral-de-coro/"],
+      ["cruz-de-san-clemente", "https://iamvenezuela.org/2017/03/cruz-de-san-clemente/"],
+      ["heladeria-el-sol", "https://www.tiktok.com/@pequenoedward/video/7465392730642910470"],
+      ["iglesia-de-san-clemente", "https://iamvenezuela.org/2017/02/iglesia-de-san-clemente/"],
+      ["iglesia-de-san-francisco", "https://www.instagram.com/reels/DE0fap7hPET/"],
+      ["monumento-de-las-madres", "https://www.tiktok.com/@gomezoliverarubendario/video/7458473516397022470"],
+      ["museo-alberto-henriquez", "https://iamvenezuela.org/2017/11/museo-alberto-henriquez-coro/"],
+      ["museo-diocesano", "https://es.wikipedia.org/wiki/Museo_Diocesano_de_Coro_Lucas_Guillermo_Castillo"],
+      ["parque-nacional-medanos-de-coro", "https://www.enyoivenezuela.com/spots/detail/parque-nacional-medanos-de-coro"],
+      ["plaza-bolivar-de-coro", "https://www.minube.com/rincon/plaza-bolivar-a3639973"],
+    ]);
+
+    for (const [slug, url] of expectedCitations) {
+      const location = locations.find((item) => item.slug === slug);
+      assert.ok(location, `${slug} debe existir en el seed`);
+      assert.ok(
+        location.contentCitations?.length,
+        `${slug} debe declarar al menos una cita bibliográfica`,
+      );
+      const citation = location.contentCitations.find((item) => item.url === url);
+      assert.ok(citation, `${slug} debe citar ${url}`);
+      assert.ok(citation.title?.trim(), `${slug} debe tener título de cita`);
+      assert.ok(citation.publisher?.trim(), `${slug} debe tener editor de cita`);
+      assert.ok(
+        location.contentSources.includes(url),
+        `${slug} debe incluir la cita en contentSources`,
+      );
+    }
+  });
+
+  it("mantiene los 25 POI publicados y deja Cataratas de Hueque como borrador fuera del catálogo", () => {
     const published = locations.filter((location) => location.status === "published");
     const hueque = locations.find((location) => location.slug === "cataratas-de-hueque");
 
-    assert.equal(locations.length, 24);
-    assert.equal(published.length, 23);
+    assert.equal(locations.length, 26);
+    assert.equal(published.length, 25);
     assert.equal(
       locations.filter((location) => location.isProvisional).length,
       0,
@@ -207,6 +241,7 @@ describe("Seed de POI", () => {
       delete base.interestingFacts;
       delete base.visitorInfo;
       delete base.contentSources;
+      delete base.contentCitations;
       await Location.create(base);
     }
 
@@ -220,6 +255,7 @@ describe("Seed de POI", () => {
       interestingFacts: [],
       visitorInfo: undefined,
       contentSources: [],
+      contentCitations: [],
     });
 
     const result = await syncEditorialContent();
@@ -237,6 +273,11 @@ describe("Seed de POI", () => {
         .historicalStory,
     );
     assert.ok(cathedral.contentReviewedAt);
+    assert.equal(cathedral.contentCitations.length, 1);
+    assert.equal(
+      cathedral.contentCitations[0].url,
+      "https://iamvenezuela.org/2017/02/catedral-de-coro/",
+    );
     assert.ok(legacy);
     assert.equal(legacy.historicalStory, undefined);
     assert.equal(
@@ -260,8 +301,8 @@ describe("Seed de POI", () => {
       (location) => location.isCatalogVisible !== false,
     );
 
-    assert.equal(locations.length, 24);
-    assert.equal(catalogLocations.length, 23);
+    assert.equal(locations.length, 26);
+    assert.equal(catalogLocations.length, 25);
     assert.equal(
       locations.some((location) => location.slug === "mirador-del-pueblo"),
       false,

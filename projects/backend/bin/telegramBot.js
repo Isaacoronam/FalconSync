@@ -1,6 +1,7 @@
 import express from 'express';
 import grammy from 'grammy';
 import { config } from '../helpers/env.js';
+import { requestContext } from '../middlewares/requestContext.js';
 import { createMcpClient } from '../microservices/telegram/mcpClient.js';
 import { createTelegramBot } from '../microservices/telegram/bot.js';
 
@@ -75,6 +76,7 @@ async function main() {
 
   if (config.telegram.mode === 'webhook') {
     const app = express();
+    app.use(requestContext());
     app.use(express.json({ limit: '1mb' }));
     app.post(
       config.telegram.webhookPath,

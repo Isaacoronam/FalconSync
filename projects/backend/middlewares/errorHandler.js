@@ -9,7 +9,7 @@ export function notFoundHandler(_request, response) {
   });
 }
 
-export function errorHandler(error, _request, response, next) {
+export function errorHandler(error, request, response, next) {
   if (response.headersSent) {
     return next(error);
   }
@@ -75,12 +75,30 @@ export function errorHandler(error, _request, response, next) {
     });
   }
 
-  console.error('[FalconSync] Error no controlado:', error);
+  const requestId = request?.id ?? null;
+
+  // El error se registra con el identificador de correlación, pero sin volcar
+  // el objeto completo: puede contener datos de la petición o de la base.
+  console.error(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: 'error',
+      type: 'http_error',
+      requestId,
+      method: request?.method ?? null,
+      path: (request?.originalUrl ?? request?.url ?? '').split('?')[0],
+      status: 500,
+      errorName: error?.name ?? 'Error',
+      errorCode: error?.code ?? null,
+      errorMessage: error?.message ?? 'Error no controlado',
+    }),
+  );
 
   return response.status(500).json({
     error: {
       code: 'INTERNAL_ERROR',
       message: 'Error interno del servidor',
+      ...(requestId ? { requestId } : {}),
     },
   });
 }

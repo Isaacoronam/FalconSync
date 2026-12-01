@@ -27,7 +27,8 @@ El modelo cubre:
 - la evidencia privada (`Evidence`) y su registro de acceso (`EvidenceAccessLog`);
 - el historial inmutable (`DomainEvent`);
 - las notificaciones persistentes (`Notification`);
-- el corpus RAG (`SourceDocument`, `SourceChunk`, `Conversation`, `Message`);
+- el corpus RAG (`SourceDocument`, `SourceChunk`, `Conversation`, `Message`,
+  `TouristConversation`, `AssistantQueryLog`);
 - la visita 360° (`Panorama`, `AudioGuide` condicional);
 - registros auxiliares de idempotencia y tickets de tiempo real.
 
@@ -82,10 +83,12 @@ Principios:
 | `SourceChunk` | `sourcechunks` | Inicial | Fragmento trazable y recuperación léxica. |
 | `Conversation` | `conversations` | Inicial | Conversación técnica con TTL de 90 días. |
 | `Message` | `messages` | Inicial | Mensajes técnicos y citas con TTL de 90 días. |
+| `TouristConversation` | `touristconversations` | Implementada | Hasta seis respuestas turísticas y citas; TTL de 24 h desde última actividad. |
 | `Panorama` | `panoramas` | Implementada | Escena 360° pública o de inspección. |
 | `AudioGuide` | `audioguides` | Condicional | Audio, transcripción e idioma. |
 | `IdempotencyRecord` | `idempotencyrecords` | Auxiliar | Respuesta almacenada para reintentos seguros. |
 | `AuditLog` | `auditlogs` | Existente | Auditoría administrativa no crítica. |
+| `AssistantQueryLog` | `assistantquerylogs` | Implementada | Metadatos de consultas al asistente (sin pregunta ni respuesta), TTL de 90 días. |
 
 ### 2.2 Límites de agregado
 
@@ -552,6 +555,23 @@ SourceChunkSchema.index({ poiSlugs: 1 });
 
 TTL en `Conversation` y `Message` sobre `retentionUntil` (`expireAfterSeconds: 0`) para no dejar mensajes huérfanos. En v1 no se guardan `model`, `tokensIn`, `tokensOut` ni `costUsd`: no hay proveedor externo.
 
+`TouristConversation` es independiente de `Conversation`/`Message` y no requiere cuenta:
+
+| Campo | Tipo | Obligatorio | Regla / índice |
+|---|---|---:|---|
+| `sessionId` | UUID | Sí | Único; hilo web opaco o ID interno de Telegram. |
+| `channel` | Enum `web`, `telegram` | Sí | Aísla el origen del hilo. |
+| `channelKeyHash` | String(64) \| null | No | HMAC-SHA-256 del chat Telegram con el secreto de acceso; único parcial y no seleccionable en lecturas normales. |
+| `turns` | Array<TouristTurn> | No | Máximo 6 respuestas; las citas pueden estar vacías si Chivito se abstuvo. |
+| `pendingSourceTurnIds` | Array<UUID> | No | Turnos candidatos mientras Chivito aclara qué fuente pidió la persona. |
+| `corpusVersion` | String(40) | Sí | Un cambio de corpus limpia el historial anterior. |
+| `expiresAt` | Date | Sí | TTL de 24 h desde la última interacción. |
+
+`TouristTurn` guarda `turnId`, `question`, `answer`, `citations` y `createdAt`. Un índice TTL
+sobre `expiresAt` elimina el hilo; la expiración es por inactividad, no un registro histórico.
+La web conserva el UUID en `sessionStorage` y Telegram identifica su propio hilo por el hash
+del chat.
+
 ### 5.16 `Panorama` y `AudioGuide`
 
 `Panorama`:
@@ -577,6 +597,8 @@ TTL en `Conversation` y `Message` sobre `retentionUntil` (`expireAfterSeconds: 0
 | `author` | String(160) | Sí | Autoría. |
 | `credit` | String(300) | Sí | Crédito visible. |
 | `capturedAt` | Date \| null | No | Fecha de captura. |
+| `initialYaw` | Number | No | Orientación inicial en grados, [−180, 180]; por defecto 0. |
+| `initialPitch` | Number | No | Inclinación inicial en grados, [−85, 85]; por defecto 0. |
 | `status` | Enum `PANORAMA_STATUSES` | Sí | Por defecto `draft`; índice. |
 | `visibility` | Enum `PANORAMA_VISIBILITY` | Sí | Por defecto `public`; índice. |
 | `hotspots` | Array<Hotspot> | No | Navegación; identificadores únicos. |
@@ -1093,7 +1115,8 @@ Si no hay motor de análisis en producción, la subida se desactiva y responde
 |---|---|---|
 | Evidencia de reporte | 2 años | Configurable. |
 | Evidencia de inspección/intervención | 10 años | Registro patrimonial. |
-| Conversaciones RAG | 90 días | Minimización. |
+| Conversaciones técnicas RAG | 90 días | Minimización. |
+| Contexto turístico de Chivito | 24 h desde última actividad, máximo 6 respuestas | Resolver peticiones de fuentes y referencias a turnos anteriores. |
 | Notificaciones | 180 días | No es fuente de verdad. |
 | `DomainEvent` | 10 años | Append-only; revisar obligación legal. |
 | `EvidenceAccessLog` | 10 años | Cadena de custodia. |
@@ -1162,7 +1185,7 @@ migración, se restaura el backup y se documenta el incidente.
 | RN-13, RF-35 a RF-43 | `Evidence`, `EvidenceAccessLog`, almacenamiento privado. |
 | RN-14, RF-30, RNF-22 | `DomainEvent`, `version`, `If-Match`. |
 | RN-15, RN-16, RF-44 a RF-52 | `Notification`, ticket, cursor, `EVENTOS-TIEMPO-REAL.md`. |
-| RN-17 a RN-20, RF-53 a RF-66 | `SourceDocument`, `SourceChunk`, `Conversation`, `Message`. |
+| RN-17 a RN-20, RF-53 a RF-66 | `SourceDocument`, `SourceChunk`, `Conversation`, `Message`, `TouristConversation`. |
 | RN-21, RF-67 a RF-70 | `Panorama`, `AudioGuide`, `360.md`. |
 | RN-26, RF-34 | Separación `CheckIn`/`Report`. |
 | RN-23 | `Location` y reglas de publicación existentes. |

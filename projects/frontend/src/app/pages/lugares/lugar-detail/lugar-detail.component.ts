@@ -23,6 +23,12 @@ import {
 } from '../../../services/utils/location-labels';
 import { formatPanoramaDate } from '../../../services/utils/panorama-labels';
 
+interface SourceEntry {
+  url: string;
+  title: string;
+  meta: string | null;
+}
+
 @Component({
   selector: 'app-lugar-detail',
   imports: [RouterLink, PageSkeletonComponent],
@@ -98,6 +104,43 @@ export class LugarDetailComponent implements OnInit {
     } catch {
       return url;
     }
+  }
+
+  protected sourceEntries(location: FalconLocation): SourceEntry[] {
+    const citations = new Map(
+      (location.contentCitations ?? []).map((citation) => [citation.url, citation]),
+    );
+
+    return (location.contentSources ?? []).map((url) => {
+      const citation = citations.get(url);
+
+      if (!citation) {
+        return { url, title: this.sourceHost(url), meta: null };
+      }
+
+      const meta = [
+        citation.author,
+        citation.publisher,
+        citation.publishedAt ? this.sourceDate(citation.publishedAt) : null,
+      ]
+        .filter((value): value is string => Boolean(value))
+        .join(' · ');
+
+      return { url, title: citation.title, meta: meta || null };
+    });
+  }
+
+  private sourceDate(value: string): string | null {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return new Intl.DateTimeFormat('es-VE', {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(date);
   }
 
   protected reviewedAt(location: FalconLocation): string | null {

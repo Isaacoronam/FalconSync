@@ -74,6 +74,36 @@
             <p class="form-field__help">Si no la conoces, déjala vacía.</p>
           </div>
 
+          <div class="admin-field">
+            <label for="panorama-initial-yaw-field">Orientación inicial (grados)</label>
+            <input
+              id="panorama-initial-yaw-field"
+              type="number"
+              formControlName="initialYaw"
+              min="-180"
+              max="180"
+              step="5"
+            />
+            <p class="form-field__help">
+              0 mira al centro de la imagen. Ajusta hasta que la fachada quede al frente.
+            </p>
+          </div>
+
+          <div class="admin-field">
+            <label for="panorama-initial-pitch-field">Inclinación inicial (grados)</label>
+            <input
+              id="panorama-initial-pitch-field"
+              type="number"
+              formControlName="initialPitch"
+              min="-85"
+              max="85"
+              step="5"
+            />
+            <p class="form-field__help">
+              Positivo mira hacia arriba; negativo, hacia el suelo.
+            </p>
+          </div>
+
           <div class="admin-field admin-form-grid__full">
             <label for="panorama-description-field">Descripción</label>
             <textarea

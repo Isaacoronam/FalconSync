@@ -61,7 +61,10 @@ Las rutas de detalle son:
 - Asistente: `GET /assistant/status`; `POST /assistant/tourist/query` (público con rate
   limit) y `POST /assistant/inspection/query` (con `assistant.inspection`). La consulta
   acepta `contextLocationId` como pista de seguimiento que nunca filtra; la respuesta
-  incluye `suggestions`, `options` y `poi`. Ver [`docs/FUENTES-RAG.md`](../docs/FUENTES-RAG.md) §8.
+  incluye `suggestions`, `options` y `poi`. Turismo mantiene hasta seis respuestas con
+  sus citas durante 24 h desde la última interacción; `sourceTurnId` solicita las fuentes
+  de una respuesta concreta y `showSources` indica si deben presentarse. Ver
+  [`docs/FUENTES-RAG.md`](../docs/FUENTES-RAG.md) §8 y ADR-011.
 - Fuentes: `GET /sources` exige `source.read` y devuelve solo metadatos paginados, nunca
   fragmentos ni `storageKey`.
 - Canales: `GET /channels/telegram` consulta el vínculo, `POST /channels/telegram/link-code`

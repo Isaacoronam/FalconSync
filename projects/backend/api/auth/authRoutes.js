@@ -26,7 +26,7 @@ import {
 
 const router = Router();
 
-router.post('/register', registerLimiter, register);
+router.post('/register', requireTrustedOrigin, registerLimiter, register);
 router.post(
   '/resend-verification',
   requireTrustedOrigin,
@@ -40,7 +40,7 @@ router.post(
   verifyEmail,
 );
 router.post('/consent', requireTrustedOrigin, consentLimiter, consent);
-router.post('/login', loginLimiter, login);
+router.post('/login', requireTrustedOrigin, loginLimiter, login);
 router.post('/refresh', requireTrustedOrigin, refreshLimiter, refresh);
 router.post('/logout', requireTrustedOrigin, logout);
 router.get('/me', authenticate, me);

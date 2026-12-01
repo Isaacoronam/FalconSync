@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
 
@@ -6,10 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI =
   process.env.MONGODB_URI_TEST ??
   'mongodb://127.0.0.1:27018/falconsync_assistant_test?replicaSet=falconsyncTest';
-process.env.JWT_ACCESS_SECRET =
-  'test-access-secret-with-more-than-32-characters';
-process.env.JWT_REFRESH_SECRET =
-  'test-refresh-secret-with-more-than-32-characters';
+process.env.JWT_ACCESS_SECRET = 'test-access-secret-with-more-than-32-characters';
+process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-with-more-than-32-characters';
 process.env.BCRYPT_COST = '10';
 process.env.RAG_TOURIST_ENABLED = 'true';
 process.env.RAG_TECHNICAL_ENABLED = 'true';
@@ -17,20 +16,13 @@ process.env.RAG_CORPUS_VERSION = 'assistant-test';
 
 const { default: app } = await import('../index.js');
 const { connectDB, disconnectDB } = await import('../databases/db.js');
-const { default: Conversation } = await import(
-  '../databases/models/Conversation.js'
-);
+const { default: Conversation } = await import('../databases/models/Conversation.js');
 const { default: Location } = await import('../databases/models/Location.js');
 const { default: Message } = await import('../databases/models/Message.js');
-const { default: RefreshSession } = await import(
-  '../databases/models/RefreshSession.js'
-);
-const { default: SourceChunk } = await import(
-  '../databases/models/SourceChunk.js'
-);
-const { default: SourceDocument } = await import(
-  '../databases/models/SourceDocument.js'
-);
+const { default: RefreshSession } = await import('../databases/models/RefreshSession.js');
+const { default: SourceChunk } = await import('../databases/models/SourceChunk.js');
+const { default: SourceDocument } = await import('../databases/models/SourceDocument.js');
+const { default: TouristConversation } = await import('../databases/models/TouristConversation.js');
 const { default: User } = await import('../databases/models/User.js');
 const { hashPassword } = await import('../microservices/authService.js');
 const {
@@ -40,18 +32,46 @@ const {
   PRICE_ABSTENTION_MESSAGE,
   ROUTE_NOTICE,
   SCHEDULE_ABSTENTION_MESSAGE,
+  queryAssistant,
   splitSubQueries,
 } = await import('../microservices/assistantService.js');
-const { modelIdentity, setEmbedderForTests } = await import(
-  '../microservices/embeddingService.js'
-);
+const { modelIdentity, setEmbedderForTests } = await import('../microservices/embeddingService.js');
 const { config } = await import('../helpers/env.js');
+const FAQ_MANIFEST = JSON.parse(
+  await readFile(new URL('../corpus/manifests/S-037.json', import.meta.url), 'utf8'),
+);
+const POI_RESEARCH_MANIFEST = JSON.parse(
+  await readFile(new URL('../corpus/manifests/S-039.json', import.meta.url), 'utf8'),
+);
 
 const PASSWORD = 'UsuarioSegura123';
 const STOPWORDS = new Set([
-  'a', 'al', 'como', 'con', 'cual', 'cuando', 'de', 'del', 'donde', 'el',
-  'en', 'es', 'la', 'las', 'lo', 'los', 'o', 'para', 'por', 'que', 'se',
-  'su', 'sus', 'un', 'una', 'y',
+  'a',
+  'al',
+  'como',
+  'con',
+  'cual',
+  'cuando',
+  'de',
+  'del',
+  'donde',
+  'el',
+  'en',
+  'es',
+  'la',
+  'las',
+  'lo',
+  'los',
+  'o',
+  'para',
+  'por',
+  'que',
+  'se',
+  'su',
+  'sus',
+  'un',
+  'una',
+  'y',
 ]);
 
 function fakeVector(text) {
@@ -95,9 +115,7 @@ async function createUser(email, role = 'user') {
 }
 
 async function authorizationFor(email) {
-  const response = await request(app)
-    .post('/api/auth/login')
-    .send({ email, password: PASSWORD });
+  const response = await request(app).post('/api/auth/login').send({ email, password: PASSWORD });
 
   assert.equal(response.status, 200, JSON.stringify(response.body));
   return `Bearer ${response.body.data.accessToken}`;
@@ -119,12 +137,7 @@ async function createSource({
     institution,
     version: '2026',
     sourceLabel:
-      sourceLabel ??
-      (level === 'A'
-        ? 'Oficial UNESCO'
-        : level === 'B'
-          ? 'Académico'
-          : 'Externo'),
+      sourceLabel ?? (level === 'A' ? 'Oficial UNESCO' : level === 'B' ? 'Académico' : 'Externo'),
     retrievedAt: new Date('2026-11-20T00:00:00.000Z'),
     verifiedAt: status === 'active' ? new Date() : null,
     url,
@@ -193,18 +206,43 @@ async function createPoi({ title, slug, category = 'religious', status = 'publis
   });
 }
 
-function askTourist(question, contextLocationId) {
+function askTourist(question, contextLocationId, extra = {}) {
   const payload = { question };
   if (contextLocationId) {
     payload.contextLocationId = contextLocationId;
   }
 
-  return request(app).post('/api/assistant/tourist/query').send(payload);
+  return request(app)
+    .post('/api/assistant/tourist/query')
+    .send({ ...payload, ...extra });
 }
 
 async function createFinalCorpus() {
   const source = await createSource();
   await createChunk(source);
+}
+
+async function createManifestChunk(manifest, chunkKey) {
+  const manifestChunk = manifest.chunks.find((chunk) => chunk.chunkKey === chunkKey);
+  assert.ok(manifestChunk, `No se encontró ${chunkKey} en el manifiesto`);
+
+  const source = await createSource({
+    sourceId: manifest.source.sourceId,
+    level: 'C',
+    usagePolicy: 'context',
+    indexingPolicy: 'full_text',
+    institution: 'Proyecto FALCONSYNC',
+    sourceLabel: 'Documentación del proyecto',
+  });
+
+  await createChunk(source, {
+    chunkKey: manifestChunk.chunkKey,
+    ordinal: manifestChunk.ordinal,
+    text: manifestChunk.text,
+    questions: manifestChunk.questions,
+    claimType: manifestChunk.claimType,
+    poiSlugs: manifestChunk.poiSlugs,
+  });
 }
 
 describe('Asistentes RAG', () => {
@@ -219,6 +257,7 @@ describe('Asistentes RAG', () => {
       SourceChunk.init(),
       Conversation.init(),
       Message.init(),
+      TouristConversation.init(),
       Location.init(),
     ]);
     originalMinSimilarity = config.assistant.minSimilarity;
@@ -233,6 +272,7 @@ describe('Asistentes RAG', () => {
       SourceDocument.deleteMany({}),
       Conversation.deleteMany({}),
       Message.deleteMany({}),
+      TouristConversation.deleteMany({}),
       Location.deleteMany({}),
       User.deleteMany({}),
       RefreshSession.deleteMany({}),
@@ -247,6 +287,7 @@ describe('Asistentes RAG', () => {
       SourceDocument.deleteMany({}),
       Conversation.deleteMany({}),
       Message.deleteMany({}),
+      TouristConversation.deleteMany({}),
       Location.deleteMany({}),
       User.deleteMany({}),
       RefreshSession.deleteMany({}),
@@ -272,7 +313,10 @@ describe('Asistentes RAG', () => {
     assert.equal(answer.body.data.citations[0].sourceId, 'S-002');
     assert.equal(answer.body.data.citations[0].page, '1');
     assert.equal(answer.body.data.citations[0].kind, 'quote');
-    assert.equal(answer.body.data.conversationId, null);
+    assert.match(answer.body.data.conversationId, /^[0-9a-f-]{36}$/iu);
+    assert.match(answer.body.data.turnId, /^[0-9a-f-]{36}$/iu);
+    assert.equal(answer.body.data.showSources, false);
+    assert.equal(await TouristConversation.countDocuments({}), 1);
 
     const noEvidence = await request(app)
       .post('/api/assistant/tourist/query')
@@ -284,6 +328,119 @@ describe('Asistentes RAG', () => {
     assert.equal(noEvidence.body.data.abstentionReason, 'NO_EVIDENCE');
     assert.equal(noEvidence.body.data.answer, FALLBACK_MESSAGE);
     assert.equal(await Message.countDocuments({}), 0);
+  });
+
+  it('muestra fuentes solo a petición y aclara cuál respuesta citar en una conversación extensa', async () => {
+    const coroSource = await createSource({ sourceId: 'S-002' });
+    await createChunk(coroSource);
+    const cathedralSource = await createSource({
+      sourceId: 'S-003',
+      level: 'B',
+    });
+    await createChunk(cathedralSource, {
+      chunkKey: 'S-003#p1.01',
+      text: 'La Catedral de Coro fue construida con mampostería de piedra.',
+      questions: ['¿Qué material usó la Catedral?'],
+    });
+
+    const first = await askTourist('¿Cuándo fue inscrita Coro?');
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    const conversationId = first.body.data.conversationId;
+    assert.ok(conversationId);
+
+    const second = await askTourist('¿Qué material usó la Catedral?', null, {
+      conversationId,
+    });
+    assert.equal(second.status, 200, JSON.stringify(second.body));
+    assert.equal(second.body.data.showSources, false);
+
+    const clarification = await askTourist('¿Y las fuentes?', null, {
+      conversationId,
+    });
+    assert.equal(clarification.status, 200, JSON.stringify(clarification.body));
+    assert.equal(clarification.body.data.answerType, 'source_clarification');
+    assert.match(clarification.body.data.answer, /1\. ¿Cuándo fue inscrita Coro\?/);
+    assert.match(clarification.body.data.answer, /2\. ¿Qué material usó la Catedral\?/);
+
+    const sources = await askTourist('la primera', null, { conversationId });
+    assert.equal(sources.status, 200, JSON.stringify(sources.body));
+    assert.equal(sources.body.data.answerType, 'sources');
+    assert.equal(sources.body.data.showSources, true);
+    assert.ok(sources.body.data.citations.some(({ sourceId }) => sourceId === 'S-002'));
+    assert.match(sources.body.data.answer, /¿Cuándo fue inscrita Coro\?/);
+  });
+
+  it('mantiene el contexto de fuentes aislado por chat de Telegram y no guarda el ID en claro', async () => {
+    const channelKey = '123456789';
+    const source = await createSource();
+    await createChunk(source);
+
+    const first = await queryAssistant(
+      { question: 'Coro y su Puerto fueron inscritos en 1993' },
+      'tourist',
+      null,
+      { channelKey },
+    );
+    const sources = await queryAssistant({ question: '¿Fuentes?' }, 'tourist', null, {
+      channelKey,
+    });
+    const otherChat = await queryAssistant({ question: '¿Fuentes?' }, 'tourist', null, {
+      channelKey: '987654321',
+    });
+    const savedConversation = await TouristConversation.findOne({
+      sessionId: first.conversationId,
+    }).select('+channelKeyHash');
+
+    assert.equal(sources.answerType, 'sources');
+    assert.equal(sources.citations[0].sourceId, 'S-002');
+    assert.equal(sources.conversationId, first.conversationId);
+    assert.equal(otherChat.citations.length, 0);
+    assert.match(savedConversation.channelKeyHash, /^[0-9a-f]{64}$/u);
+    assert.notEqual(savedConversation.channelKeyHash, channelKey);
+  });
+
+  it('limita el contexto a seis respuestas incluso con consultas simultáneas', async () => {
+    const source = await createSource();
+    await createChunk(source);
+    const initial = await askTourist('Coro y su Puerto fueron inscritos en 1993');
+    assert.equal(initial.status, 200, JSON.stringify(initial.body));
+    const conversationId = initial.body.data.conversationId;
+
+    const concurrentAnswers = await Promise.all(
+      Array.from({ length: 7 }, () =>
+        askTourist('Coro y su Puerto fueron inscritos en 1993', null, {
+          conversationId,
+        }),
+      ),
+    );
+    assert.ok(concurrentAnswers.every(({ status }) => status === 200));
+
+    const conversation = await TouristConversation.findOne({
+      sessionId: conversationId,
+    });
+    assert.equal(conversation.turns.length, 6);
+    assert.ok(conversation.expiresAt.getTime() > Date.now() + 23 * 60 * 60 * 1000);
+  });
+
+  it('no atribuye fuentes antiguas a una respuesta que se abstuvo', async () => {
+    const source = await createSource();
+    await createChunk(source);
+    const initial = await askTourist('Coro y su Puerto fueron inscritos en 1993');
+    const conversationId = initial.body.data.conversationId;
+    const abstention = await askTourist('¿Qué infraestructura existe en Marte?', null, {
+      conversationId,
+    });
+    assert.equal(abstention.body.data.abstained, true);
+
+    const clarification = await askTourist('¿Fuentes?', null, {
+      conversationId,
+    });
+    assert.equal(clarification.body.data.answerType, 'source_clarification');
+    const sources = await askTourist('2', null, { conversationId });
+
+    assert.equal(sources.body.data.answerType, 'sources');
+    assert.equal(sources.body.data.citations.length, 0);
+    assert.match(sources.body.data.answer, /no tenía fuentes citadas/i);
   });
 
   it('no publica respuestas antes de tener corpus elegible', async () => {
@@ -319,18 +476,12 @@ describe('Asistentes RAG', () => {
 
     const visitor = await request(app)
       .get('/api/sources')
-      .set(
-        'Authorization',
-        await authorizationFor('visitante-sources@assistant.local'),
-      );
+      .set('Authorization', await authorizationFor('visitante-sources@assistant.local'));
     assert.equal(visitor.status, 403);
 
     const historian = await request(app)
       .get('/api/sources?status=draft&limit=1')
-      .set(
-        'Authorization',
-        await authorizationFor('historiador-sources@assistant.local'),
-      );
+      .set('Authorization', await authorizationFor('historiador-sources@assistant.local'));
     assert.equal(historian.status, 200, JSON.stringify(historian.body));
     assert.equal(historian.body.data.length, 1);
     assert.equal(historian.body.data[0].sourceId, 'S-002');
@@ -365,9 +516,7 @@ describe('Asistentes RAG', () => {
     await createUser('otro-inspector@assistant.local', 'inspector');
     await createUser('visitante@assistant.local');
     const inspectorToken = await authorizationFor('inspector@assistant.local');
-    const otherInspectorToken = await authorizationFor(
-      'otro-inspector@assistant.local',
-    );
+    const otherInspectorToken = await authorizationFor('otro-inspector@assistant.local');
     const visitorToken = await authorizationFor('visitante@assistant.local');
 
     const denied = await request(app)
@@ -420,24 +569,16 @@ describe('Asistentes RAG', () => {
       });
 
     assert.equal(followup.status, 200, JSON.stringify(followup.body));
-    assert.equal(
-      followup.body.data.conversationId,
-      allowed.body.data.conversationId,
-    );
+    assert.equal(followup.body.data.conversationId, allowed.body.data.conversationId);
     assert.equal(
       await Message.countDocuments({
         conversationId: allowed.body.data.conversationId,
       }),
       4,
     );
-    const conversation = await Conversation.findById(
-      allowed.body.data.conversationId,
-    );
+    const conversation = await Conversation.findById(allowed.body.data.conversationId);
     assert.equal(conversation.corpusVersion, 'assistant-test');
-    assert.ok(
-      conversation.retentionUntil.getTime() >
-        Date.now() + 89 * 24 * 60 * 60 * 1000,
-    );
+    assert.ok(conversation.retentionUntil.getTime() > Date.now() + 89 * 24 * 60 * 60 * 1000);
 
     const crossAccount = await request(app)
       .post('/api/assistant/inspection/query')
@@ -486,10 +627,7 @@ describe('Asistentes RAG', () => {
       chunkKey: 'S-007#p1.technical.01',
       assistantScopes: ['technical'],
     });
-    const inspector = await createUser(
-      'inspector-low-source@assistant.local',
-      'inspector',
-    );
+    const inspector = await createUser('inspector-low-source@assistant.local', 'inspector');
     const technicalResponse = await request(app)
       .post('/api/assistant/inspection/query')
       .set('Authorization', await authorizationFor(inspector.email))
@@ -528,10 +666,7 @@ describe('Asistentes RAG', () => {
     assert.equal(statusResponse.body.data.abstained, true);
     assert.equal(statusResponse.body.data.abstentionReason, 'NO_CURRENT_STATUS');
     // Sin evidencia de apertura, la guía lo dice de forma directa.
-    assert.equal(
-      statusResponse.body.data.answer,
-      SCHEDULE_ABSTENTION_MESSAGE,
-    );
+    assert.equal(statusResponse.body.data.answer, SCHEDULE_ABSTENTION_MESSAGE);
     assert.match(statusResponse.body.data.answer, /Sin horarios confirmados/);
     assert.equal(statusResponse.body.data.suggestions.length, 3);
 
@@ -544,16 +679,10 @@ describe('Asistentes RAG', () => {
   });
 
   it('no acepta datos de inspección que el asistente aún no está autorizado a consultar', async () => {
-    const inspector = await createUser(
-      'inspector-context@assistant.local',
-      'inspector',
-    );
+    const inspector = await createUser('inspector-context@assistant.local', 'inspector');
     const response = await request(app)
       .post('/api/assistant/inspection/query')
-      .set(
-        'Authorization',
-        await authorizationFor(inspector.email),
-      )
+      .set('Authorization', await authorizationFor(inspector.email))
       .send({
         question: '¿Qué muestra esta inspección?',
         inspectionId: '507f1f77bcf86cd799439011',
@@ -660,9 +789,10 @@ describe('Asistentes RAG', () => {
       questions: ['¿Qué es Casa del Sol?'],
     });
 
-    const response = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({ question: '¿Y su fachada?', contextLocationId: poi._id.toString() });
+    const response = await request(app).post('/api/assistant/tourist/query').send({
+      question: '¿Y su fachada?',
+      contextLocationId: poi._id.toString(),
+    });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.poi.slug, 'casa-del-sol');
@@ -698,12 +828,10 @@ describe('Asistentes RAG', () => {
       questions: ['¿Cómo construir con tapia?'],
     });
 
-    const response = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({
-        question: 'como construir con tapia',
-        contextLocationId: poi._id.toString(),
-      });
+    const response = await request(app).post('/api/assistant/tourist/query').send({
+      question: 'como construir con tapia',
+      contextLocationId: poi._id.toString(),
+    });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.abstained, false);
@@ -727,12 +855,10 @@ describe('Asistentes RAG', () => {
     assert.equal(invalid.status, 400);
     assert.equal(invalid.body.error.code, 'INVALID_POI');
 
-    const unpublished = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({
-        question: '¿Y su fachada?',
-        contextLocationId: '507f1f77bcf86cd799439011',
-      });
+    const unpublished = await request(app).post('/api/assistant/tourist/query').send({
+      question: '¿Y su fachada?',
+      contextLocationId: '507f1f77bcf86cd799439011',
+    });
     assert.equal(unpublished.status, 200, JSON.stringify(unpublished.body));
     assert.equal(unpublished.body.data.poi, null);
   });
@@ -885,11 +1011,9 @@ describe('Asistentes RAG', () => {
       questions: ['¿Qué es Casa del Sol?', '¿Dónde está Casa del Sol?'],
     });
 
-    const response = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({
-        question: '¿En qué año se inscribió Coro y qué es la Casa del Sol?',
-      });
+    const response = await request(app).post('/api/assistant/tourist/query').send({
+      question: '¿En qué año se inscribió Coro y qué es la Casa del Sol?',
+    });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.abstained, false);
@@ -912,11 +1036,9 @@ describe('Asistentes RAG', () => {
     const source = await createSource();
     await createChunk(source);
 
-    const response = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({
-        question: '¿En qué año se inscribió Coro y quién pintó la Mona Lisa?',
-      });
+    const response = await request(app).post('/api/assistant/tourist/query').send({
+      question: '¿En qué año se inscribió Coro y quién pintó la Mona Lisa?',
+    });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.abstained, true);
@@ -960,9 +1082,7 @@ describe('Asistentes RAG', () => {
     ];
 
     for (const question of questions) {
-      const response = await request(app)
-        .post('/api/assistant/tourist/query')
-        .send({ question });
+      const response = await request(app).post('/api/assistant/tourist/query').send({ question });
 
       assert.equal(response.status, 200, JSON.stringify(response.body));
       assert.equal(response.body.data.abstained, false, question);
@@ -990,9 +1110,9 @@ describe('Asistentes RAG', () => {
 
     // Una pregunta de precio sin evidencia de precio no se responde con un
     // horario publicado: avisa que faltan datos confirmados.
-    const price = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({ question: '¿Cuánto cuesta la entrada al Museo de Arte de Coro?' });
+    const price = await request(app).post('/api/assistant/tourist/query').send({
+      question: '¿Cuánto cuesta la entrada al Museo de Arte de Coro?',
+    });
     assert.equal(price.status, 200, JSON.stringify(price.body));
     assert.equal(price.body.data.abstained, true);
     assert.equal(price.body.data.abstentionReason, 'NO_CURRENT_STATUS');
@@ -1017,11 +1137,9 @@ describe('Asistentes RAG', () => {
     assert.ok(schedule.body.data.citations.length >= 1);
 
     // "estado Falcón" es el nombre del estado, no una pregunta de estado actual.
-    const season = await request(app)
-      .post('/api/assistant/tourist/query')
-      .send({
-        question: '¿Cuál es la mejor época del año para visitar Coro y el estado Falcón?',
-      });
+    const season = await request(app).post('/api/assistant/tourist/query').send({
+      question: '¿Cuál es la mejor época del año para visitar Coro y el estado Falcón?',
+    });
     assert.equal(season.status, 200, JSON.stringify(season.body));
     assert.notEqual(season.body.data.abstentionReason, 'NO_CURRENT_STATUS');
   });
@@ -1063,9 +1181,7 @@ describe('Asistentes RAG', () => {
   });
 
   it('parte las preguntas compuestas que usan el conector «y quién»', () => {
-    const parts = splitSubQueries(
-      '¿En qué año se inscribió Coro y quién pintó la Mona Lisa?',
-    );
+    const parts = splitSubQueries('¿En qué año se inscribió Coro y quién pintó la Mona Lisa?');
 
     assert.equal(parts.length, 2);
     assert.match(parts[0], /año/i);
@@ -1114,9 +1230,7 @@ describe('Asistentes RAG', () => {
     await createChunk(source);
 
     for (const question of ['hola', 'hello', 'hi', 'buenas tardes']) {
-      const response = await request(app)
-        .post('/api/assistant/tourist/query')
-        .send({ question });
+      const response = await request(app).post('/api/assistant/tourist/query').send({ question });
 
       assert.equal(response.status, 200, JSON.stringify(response.body));
       assert.equal(response.body.data.answerType, 'greeting', question);
@@ -1152,10 +1266,7 @@ describe('Asistentes RAG', () => {
     assert.equal(response.body.data.abstained, false);
     assert.equal(response.body.data.poi, null);
     assert.equal(response.body.data.citations[0].sourceId, 'S-002');
-    assert.equal(
-      response.body.data.citations[0].url,
-      'https://whc.unesco.org/',
-    );
+    assert.equal(response.body.data.citations[0].url, 'https://whc.unesco.org/');
     // La composición capitaliza el inicio de la cita.
     assert.match(response.body.data.answer, /^La ciudad de Coro/);
   });
@@ -1200,6 +1311,85 @@ describe('Asistentes RAG', () => {
     assert.equal(response.body.data.confidenceLabel, 'Documentación del proyecto');
   });
 
+  it('responde la discrepancia de la fecha de fundación desde el FAQ vigente', async () => {
+    await createFinalCorpus();
+    await createManifestChunk(FAQ_MANIFEST, 'S-037#faq.fundacion-coro');
+
+    const response = await askTourist('¿Por qué aparece 1527 y 1577 para Coro?');
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.abstained, false);
+    assert.match(response.body.data.answer, /1527/);
+    assert.match(response.body.data.answer, /1577/);
+    assert.equal(response.body.data.citations[0].sourceId, 'S-037');
+  });
+
+  it('recupera el recorrido turístico por zonas desde el FAQ vigente', async () => {
+    await createFinalCorpus();
+    await createManifestChunk(FAQ_MANIFEST, 'S-037#faq.rutas-por-zonas');
+
+    const response = await askTourist('¿Qué recorrido recomienda FalconSync para visitar Coro?');
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.abstained, false);
+    assert.match(response.body.data.answer, /casco histórico/i);
+    assert.match(response.body.data.answer, /dos horas|120 minutos/i);
+    assert.equal(response.body.data.citations[0].sourceId, 'S-037');
+  });
+
+  it('ofrece el enlace de Maps y aclara que la ruta y duración son dinámicas', async () => {
+    await createFinalCorpus();
+    await createManifestChunk(FAQ_MANIFEST, 'S-037#faq.enlaces-maps');
+    await createPoi({
+      title: 'Ciudad Deportiva',
+      slug: 'ciudad-deportiva',
+    });
+    const unrelated = await createSource({
+      sourceId: 'S-099',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(unrelated, {
+      chunkKey: 'S-099#poi.ciudad-deportiva.visita',
+      text: 'Ciudad Deportiva. Google Maps ofrece una ruta en carro desde Plaza Bolívar a Médanos; verifica estacionamiento y acceso de Ciudad Deportiva.',
+      poiSlugs: ['ciudad-deportiva'],
+      questions: ['¿Cómo llego a los Médanos desde Plaza Bolívar con Google Maps?'],
+    });
+
+    const response = await askTourist(
+      '¿Cómo llego a los Médanos desde Plaza Bolívar con Google Maps?',
+    );
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.abstained, false);
+    assert.match(response.body.data.answer, /google\.com\/maps\/dir/i);
+    assert.match(response.body.data.answer, /recalcula|calcula de nuevo/i);
+    assert.deepEqual(
+      response.body.data.citations.map(({ sourceId }) => sourceId),
+      ['S-037'],
+    );
+    assert.doesNotMatch(response.body.data.answer, /Ciudad Deportiva/i);
+  });
+
+  it('presenta como discrepantes las cronologías del Arco de la Federación', async () => {
+    await createFinalCorpus();
+    await createPoi({
+      title: 'Arco de la Federación',
+      slug: 'arco-de-la-federacion',
+    });
+    await createManifestChunk(POI_RESEARCH_MANIFEST, 'S-039#poi.arco-de-la-federacion.que-es');
+
+    const response = await askTourist('¿Cuándo se construyó Arco de la Federación?');
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.abstained, false);
+    assert.match(response.body.data.answer, /1880/);
+    assert.match(response.body.data.answer, /1999/);
+    assert.match(response.body.data.answer, /1920/);
+    assert.equal(response.body.data.citations[0].sourceId, 'S-039');
+  });
+
   it('avisa que no hay ruta verificada y deduplica la ficha del lugar', async () => {
     await createFinalCorpus();
     await createPoi({
@@ -1236,10 +1426,7 @@ describe('Asistentes RAG', () => {
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.abstained, false);
     assert.equal(response.body.data.poi.slug, 'monumento-de-las-madres');
-    assert.ok(
-      response.body.data.answer.startsWith(ROUTE_NOTICE),
-      response.body.data.answer,
-    );
+    assert.ok(response.body.data.answer.startsWith(ROUTE_NOTICE), response.body.data.answer);
     assert.equal(
       (response.body.data.answer.match(/Paseo Monseñor Iturriza/g) ?? []).length,
       1,
@@ -1271,11 +1458,7 @@ describe('Asistentes RAG', () => {
       questions: ['¿Qué es la Ciudad Deportiva?'],
     });
 
-    for (const question of [
-      '¿Qué es la ciudad de Coro?',
-      '¿Qué es la ciudad?',
-      '¿Qué es Coro?',
-    ]) {
+    for (const question of ['¿Qué es la ciudad de Coro?', '¿Qué es la ciudad?', '¿Qué es Coro?']) {
       const response = await askTourist(question);
       assert.equal(response.status, 200, JSON.stringify(response.body));
       assert.equal(response.body.data.poi, null, question);
@@ -1317,18 +1500,13 @@ describe('Asistentes RAG', () => {
     });
     await createPoi({ title: 'Ciudad Deportiva', slug: 'ciudad-deportiva' });
 
-    const response = await askTourist(
-      '¿Qué es la ciudad de Coro y qué es la Ciudad Deportiva?',
-    );
+    const response = await askTourist('¿Qué es la ciudad de Coro y qué es la Ciudad Deportiva?');
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.abstained, false);
     const answer = response.body.data.answer;
     assert.ok(answer.indexOf('fusión de técnicas') >= 0, answer);
-    assert.ok(
-      answer.indexOf('Ciudad Deportiva') > answer.indexOf('fusión de técnicas'),
-      answer,
-    );
+    assert.ok(answer.indexOf('Ciudad Deportiva') > answer.indexOf('fusión de técnicas'), answer);
     assert.deepEqual(
       response.body.data.citations.map(({ sourceId }) => sourceId),
       ['S-002', 'S-021'],

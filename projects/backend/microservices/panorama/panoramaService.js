@@ -105,6 +105,34 @@ function parseDate(value, field) {
   return date;
 }
 
+function parseInitialYaw(value) {
+  if (value === undefined || value === null || value === '') {
+    return 0;
+  }
+
+  const yaw = Number(value);
+
+  if (!Number.isFinite(yaw) || yaw < -180 || yaw > 180) {
+    fail(422, 'VALIDATION_ERROR', 'La orientación inicial debe estar entre -180 y 180');
+  }
+
+  return yaw;
+}
+
+function parseInitialPitch(value) {
+  if (value === undefined || value === null || value === '') {
+    return 0;
+  }
+
+  const pitch = Number(value);
+
+  if (!Number.isFinite(pitch) || pitch < -85 || pitch > 85) {
+    fail(422, 'VALIDATION_ERROR', 'La inclinación inicial debe estar entre -85 y 85');
+  }
+
+  return pitch;
+}
+
 function parseVisibility(value, fallback = 'public') {
   if (value === undefined || value === null || value === '') {
     return fallback;
@@ -481,6 +509,8 @@ function publicSummary(panorama) {
     thumbnailUrl: `/api/panoramas/${id}/thumbnail`,
     projection: panorama.projection,
     capturedAt: panorama.capturedAt,
+    initialYaw: panorama.initialYaw ?? 0,
+    initialPitch: panorama.initialPitch ?? 0,
     credits: panorama.credit,
     width: panorama.width,
     height: panorama.height,
@@ -528,6 +558,8 @@ function adminSummary(panorama) {
       : null,
     projection: panorama.projection,
     capturedAt: panorama.capturedAt,
+    initialYaw: panorama.initialYaw ?? 0,
+    initialPitch: panorama.initialPitch ?? 0,
     credits: panorama.credit,
     width: panorama.width,
     height: panorama.height,
@@ -820,6 +852,8 @@ export async function createPanorama({ file, fields }, actor) {
   const assetId = parseObjectId(fields.assetId, 'assetId');
   const visibility = parseVisibility(fields.visibility);
   const capturedAt = parseDate(fields.capturedAt, 'capturedAt');
+  const initialYaw = parseInitialYaw(fields.initialYaw);
+  const initialPitch = parseInitialPitch(fields.initialPitch);
   const rightsDocumented = parseBoolean(fields.rightsDocumented, false);
   const permitDocumented = parseBoolean(fields.permitDocumented, false);
   const rightsNotes = optionalText(fields.rightsNotes, 'notas de derechos', 500);
@@ -871,6 +905,8 @@ export async function createPanorama({ file, fields }, actor) {
       author,
       credit,
       capturedAt,
+      initialYaw,
+      initialPitch,
       status: 'draft',
       visibility,
       hotspots,
@@ -947,6 +983,14 @@ export async function updatePanorama(id, fields, actor, expectedVersion) {
 
   if (fields.capturedAt !== undefined) {
     panorama.capturedAt = parseDate(fields.capturedAt, 'capturedAt');
+  }
+
+  if (fields.initialYaw !== undefined) {
+    panorama.initialYaw = parseInitialYaw(fields.initialYaw);
+  }
+
+  if (fields.initialPitch !== undefined) {
+    panorama.initialPitch = parseInitialPitch(fields.initialPitch);
   }
 
   if (fields.license !== undefined) {

@@ -141,6 +141,8 @@ export class PanoramaApiService {
     formData.append('description', payload.description);
     formData.append('locationId', payload.locationId);
     formData.append('visibility', payload.visibility);
+    formData.append('initialYaw', String(payload.initialYaw));
+    formData.append('initialPitch', String(payload.initialPitch));
     formData.append('author', payload.author);
     formData.append('license', payload.license);
     formData.append('credit', payload.credit);

@@ -123,7 +123,9 @@ El turista no conserva historial de reportes ni lee evidencia de terceros. Su ú
 - El asistente técnico usa fuentes A/B/C técnicas y no datos de inspección en v1; el turístico
   usa A–D y E etiquetada, sin búsqueda externa en vivo.
 - La ingesta es por CLI y manifiestos; no hay subida de PDF en v1.
-- El asistente turístico anónimo no persiste conversaciones; el técnico conserva 90 días.
+- Chivito conserva hasta seis preguntas y respuestas turísticas, con sus citas si las hubo,
+  por 24 horas desde la última interacción para atender peticiones de fuentes; el asistente
+  técnico conserva sus conversaciones 90 días.
 - Las rutas son recomendaciones y datos de acceso registrados: no hay navegación giro a giro
   ni cálculo de rutas por calles.
 - Los horarios solo se responden con una fuente publicada y fechada; sin ella se responde

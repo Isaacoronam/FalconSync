@@ -1,0 +1,637 @@
+{
+  "schemaVersion": 1,
+  "supersedesSourceId": "S-020",
+  "source": {
+    "sourceId": "S-034",
+    "title": "Catálogo de los 25 POI publicados de FalconSync (2026-11-30)",
+    "institution": "Proyecto FALCONSYNC",
+    "version": "Catálogo generado desde MongoDB el 2026-11-30.",
+    "retrievedAt": "2026-11-30T00:00:00.000Z",
+    "verifiedAt": "2026-11-30T00:00:00.000Z",
+    "level": "C",
+    "sourceLabel": "Documentación del proyecto",
+    "usagePolicy": "context",
+    "indexingPolicy": "full_text",
+    "credibilityNotes": "Instantánea de los POI publicados en FalconSync. Acredita lo que registra el sistema, no la realidad actual ni una fuente independiente.",
+    "license": "Contenido interno de FALCONSYNC. Cada fuente externa conserva sus derechos y se cita en la ficha del lugar.",
+    "rights": "Uso como contexto interno del proyecto con atribución a FALCONSYNC y a las fuentes citadas. No presentar como fuente independiente.",
+    "rightsVerified": true,
+    "rightsVerifiedAt": "2026-11-30T00:00:00.000Z",
+    "rightsVerifiedBy": null,
+    "accessLevel": "public",
+    "language": "es",
+    "topics": [
+      "POI publicados",
+      "orientación turística"
+    ],
+    "status": "active",
+    "poiSlugs": [
+      "arco-de-la-federacion",
+      "casa-balcon-de-los-arcaya",
+      "casa-de-las-ventanas-de-hierro",
+      "casa-del-sol",
+      "casa-museo-locos-de-la-vela",
+      "catedral-de-coro",
+      "ciudad-deportiva",
+      "cruz-de-san-clemente",
+      "heladeria-el-sol",
+      "iglesia-de-san-clemente",
+      "iglesia-de-san-francisco",
+      "medanos-de-coro",
+      "mirador-ali-primera",
+      "monumento-de-las-madres",
+      "museo-alberto-henriquez",
+      "museo-de-arte-de-coro",
+      "museo-diocesano",
+      "museo-guadalupano",
+      "parque-nacional-medanos-de-coro",
+      "piedra-de-san-martin",
+      "plaza-antillana",
+      "plaza-bicentenario",
+      "plaza-bolivar-de-coro",
+      "teatro-armonia",
+      "virgen-de-santa-ana-de-coro"
+    ]
+  },
+  "chunks": [
+    {
+      "chunkKey": "S-034#poi.arco-de-la-federacion",
+      "ordinal": 0,
+      "section": "Arco de la Federación — catálogo",
+      "claimType": "context",
+      "text": "Arco de la Federación es un POI publicado de FalconSync, de categoría monumento, en el circuito casco histórico, espacios urbanos. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento",
+        "casco histórico, espacios urbanos"
+      ],
+      "poiSlugs": [
+        "arco-de-la-federacion"
+      ],
+      "questions": [
+        "¿Dónde está Arco de la Federación?",
+        "¿Qué categoría tiene Arco de la Federación?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.casa-balcon-de-los-arcaya",
+      "ordinal": 1,
+      "section": "Casa Balcón de los Arcaya — catálogo",
+      "claimType": "context",
+      "text": "Casa Balcón de los Arcaya es un POI publicado de FalconSync, de categoría arquitectura civil, en el circuito casco histórico. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "arquitectura civil",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "casa-balcon-de-los-arcaya"
+      ],
+      "questions": [
+        "¿Dónde está Casa Balcón de los Arcaya?",
+        "¿Qué categoría tiene Casa Balcón de los Arcaya?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.casa-de-las-ventanas-de-hierro",
+      "ordinal": 2,
+      "section": "Casa de las Ventanas de Hierro — catálogo",
+      "claimType": "context",
+      "text": "Casa de las Ventanas de Hierro es un POI publicado de FalconSync, de categoría arquitectura civil, en el circuito casco histórico. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "arquitectura civil",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "casa-de-las-ventanas-de-hierro"
+      ],
+      "questions": [
+        "¿Dónde está Casa de las Ventanas de Hierro?",
+        "¿Qué categoría tiene Casa de las Ventanas de Hierro?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.casa-del-sol",
+      "ordinal": 3,
+      "section": "Casa del Sol — catálogo",
+      "claimType": "context",
+      "text": "Casa del Sol es un POI publicado de FalconSync, de categoría arquitectura civil, en el circuito casco histórico. Dirección registrada: Esquina de las calles Zamora y Federación, casco histórico de Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "arquitectura civil",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "casa-del-sol"
+      ],
+      "questions": [
+        "¿Dónde está Casa del Sol?",
+        "¿Qué categoría tiene Casa del Sol?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.casa-museo-locos-de-la-vela",
+      "ordinal": 4,
+      "section": "Casa Museo Locos de la Vela — catálogo",
+      "claimType": "context",
+      "text": "Casa Museo Locos de la Vela es un POI publicado de FalconSync, de categoría museo, en el circuito La Vela, museos. Dirección registrada: La Vela de Coro, municipio Colina.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "museo",
+        "La Vela, museos"
+      ],
+      "poiSlugs": [
+        "casa-museo-locos-de-la-vela"
+      ],
+      "questions": [
+        "¿Dónde está Casa Museo Locos de la Vela?",
+        "¿Qué categoría tiene Casa Museo Locos de la Vela?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.catedral-de-coro",
+      "ordinal": 5,
+      "section": "Catedral de Coro — catálogo",
+      "claimType": "context",
+      "text": "Catedral de Coro es un POI publicado de FalconSync, de categoría monumento religioso, en el circuito casco histórico. Dirección registrada: Frente a la Plaza Bolívar, casco histórico de Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento religioso",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "catedral-de-coro"
+      ],
+      "questions": [
+        "¿Dónde está Catedral de Coro?",
+        "¿Qué categoría tiene Catedral de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.ciudad-deportiva",
+      "ordinal": 6,
+      "section": "Ciudad Deportiva — catálogo",
+      "claimType": "context",
+      "text": "Ciudad Deportiva es un POI publicado de FalconSync, de categoría servicio, en el circuito espacios urbanos, comercio y servicios. Dirección registrada: Ciudad Deportiva Universitaria, Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "servicio",
+        "espacios urbanos, comercio y servicios"
+      ],
+      "poiSlugs": [
+        "ciudad-deportiva"
+      ],
+      "questions": [
+        "¿Dónde está Ciudad Deportiva?",
+        "¿Qué categoría tiene Ciudad Deportiva?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.cruz-de-san-clemente",
+      "ordinal": 7,
+      "section": "Cruz de San Clemente — catálogo",
+      "claimType": "context",
+      "text": "Cruz de San Clemente es un POI publicado de FalconSync, de categoría monumento, en el circuito casco histórico. Dirección registrada: Entorno de la Iglesia de San Clemente, casco histórico de Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "cruz-de-san-clemente"
+      ],
+      "questions": [
+        "¿Dónde está Cruz de San Clemente?",
+        "¿Qué categoría tiene Cruz de San Clemente?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.heladeria-el-sol",
+      "ordinal": 8,
+      "section": "Gelatería El Sol — catálogo",
+      "claimType": "context",
+      "text": "Gelatería El Sol es un POI publicado de FalconSync, de categoría comercio, en el circuito casco histórico, comercio y servicios. Dirección registrada: Calle El Sol (entre calle Comercio y Ampíes), Coro 4101, Estado Falcón, Venezuela.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "comercio",
+        "casco histórico, comercio y servicios"
+      ],
+      "poiSlugs": [
+        "heladeria-el-sol"
+      ],
+      "questions": [
+        "¿Dónde está Gelatería El Sol?",
+        "¿Qué categoría tiene Gelatería El Sol?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.iglesia-de-san-clemente",
+      "ordinal": 9,
+      "section": "Iglesia de San Clemente — catálogo",
+      "claimType": "context",
+      "text": "Iglesia de San Clemente es un POI publicado de FalconSync, de categoría monumento religioso, en el circuito casco histórico. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento religioso",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "iglesia-de-san-clemente"
+      ],
+      "questions": [
+        "¿Dónde está Iglesia de San Clemente?",
+        "¿Qué categoría tiene Iglesia de San Clemente?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.iglesia-de-san-francisco",
+      "ordinal": 10,
+      "section": "Iglesia de San Francisco — catálogo",
+      "claimType": "context",
+      "text": "Iglesia de San Francisco es un POI publicado de FalconSync, de categoría monumento religioso, en el circuito casco histórico. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento religioso",
+        "casco histórico"
+      ],
+      "poiSlugs": [
+        "iglesia-de-san-francisco"
+      ],
+      "questions": [
+        "¿Dónde está Iglesia de San Francisco?",
+        "¿Qué categoría tiene Iglesia de San Francisco?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.medanos-de-coro",
+      "ordinal": 11,
+      "section": "Médanos de Coro — catálogo",
+      "claimType": "context",
+      "text": "Médanos de Coro es un POI publicado de FalconSync, de categoría espacio natural, en el circuito naturaleza y miradores. Dirección registrada: Parque Nacional Médanos de Coro, al norte de la ciudad.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio natural",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "medanos-de-coro"
+      ],
+      "questions": [
+        "¿Dónde está Médanos de Coro?",
+        "¿Qué categoría tiene Médanos de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.mirador-ali-primera",
+      "ordinal": 12,
+      "section": "Mirador Alí Primera — catálogo",
+      "claimType": "context",
+      "text": "Mirador Alí Primera es un POI publicado de FalconSync, de categoría mirador, en el circuito naturaleza y miradores. Dirección registrada: Mirador Alí Primera, Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "mirador",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "mirador-ali-primera"
+      ],
+      "questions": [
+        "¿Dónde está Mirador Alí Primera?",
+        "¿Qué categoría tiene Mirador Alí Primera?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.monumento-de-las-madres",
+      "ordinal": 13,
+      "section": "Monumento de las Madres — catálogo",
+      "claimType": "context",
+      "text": "Monumento de las Madres es un POI publicado de FalconSync, de categoría monumento, en el circuito espacios urbanos. Dirección registrada: Paseo Monseñor Iturriza, Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento",
+        "espacios urbanos"
+      ],
+      "poiSlugs": [
+        "monumento-de-las-madres"
+      ],
+      "questions": [
+        "¿Dónde está Monumento de las Madres?",
+        "¿Qué categoría tiene Monumento de las Madres?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.museo-alberto-henriquez",
+      "ordinal": 14,
+      "section": "Museo Alberto Henríquez — catálogo",
+      "claimType": "context",
+      "text": "Museo Alberto Henríquez es un POI publicado de FalconSync, de categoría museo, en el circuito casco histórico, museos. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "museo",
+        "casco histórico, museos"
+      ],
+      "poiSlugs": [
+        "museo-alberto-henriquez"
+      ],
+      "questions": [
+        "¿Dónde está Museo Alberto Henríquez?",
+        "¿Qué categoría tiene Museo Alberto Henríquez?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.museo-de-arte-de-coro",
+      "ordinal": 15,
+      "section": "Museo de Arte de Coro — catálogo",
+      "claimType": "context",
+      "text": "Museo de Arte de Coro es un POI publicado de FalconSync, de categoría museo, en el circuito casco histórico, museos. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "museo",
+        "casco histórico, museos"
+      ],
+      "poiSlugs": [
+        "museo-de-arte-de-coro"
+      ],
+      "questions": [
+        "¿Dónde está Museo de Arte de Coro?",
+        "¿Qué categoría tiene Museo de Arte de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.museo-diocesano",
+      "ordinal": 16,
+      "section": "Museo Diocesano — catálogo",
+      "claimType": "context",
+      "text": "Museo Diocesano es un POI publicado de FalconSync, de categoría museo, en el circuito casco histórico, museos. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "museo",
+        "casco histórico, museos"
+      ],
+      "poiSlugs": [
+        "museo-diocesano"
+      ],
+      "questions": [
+        "¿Dónde está Museo Diocesano?",
+        "¿Qué categoría tiene Museo Diocesano?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.museo-guadalupano",
+      "ordinal": 17,
+      "section": "Museo Guadalupano — catálogo",
+      "claimType": "context",
+      "text": "Museo Guadalupano es un POI publicado de FalconSync, de categoría museo, en el circuito casco histórico, museos. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "museo",
+        "casco histórico, museos"
+      ],
+      "poiSlugs": [
+        "museo-guadalupano"
+      ],
+      "questions": [
+        "¿Dónde está Museo Guadalupano?",
+        "¿Qué categoría tiene Museo Guadalupano?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.parque-nacional-medanos-de-coro",
+      "ordinal": 18,
+      "section": "Parque Nacional Médanos de Coro — catálogo",
+      "claimType": "context",
+      "text": "Parque Nacional Médanos de Coro es un POI publicado de FalconSync, de categoría espacio natural, en el circuito naturaleza y miradores. Dirección registrada: Antigua Carretera, junto al par vial Coro–Punto Fijo, Estado Falcón, Venezuela.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio natural",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "parque-nacional-medanos-de-coro"
+      ],
+      "questions": [
+        "¿Dónde está Parque Nacional Médanos de Coro?",
+        "¿Qué categoría tiene Parque Nacional Médanos de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.piedra-de-san-martin",
+      "ordinal": 19,
+      "section": "Piedra de San Martín — catálogo",
+      "claimType": "context",
+      "text": "Piedra de San Martín es un POI publicado de FalconSync, de categoría espacio natural, en el circuito La Vela, naturaleza y miradores. También se le conoce como Piedra Martín.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio natural",
+        "La Vela, naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "piedra-de-san-martin"
+      ],
+      "questions": [
+        "¿Dónde está Piedra de San Martín?",
+        "¿Qué categoría tiene Piedra de San Martín?",
+        "¿Qué relación tiene Piedra Martín con Piedra de San Martín?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.plaza-antillana",
+      "ordinal": 20,
+      "section": "Plaza Antillana — catálogo",
+      "claimType": "context",
+      "text": "Plaza Antillana es un POI publicado de FalconSync, de categoría espacio urbano, en el circuito La Vela, espacios urbanos. Dirección registrada: La Vela de Coro, municipio Colina.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio urbano",
+        "La Vela, espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-antillana"
+      ],
+      "questions": [
+        "¿Dónde está Plaza Antillana?",
+        "¿Qué categoría tiene Plaza Antillana?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.plaza-bicentenario",
+      "ordinal": 21,
+      "section": "Plaza Bicentenario — catálogo",
+      "claimType": "context",
+      "text": "Plaza Bicentenario es un POI publicado de FalconSync, de categoría espacio urbano, en el circuito espacios urbanos. Dirección registrada: Paseo Independencia, Coro. También se le conoce como Paseo Independencia.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio urbano",
+        "espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-bicentenario"
+      ],
+      "questions": [
+        "¿Dónde está Plaza Bicentenario?",
+        "¿Qué categoría tiene Plaza Bicentenario?",
+        "¿Qué relación tiene Paseo Independencia con Plaza Bicentenario?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.plaza-bolivar-de-coro",
+      "ordinal": 22,
+      "section": "Plaza Bolívar de Coro — catálogo",
+      "claimType": "context",
+      "text": "Plaza Bolívar de Coro es un POI publicado de FalconSync, de categoría espacio urbano, en el circuito casco histórico, espacios urbanos. Dirección registrada: Casco histórico de Coro, frente a la Catedral.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio urbano",
+        "casco histórico, espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-bolivar-de-coro"
+      ],
+      "questions": [
+        "¿Dónde está Plaza Bolívar de Coro?",
+        "¿Qué categoría tiene Plaza Bolívar de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.teatro-armonia",
+      "ordinal": 23,
+      "section": "Teatro Armonía — catálogo",
+      "claimType": "context",
+      "text": "Teatro Armonía es un POI publicado de FalconSync, de categoría espacio urbano, en el circuito casco histórico, espacios urbanos. Dirección registrada: Casco histórico de Coro, municipio Miranda.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "espacio urbano",
+        "casco histórico, espacios urbanos"
+      ],
+      "poiSlugs": [
+        "teatro-armonia"
+      ],
+      "questions": [
+        "¿Dónde está Teatro Armonía?",
+        "¿Qué categoría tiene Teatro Armonía?"
+      ]
+    },
+    {
+      "chunkKey": "S-034#poi.virgen-de-santa-ana-de-coro",
+      "ordinal": 24,
+      "section": "Virgen de Santa Ana de Coro — catálogo",
+      "claimType": "context",
+      "text": "Virgen de Santa Ana de Coro es un POI publicado de FalconSync, de categoría monumento religioso, en el circuito naturaleza y miradores. También se le conoce como Virgen de Santa Ana o Mirador de Caujarao.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "POI publicados",
+        "orientación turística",
+        "monumento religioso",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "virgen-de-santa-ana-de-coro"
+      ],
+      "questions": [
+        "¿Dónde está Virgen de Santa Ana de Coro?",
+        "¿Qué categoría tiene Virgen de Santa Ana de Coro?",
+        "¿Qué relación tiene Virgen de Santa Ana con Virgen de Santa Ana de Coro?",
+        "¿Qué relación tiene Mirador de Caujarao con Virgen de Santa Ana de Coro?"
+      ]
+    }
+  ]
+}

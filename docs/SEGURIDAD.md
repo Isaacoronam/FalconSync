@@ -145,13 +145,15 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
 ### 4.6 RAG
 
 - El asistente no tiene herramientas de escritura, cierre, asignación ni publicación.
-- Sin generación libre: composición extractiva con citas literales de máximo 25 palabras o hechos estructurados verificados.
-- Citas validadas contra fragmentos recuperados; si falla una regla, abstención total.
-- Los documentos son datos: se ignoran las órdenes embebidas y se prueba con un documento sintético.
+- Sin generación libre: composición extractiva con citas breves. Las fuentes de citas breves limitan el fragmento a 25 palabras; los fragmentos de texto completo se recortan a 60 palabras como máximo al citar.
+- Citas construidas desde fragmentos recuperados; si no hay evidencia, abstención total.
+- Los documentos son datos: el corpus se cura y no hay generación libre que ejecute órdenes embebidas. Una orden incrustada solo podría aparecer citada si el fragmento se recupera; la evaluación adversaria sigue pendiente.
 - Allowlist de fuentes; sin búsqueda externa ni scraping en v1.
 - Sin envío de datos a terceros.
-- Cuota, caché, límite de latencia y registro de consultas; coste externo 0.
-- Retención: turismo anónimo sin persistencia; asistente técnico 90 días con TTL.
+- Cuota, caché, límite de latencia y registro estructurado de consultas sin contenido; coste externo 0.
+- Retención: Chivito conserva como máximo seis preguntas, respuestas y citas durante 24 horas
+  desde la última interacción; el asistente técnico conserva 90 días con TTL. `AssistantQueryLog`
+  conserva 90 días solo metadatos de la consulta, sin pregunta ni respuesta.
 - El registro de fuentes nunca expone `storageKey` ni texto completo de fuentes restringidas.
 
 ### 4.7 Canal de Telegram y MCP
@@ -160,7 +162,11 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
   dentro de OpenCode ni de la SPA.
 - El servidor MCP usa stdio como proceso hijo: no abre puertos ni acepta conexiones de
   red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio.
-- El bot solo responde en chats privados y no persiste el historial de mensajes.
+- Los flujos con datos personales (guía, reportes, vínculo, desvinculación y ubicación)
+  exigen chat privado. `/rutas` y `/privacidad` son de lectura pública. El historial mínimo
+  de Chivito se conserva por chat durante 24 horas desde la última interacción para atender
+  peticiones de fuentes; se retienen como máximo seis respuestas y el identificador de chat
+  se almacena como hash.
 - La guía y los recorridos son de lectura anónima; crear incidencias exige un vínculo
   con una cuenta activa y la capacidad `report.create` (en la práctica, excluye al rol
   `user`, que solo puede consultar sus incidencias).
@@ -193,6 +199,7 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
 | Brecha | Estado | Acción |
 |---|---|---|
 | `AuditLog` best-effort por defecto | Parcial: las transiciones de rol usan `required: true` | No usar como cadena de custodia; crear `DomainEvent` obligatorio. |
+| Logs estructurados y `correlationId` | Parcial: la API asigna `X-Request-Id`, emite logs JSON por petición, persiste `AssistantQueryLog` sin contenido y registra eventos de 429/origen rechazado | Añadir alertas y persistencia de eventos de seguridad. |
 | Sin dominio de evidencia | Resuelto parcialmente: backend privado y auditado con 2/2 pruebas | Falta antimalware, cuarentena operativa, purga por retención y bloqueo legal; producción bloquea cargas. |
 | Sin Socket.IO | Confirmada | Implementar ticket y salas server-side. |
 | Sin RAG | Desactualizada | El RAG extractivo ya existe con embeddings locales, citas y abstención. Falta ampliar el corpus dorado, la evaluación adversaria y la medición de calidad. |

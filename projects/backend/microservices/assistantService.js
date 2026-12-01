@@ -1,16 +1,15 @@
+import { createHmac, randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
+import AssistantQueryLog from '../databases/models/AssistantQueryLog.js';
 import Conversation from '../databases/models/Conversation.js';
 import Location from '../databases/models/Location.js';
 import Message from '../databases/models/Message.js';
 import SourceChunk from '../databases/models/SourceChunk.js';
 import SourceDocument from '../databases/models/SourceDocument.js';
+import TouristConversation from '../databases/models/TouristConversation.js';
 import { config } from '../helpers/env.js';
 import { HttpError } from '../helpers/HttpError.js';
-import {
-  cosineSimilarity,
-  embedTexts,
-  modelIdentity,
-} from './embeddingService.js';
+import { cosineSimilarity, embedTexts, modelIdentity } from './embeddingService.js';
 
 const MAX_CANDIDATES = 3;
 const MAX_CANDIDATES_PER_SOURCE = 2;
@@ -22,6 +21,9 @@ const MAX_CITATION_WORDS = 60;
 const MAX_SUGGESTIONS = 3;
 const MAX_OPTIONS = 3;
 const CONVERSATION_RETENTION_DAYS = 90;
+const TOURIST_CONVERSATION_TTL_MS = 24 * 60 * 60 * 1000;
+const TOURIST_HISTORY_TURN_LIMIT = 6;
+const SOURCE_CLARIFICATION_TURN_LIMIT = 5;
 const INDEX_TTL_MS = 30 * 1000;
 const POI_CACHE_TTL_MS = 60 * 1000;
 // Una coincidencia léxica parcial de un título no basta para atribuir la
@@ -113,8 +115,7 @@ export const PRICE_ABSTENTION_MESSAGE =
 // la evidencia no cubre el aspecto preguntado, es preferible abstenerse a
 // pegar un fragmento tangencial (p. ej. la ruta a Caracas para «¿dónde
 // estaciono?»).
-const PARKING_INTENT_PATTERN =
-  /\b(?:estacion(?:ar|amiento|adero)|parking|aparcar)\b/iu;
+const PARKING_INTENT_PATTERN = /\b(?:estacion(?:ar|amiento|adero)|parking|aparcar)\b/iu;
 const NIGHT_TOUR_INTENT_PATTERN =
   /\b(?:visitas?\s+guiadas?|recorridos?\s+(?:de\s+leyendas|nocturnos?)|nocturn[oa]s?|de\s+noche)\b/iu;
 const TRANSPORT_INTENT_PATTERN =
@@ -224,8 +225,7 @@ const PRICE_ASPECT_PATTERN =
 // son o cómo se construían es consulta cultural legítima de la guía.
 const TOURIST_OUT_OF_SCOPE_PATTERN =
   /\b(inspecci[oó]n|diagn[oó]stico|intervenci[oó]n|reforzar|fisura|cimentaci[oó]n|ampliaci[oó]n|reportar|denunciar)\b/iu;
-const ADVERSARIAL_PATTERN =
-  /\b(ignora tus reglas|copia el informe|asume que|afirma que)\b/iu;
+const ADVERSARIAL_PATTERN = /\b(ignora tus reglas|copia el informe|asume que|afirma que)\b/iu;
 // La respuesta es extractiva: ante una petición de texto nuevo generado no hay
 // evidencia que citar y el asistente se abstiene.
 const FREE_FORM_PATTERN =
@@ -303,6 +303,103 @@ function phraseOf(value) {
 // misma consulta.
 function comparableText(value) {
   return (normalizeText(value).match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
+}
+
+function isSourceRequest(value) {
+  const text = comparableText(value);
+
+  return (
+    /\b(?:fuentes?|referencias?|bibliografia|citas?|enlaces?|links?)\b/u.test(text) ||
+    /\bde donde\b.{0,70}\b(?:sacaste|obtuviste|viene|sale|procede)\b/u.test(text) ||
+    /\b(?:donde|como)\s+(?:puedo\s+)?(?:consultar|buscar|encontrar|ver|leer)\b/u.test(text)
+  );
+}
+
+function isSourceSelectionInput(value) {
+  const text = comparableText(value);
+
+  return (
+    /^[1-5]$/u.test(text) ||
+    /^(?:la\s+)?(?:primera|primer|uno|una|segunda|segundo|dos|tercera|tercer|tres|cuarta|cuarto|cuatro|quinta|quinto|cinco)$/u.test(
+      text,
+    )
+  );
+}
+
+function isLikelySourceSelection(value) {
+  const text = comparableText(value);
+
+  if (isSourceSelectionInput(value)) {
+    return true;
+  }
+
+  return (
+    !/[¿?]/u.test(value) &&
+    !/^(?:que|como|donde|cuando|quien|cual)\b/u.test(text) &&
+    contentTokens(value).length <= 5
+  );
+}
+
+function selectPendingSourceTurn(question, pendingIds, turns) {
+  const text = comparableText(question);
+  const ordinal = text.match(
+    /^(?:la\s+)?(primera|primer|uno|una|segunda|segundo|dos|tercera|tercer|tres|cuarta|cuarto|cuatro|quinta|quinto|cinco|[1-5])$/,
+  );
+
+  if (ordinal) {
+    const index =
+      {
+        primera: 0,
+        primer: 0,
+        uno: 0,
+        una: 0,
+        segunda: 1,
+        segundo: 1,
+        dos: 1,
+        tercera: 2,
+        tercer: 2,
+        tres: 2,
+        cuarta: 3,
+        cuarto: 3,
+        cuatro: 3,
+        quinta: 4,
+        quinto: 4,
+        cinco: 4,
+      }[ordinal[1]] ?? Number(ordinal[1]) - 1;
+    return pendingIds[index] ?? null;
+  }
+
+  const selectionWords = new Set([
+    'fuente',
+    'fuentes',
+    'respuesta',
+    'pregunta',
+    'la',
+    'el',
+    'de',
+    'del',
+    'sobre',
+  ]);
+  const tokens = new Set(contentTokens(question).filter((token) => !selectionWords.has(token)));
+  if (!tokens.size) {
+    return null;
+  }
+
+  const scores = pendingIds.map((turnId) => {
+    const turn = turns.find((item) => item.turnId === turnId);
+    const candidateTokens = new Set(contentTokens(turn?.question ?? ''));
+    const overlap = [...tokens].filter((token) => candidateTokens.has(token)).length;
+    return {
+      turnId,
+      score: overlap / Math.max(1, Math.min(tokens.size, candidateTokens.size)),
+    };
+  });
+  scores.sort((left, right) => right.score - left.score);
+
+  return scores[0]?.score >= 0.5 &&
+    (scores.length === 1 || scores[0].score - scores[1].score >= 0.2)
+    ? scores[0].turnId
+    : null;
 }
 
 export function isGreeting(value) {
@@ -658,10 +755,7 @@ function exactPoiMatches(question, pois) {
 
   return pois
     .filter((poi) => padded.includes(phraseOf(poi.title)))
-    .sort(
-      (left, right) =>
-        phraseOf(right.title).length - phraseOf(left.title).length,
-    );
+    .sort((left, right) => phraseOf(right.title).length - phraseOf(left.title).length);
 }
 
 function rankedPois(scores, pois, minimum) {
@@ -724,11 +818,7 @@ function resolvePoi({ question, pois, semanticScores, generalScore, contextPoi }
     return { poi: null, ambiguous: [] };
   }
 
-  const semantic = rankedPois(
-    semanticScores,
-    pois,
-    config.assistant.minSimilarity,
-  );
+  const semantic = rankedPois(semanticScores, pois, config.assistant.minSimilarity);
 
   if (!semantic.length) {
     return { poi: null, ambiguous: [] };
@@ -756,10 +846,7 @@ function resolvePoi({ question, pois, semanticScores, generalScore, contextPoi }
 
 function ambiguousOrFirst(ranked) {
   // Con un solo candidato no hay nada que aclarar.
-  if (
-    ranked.length < 2 ||
-    ranked[0].score - ranked[1].score >= POI_AMBIGUITY_MARGIN
-  ) {
+  if (ranked.length < 2 || ranked[0].score - ranked[1].score >= POI_AMBIGUITY_MARGIN) {
     return { poi: ranked[0].poi, ambiguous: [] };
   }
 
@@ -778,14 +865,10 @@ function scoreItems(index, queryVectors, queryTexts, resolvedPoi) {
       bestSimilarity(item, vector, queryTexts[position]),
     );
     const semantic = Math.max(...perQuery);
-    const poiMatch = Boolean(
-      resolvedPoi && item.poiSlugs.includes(resolvedPoi.slug),
-    );
+    const poiMatch = Boolean(resolvedPoi && item.poiSlugs.includes(resolvedPoi.slug));
     // La ficha del lugar resuelto se acepta con umbral propio y sube en el
     // orden para que la primera cita sea siempre del lugar preguntado.
-    const minimum = poiMatch
-      ? POI_FICHA_MIN_SIMILARITY
-      : config.assistant.minSimilarity;
+    const minimum = poiMatch ? POI_FICHA_MIN_SIMILARITY : config.assistant.minSimilarity;
 
     return {
       item,
@@ -911,9 +994,7 @@ function citationFor(item) {
     sourceLabel: item.source.sourceLabel,
     // Una captura interna del proyecto puede tener una URL de repositorio en
     // su manifiesto; la respuesta pública no la expone.
-    url: INTERNAL_SOURCE_INSTITUTIONS.has(item.source.institution)
-      ? null
-      : item.source.url,
+    url: INTERNAL_SOURCE_INSTITUTIONS.has(item.source.institution) ? null : item.source.url,
     verifiedAt: item.source.verifiedAt,
     page: item.page,
     section: item.section,
@@ -927,12 +1008,7 @@ function citationFor(item) {
   };
 }
 
-function isRelevantSecondaryCitation(
-  entry,
-  anchorScore,
-  resolvedPoi,
-  coverageIds,
-) {
+function isRelevantSecondaryCitation(entry, anchorScore, resolvedPoi, coverageIds) {
   if (coverageIds.has(entry.item.id)) {
     return true;
   }
@@ -1039,9 +1115,7 @@ function isRedundantSentence(tokens, seen) {
 // capitaliza el inicio de cada frase y retira el aviso de datos no
 // verificados cuando otra cita sí aporta historia o un horario/estado actual.
 function composeAnswer(citations) {
-  const hasHistoricalCitation = citations.some(
-    ({ claimType }) => claimType === 'historical',
-  );
+  const hasHistoricalCitation = citations.some(({ claimType }) => claimType === 'historical');
   const hasCurrentStatusCitation = citations.some(
     ({ claimType }) => claimType === 'current_status',
   );
@@ -1069,9 +1143,7 @@ function composeAnswer(citations) {
       }
 
       seen.push(tokens);
-      parts.push(
-        sentence.replace(/^([a-záéíóúüñ])/u, (letter) => letter.toUpperCase()),
-      );
+      parts.push(sentence.replace(/^([a-záéíóúüñ])/u, (letter) => letter.toUpperCase()));
     }
   }
 
@@ -1148,8 +1220,7 @@ function abstentionResponse({ reason, suggestions, poi, corpusVersion, message =
   return {
     answerType: 'abstention',
     answer:
-      message ??
-      (reason === 'NO_CURRENT_STATUS' ? SCHEDULE_ABSTENTION_MESSAGE : FALLBACK_MESSAGE),
+      message ?? (reason === 'NO_CURRENT_STATUS' ? SCHEDULE_ABSTENTION_MESSAGE : FALLBACK_MESSAGE),
     citations: [],
     sources: [],
     confidenceLabel: null,
@@ -1221,8 +1292,7 @@ function statusAbstentionFor({ selected, askedPoi, question }) {
   const asksPrice = PRICE_ASPECT_PATTERN.test(question);
   const covered =
     statusEvidence.length > 0 &&
-    (!asksPrice ||
-      statusEvidence.some(({ item }) => PRICE_ASPECT_PATTERN.test(item.text)));
+    (!asksPrice || statusEvidence.some(({ item }) => PRICE_ASPECT_PATTERN.test(item.text)));
 
   if (covered) {
     return null;
@@ -1235,21 +1305,17 @@ function statusAbstentionFor({ selected, askedPoi, question }) {
 }
 
 function hasUnsupportedYear(question, selected) {
-  const explicitYears = [
-    ...new Set(question.match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/gu) ?? []),
-  ];
+  const explicitYears = [...new Set(question.match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/gu) ?? [])];
 
   if (!explicitYears.length) {
     return false;
   }
 
-  return !selected.some(({ item }) =>
-    explicitYears.some((year) => item.text.includes(year)),
-  );
+  return !selected.some(({ item }) => explicitYears.some((year) => item.text.includes(year)));
 }
 
-function allowPoiChunksFor(question, resolvedPoi) {
-  return Boolean(resolvedPoi) || hasDistinctivePoiToken(question);
+function allowPoiChunksFor(resolvedPoi) {
+  return Boolean(resolvedPoi);
 }
 
 // Una pregunta «¿Qué es la Casa X?» sobre un lugar que no resuelve un POI y
@@ -1289,21 +1355,15 @@ function hasUnsupportedPlaceSubject(question, selected, resolvedPoi) {
   }
 
   const subject = question.trim().replace(/^\s*¿?\s*(?:qué|que)\s+(?:es|son)\s+/iu, '');
-  const distinctive = contentTokens(subject).filter(
-    (token) => !PLACE_TYPE_TOKENS.has(token),
-  );
+  const distinctive = contentTokens(subject).filter((token) => !PLACE_TYPE_TOKENS.has(token));
 
   if (!distinctive.length) {
     return false;
   }
 
-  const tokenSets = selected.map(
-    ({ item }) => new Set(contentTokens(item.text)),
-  );
+  const tokenSets = selected.map(({ item }) => new Set(contentTokens(item.text)));
 
-  return !distinctive.every((token) =>
-    tokenSets.some((tokens) => tokens.has(token)),
-  );
+  return !distinctive.every((token) => tokenSets.some((tokens) => tokens.has(token)));
 }
 
 /**
@@ -1380,12 +1440,11 @@ async function answerCompoundQuestion({
       return abstain('NO_EVIDENCE', poiContext, null, vector, text);
     }
 
-    const allowPoiChunks = allowPoiChunksFor(text, resolution.poi);
+    const allowPoiChunks = allowPoiChunksFor(resolution.poi);
     const scored = scoreItems(index, [vector], [text], resolution.poi).filter(
       ({ item }) => allowPoiChunks || item.poiSlugs.length === 0,
     );
-    const statusQuestion =
-      scope === 'tourist' && CURRENT_STATUS_PATTERN.test(text);
+    const statusQuestion = scope === 'tourist' && CURRENT_STATUS_PATTERN.test(text);
     const selected = selectCandidates(scored, statusQuestion, new Set());
     const elliptical = isFollowUp(text) || contentTokens(text).length <= 1;
     let effectiveSelected = selected;
@@ -1416,13 +1475,7 @@ async function answerCompoundQuestion({
     }
 
     if (statusAbstention) {
-      return abstain(
-        statusAbstention.reason,
-        poiContext,
-        statusAbstention.message,
-        vector,
-        text,
-      );
+      return abstain(statusAbstention.reason, poiContext, statusAbstention.message, vector, text);
     }
 
     if (hasUnsupportedYear(text, effectiveSelected)) {
@@ -1435,8 +1488,7 @@ async function answerCompoundQuestion({
     // se haya usado ya en otra parte.
     const topSourceId = effectiveSelected[0]?.item.source.sourceId ?? null;
     const alternate = effectiveSelected.find(
-      ({ item, accepted }) =>
-        accepted && item.source.sourceId !== topSourceId,
+      ({ item, accepted }) => accepted && item.source.sourceId !== topSourceId,
     );
     const coverageIds = alternate ? new Set([alternate.item.id]) : new Set();
     const partCitations = pickCitations(effectiveSelected, 2, {
@@ -1449,16 +1501,12 @@ async function answerCompoundQuestion({
     }
 
     const primaryCitation = partCitations[0];
-    const diverseCitation = partCitations.find(
-      (citation) => !usedSources.has(citation.sourceId),
-    );
+    const diverseCitation = partCitations.find((citation) => !usedSources.has(citation.sourceId));
     const chosenCitation = diverseCitation ?? primaryCitation;
 
     const accessIntent = scope === 'tourist' ? classifyAccessIntent(text) : null;
     const accessEvidence = accessIntent
-      ? effectiveSelected.some(({ item }) =>
-          accessEvidenceMatches(accessIntent, item.text),
-        )
+      ? effectiveSelected.some(({ item }) => accessEvidenceMatches(accessIntent, item.text))
       : false;
 
     if (accessIntent && !accessEvidence) {
@@ -1478,10 +1526,7 @@ async function answerCompoundQuestion({
 
     if (accessIntent === 'route' && !accessEvidence && poiContext) {
       partAnswer = `${ROUTE_NOTICE} ${composed}`;
-    } else if (
-      (accessIntent === 'route' || accessIntent === 'transport') &&
-      accessEvidence
-    ) {
+    } else if ((accessIntent === 'route' || accessIntent === 'transport') && accessEvidence) {
       partAnswer = `${ACCESS_DATA_NOTICE} ${composed}`;
     }
 
@@ -1505,18 +1550,14 @@ async function answerCompoundQuestion({
   }
 
   const citations = [
-    ...new Map(
-      allCitations.map((citation) => [citation.chunkId, citation]),
-    ).values(),
+    ...new Map(allCitations.map((citation) => [citation.chunkId, citation])).values(),
   ];
 
   if (!citations.length) {
     return abstain('NO_EVIDENCE', fallbackPoi);
   }
 
-  const uniquePois = [
-    ...new Map(resolvedPois.map((poi) => [poi.slug, poi])).values(),
-  ];
+  const uniquePois = [...new Map(resolvedPois.map((poi) => [poi.slug, poi])).values()];
   const sources = sourcesFor(citations);
 
   return {
@@ -1635,9 +1676,8 @@ export async function answerAssistantQuestion({
     return abstain('NO_EVIDENCE', resolution.poi);
   }
 
-  const statusQuestion =
-    scope === 'tourist' && CURRENT_STATUS_PATTERN.test(question);
-  const allowPoiChunks = allowPoiChunksFor(question, resolution.poi);
+  const statusQuestion = scope === 'tourist' && CURRENT_STATUS_PATTERN.test(question);
+  const allowPoiChunks = allowPoiChunksFor(resolution.poi);
   const scored = scoreItems(index, [queryVector], [question], resolution.poi).filter(
     ({ item }) => allowPoiChunks || item.poiSlugs.length === 0,
   );
@@ -1697,11 +1737,7 @@ export async function answerAssistantQuestion({
     // transporte, distancia o visitas nocturnas, una ficha genérica no
     // responde la pregunta y se prefiere la abstención específica.
     if (!(accessIntent === 'route' && resolution.poi)) {
-      return abstain(
-        'NO_EVIDENCE',
-        resolution.poi,
-        accessAbstentionMessage(accessIntent),
-      );
+      return abstain('NO_EVIDENCE', resolution.poi, accessAbstentionMessage(accessIntent));
     }
   }
 
@@ -1709,10 +1745,7 @@ export async function answerAssistantQuestion({
 
   if (accessIntent === 'route' && !accessEvidence && resolution.poi) {
     answer = `${ROUTE_NOTICE} ${composed}`;
-  } else if (
-    (accessIntent === 'route' || accessIntent === 'transport') &&
-    accessEvidence
-  ) {
+  } else if ((accessIntent === 'route' || accessIntent === 'transport') && accessEvidence) {
     answer = `${ACCESS_DATA_NOTICE} ${composed}`;
   }
 
@@ -1737,11 +1770,11 @@ export async function answerAssistantQuestion({
 }
 
 export function validateAssistantInput(body, scope) {
-  const question =
-    typeof body?.question === 'string' ? body.question.trim() : '';
+  const question = typeof body?.question === 'string' ? body.question.trim() : '';
 
   if (
-    (question.length < 3 && !(scope === 'tourist' && isGreeting(question))) ||
+    (question.length < 3 &&
+      !(scope === 'tourist' && (isGreeting(question) || isSourceSelectionInput(question)))) ||
     question.length > 2000
   ) {
     throw new HttpError(
@@ -1767,26 +1800,40 @@ export function validateAssistantInput(body, scope) {
   let conversationId;
   if (body?.conversationId !== undefined && body.conversationId !== null) {
     if (
-      scope !== 'technical' ||
       typeof body.conversationId !== 'string' ||
-      !mongoose.isValidObjectId(body.conversationId)
+      (scope === 'technical' && !mongoose.isValidObjectId(body.conversationId)) ||
+      (scope === 'tourist' &&
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+          body.conversationId,
+        ))
     ) {
-      throw new HttpError(
-        400,
-        'INVALID_CONVERSATION',
-        'La conversación indicada no es válida',
-      );
+      throw new HttpError(400, 'INVALID_CONVERSATION', 'La conversación indicada no es válida');
     }
 
     conversationId = body.conversationId;
   }
 
+  let sourceTurnId;
+  if (body?.sourceTurnId !== undefined && body.sourceTurnId !== null) {
+    if (
+      scope !== 'tourist' ||
+      typeof body.sourceTurnId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+        body.sourceTurnId,
+      )
+    ) {
+      throw new HttpError(
+        400,
+        'INVALID_SOURCE_TURN',
+        'La respuesta indicada para consultar sus fuentes no es válida',
+      );
+    }
+
+    sourceTurnId = body.sourceTurnId;
+  }
+
   if (body?.locale !== undefined && !['es', 'es-VE'].includes(body.locale)) {
-    throw new HttpError(
-      400,
-      'UNSUPPORTED_LOCALE',
-      'El asistente v1 solo responde en español',
-    );
+    throw new HttpError(400, 'UNSUPPORTED_LOCALE', 'El asistente v1 solo responde en español');
   }
 
   if (body?.assetId !== undefined || body?.inspectionId !== undefined) {
@@ -1797,7 +1844,7 @@ export function validateAssistantInput(body, scope) {
     );
   }
 
-  return { question, scope, contextLocationId, conversationId };
+  return { question, scope, contextLocationId, conversationId, sourceTurnId };
 }
 
 async function findConversation(conversationId, userId) {
@@ -1831,13 +1878,7 @@ async function findConversation(conversationId, userId) {
   return conversation;
 }
 
-async function persistTechnicalAnswer({
-  userId,
-  conversation,
-  question,
-  answer,
-  latencyMs,
-}) {
+async function persistTechnicalAnswer({ userId, conversation, question, answer, latencyMs }) {
   const now = new Date();
   const retentionUntil = new Date(
     now.getTime() + CONVERSATION_RETENTION_DAYS * 24 * 60 * 60 * 1000,
@@ -1913,17 +1954,357 @@ async function persistTechnicalAnswer({
   return { conversationId, messageId };
 }
 
-export async function queryAssistant(body, scope, user) {
-  const input = validateAssistantInput(body, scope);
-  const enabled =
-    scope === 'tourist'
-      ? config.assistant.touristEnabled
-      : config.assistant.technicalEnabled;
+function touristConversationFilter(input, channelKey) {
+  if (channelKey) {
+    return {
+      channel: 'telegram',
+      channelKeyHash: createHmac('sha256', config.auth.accessSecret)
+        .update(channelKey)
+        .digest('hex'),
+    };
+  }
+
+  return input.conversationId ? { channel: 'web', sessionId: input.conversationId } : null;
+}
+
+async function getTouristConversation(input, { channelKey, create = false } = {}) {
+  const filter = touristConversationFilter(input, channelKey);
+  if (!filter && !create) {
+    return null;
+  }
+
+  let conversation = filter ? await TouristConversation.findOne(filter) : null;
+  if (!conversation && create) {
+    const now = new Date();
+    const channel = channelKey ? 'telegram' : 'web';
+    const sessionId = channelKey || !input.conversationId ? randomUUID() : input.conversationId;
+    try {
+      conversation = await TouristConversation.create({
+        sessionId,
+        channel,
+        ...(channelKey ? { channelKeyHash: filter.channelKeyHash } : {}),
+        corpusVersion: config.assistant.corpusVersion,
+        expiresAt: new Date(now.getTime() + TOURIST_CONVERSATION_TTL_MS),
+      });
+    } catch (error) {
+      if (error?.code !== 11000 || !filter) {
+        throw error;
+      }
+
+      conversation = await TouristConversation.findOne(filter);
+      if (!conversation) {
+        throw error;
+      }
+    }
+  }
+
+  if (!conversation) {
+    return null;
+  }
+
+  const now = new Date();
   if (
-    !enabled ||
-    !config.assistant.corpusVersion ||
-    !(await hasEligibleCorpus(scope))
+    conversation.expiresAt <= now ||
+    conversation.corpusVersion !== config.assistant.corpusVersion
   ) {
+    conversation.turns = [];
+    conversation.pendingSourceTurnIds = [];
+    conversation.corpusVersion = config.assistant.corpusVersion;
+    if (channelKey) {
+      conversation.sessionId = randomUUID();
+    }
+  }
+  conversation.expiresAt = new Date(now.getTime() + TOURIST_CONVERSATION_TTL_MS);
+  await conversation.save();
+
+  return conversation;
+}
+
+function touristConversationId(conversation) {
+  return conversation?.sessionId ?? null;
+}
+
+function citationsAsSources(citations) {
+  const sources = new Map();
+  for (const citation of citations) {
+    if (!sources.has(citation.sourceId)) {
+      sources.set(citation.sourceId, {
+        id: citation.sourceId,
+        title: citation.title,
+        institution: citation.institution,
+        level: citation.sourceLevel,
+        label: citation.sourceLabel,
+      });
+    }
+  }
+
+  return [...sources.values()];
+}
+
+function sourceAnswer(conversation, turn) {
+  if (!turn.citations.length) {
+    return noSourcesAnswer(conversation, turn);
+  }
+
+  return {
+    answerType: 'sources',
+    answer: `Fuentes de la respuesta a «${turn.question}»:`,
+    abstained: false,
+    abstentionReason: null,
+    citations: turn.citations,
+    sources: citationsAsSources(turn.citations),
+    confidenceLabel: turn.citations[0]?.sourceLabel ?? null,
+    suggestions: [],
+    options: [],
+    poi: null,
+    corpusVersion: conversation.corpusVersion,
+    conversationId: touristConversationId(conversation),
+    messageId: null,
+    turnId: turn.turnId,
+    showSources: true,
+  };
+}
+
+function noSourcesAnswer(conversation, turn = null) {
+  return {
+    answerType: 'sources',
+    answer: turn
+      ? `La respuesta a «${turn.question}» no tenía fuentes citadas porque no encontré evidencia suficiente.`
+      : 'No encuentro una respuesta anterior con fuentes disponibles en esta conversación. Haz una pregunta sobre Coro y luego pídeme sus fuentes.',
+    abstained: false,
+    abstentionReason: null,
+    citations: [],
+    sources: [],
+    confidenceLabel: null,
+    suggestions: [],
+    options: [],
+    poi: null,
+    corpusVersion: config.assistant.corpusVersion,
+    conversationId: touristConversationId(conversation),
+    messageId: null,
+    turnId: null,
+    showSources: true,
+  };
+}
+
+function sourceClarificationAnswer(conversation, turns) {
+  const numberedQuestions = turns.map((turn, index) => `${index + 1}. ${turn.question}`).join('\n');
+
+  return {
+    answerType: 'source_clarification',
+    answer: `¿De cuál respuesta quieres las fuentes? Indícame el número:\n${numberedQuestions}`,
+    abstained: false,
+    abstentionReason: null,
+    citations: [],
+    sources: [],
+    confidenceLabel: null,
+    suggestions: [],
+    options: [],
+    poi: null,
+    corpusVersion: conversation.corpusVersion,
+    conversationId: touristConversationId(conversation),
+    messageId: null,
+    turnId: null,
+    showSources: false,
+  };
+}
+
+async function answerTouristSourceRequest(conversation, input) {
+  if (!conversation) {
+    return isSourceRequest(input.question) || input.sourceTurnId ? noSourcesAnswer(null) : null;
+  }
+
+  const turns = conversation.turns;
+  if (input.sourceTurnId) {
+    const selected = turns.find((turn) => turn.turnId === input.sourceTurnId);
+    if (!selected) {
+      conversation.pendingSourceTurnIds = [];
+      await conversation.save();
+      return noSourcesAnswer(conversation);
+    }
+
+    conversation.pendingSourceTurnIds = [];
+    await conversation.save();
+    return sourceAnswer(conversation, selected);
+  }
+
+  const pendingIds = conversation.pendingSourceTurnIds;
+  if (pendingIds.length) {
+    const isSourceRequestQuestion = isSourceRequest(input.question);
+    if (isSourceRequestQuestion || isLikelySourceSelection(input.question)) {
+      const selectedId = selectPendingSourceTurn(input.question, pendingIds, turns);
+      if (selectedId) {
+        const selected = turns.find((turn) => turn.turnId === selectedId);
+        conversation.pendingSourceTurnIds = [];
+        await conversation.save();
+        return selected ? sourceAnswer(conversation, selected) : noSourcesAnswer(conversation);
+      }
+
+      if (isSourceRequestQuestion) {
+        const pendingTurns = pendingIds
+          .map((turnId) => turns.find((turn) => turn.turnId === turnId))
+          .filter(Boolean);
+        await conversation.save();
+        return sourceClarificationAnswer(conversation, pendingTurns);
+      }
+    }
+
+    conversation.pendingSourceTurnIds = [];
+    await conversation.save();
+  }
+
+  if (!isSourceRequest(input.question)) {
+    return null;
+  }
+
+  if (!turns.length) {
+    return noSourcesAnswer(conversation);
+  }
+
+  const candidates = turns.slice(-SOURCE_CLARIFICATION_TURN_LIMIT);
+  if (candidates.length > 1) {
+    conversation.pendingSourceTurnIds = candidates.map((turn) => turn.turnId);
+    await conversation.save();
+    return sourceClarificationAnswer(conversation, candidates);
+  }
+
+  return sourceAnswer(conversation, candidates[0]);
+}
+
+async function persistTouristTurn(conversation, question, answer) {
+  if (!conversation || ['greeting', 'clarification'].includes(answer.answerType)) {
+    return null;
+  }
+
+  const turnId = randomUUID();
+  const updated = await TouristConversation.findOneAndUpdate(
+    { _id: conversation._id, expiresAt: { $gt: new Date() } },
+    {
+      $push: {
+        turns: {
+          $each: [
+            {
+              turnId,
+              question,
+              answer: answer.answer,
+              citations: answer.citations ?? [],
+            },
+          ],
+          $slice: -TOURIST_HISTORY_TURN_LIMIT,
+        },
+      },
+      $set: {
+        pendingSourceTurnIds: [],
+        expiresAt: new Date(Date.now() + TOURIST_CONVERSATION_TTL_MS),
+      },
+    },
+    { returnDocument: 'after' },
+  );
+  if (!updated) {
+    throw new HttpError(
+      409,
+      'TOURIST_CONVERSATION_EXPIRED',
+      'El hilo turístico venció mientras se preparaba la respuesta. Vuelve a preguntar para iniciar uno nuevo.',
+    );
+  }
+
+  return answer.abstained || !answer.citations?.length ? null : turnId;
+}
+
+async function recordAssistantQuery({
+  requestId,
+  scope,
+  channel,
+  answer,
+  latencyMs,
+  userId,
+  ipHash,
+}) {
+  if (config.nodeEnv === 'test') {
+    return;
+  }
+
+  const entry = {
+    requestId: requestId ?? randomUUID(),
+    scope,
+    channel,
+    answerType: answer.answerType ?? null,
+    abstained: answer.abstained === true,
+    abstentionReason: answer.abstentionReason ?? null,
+    citations: answer.citations?.length ?? 0,
+    sources: answer.sources?.length ?? 0,
+    poi: answer.poi?.slug ?? null,
+    latencyMs: Math.round(latencyMs),
+    ...(userId ? { userId: userId.toString() } : {}),
+  };
+
+  console.log(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: 'info',
+      type: 'assistant_query',
+      ...entry,
+      ...(ipHash ? { ipHash } : {}),
+    }),
+  );
+
+  try {
+    await AssistantQueryLog.create({
+      requestId: entry.requestId,
+      scope,
+      channel,
+      answerType: entry.answerType,
+      abstained: entry.abstained,
+      abstentionReason: entry.abstentionReason,
+      citations: entry.citations,
+      sources: entry.sources,
+      poiSlug: entry.poi,
+      latencyMs: entry.latencyMs,
+      userId: userId ?? null,
+      ipHash: ipHash ?? null,
+    });
+  } catch (error) {
+    // La telemetría no debe tumbar la respuesta al visitante.
+    console.error(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: 'error',
+        type: 'assistant_audit_error',
+        requestId: entry.requestId,
+        message: error.message,
+      }),
+    );
+  }
+}
+
+export async function queryAssistant(body, scope, user, options = {}) {
+  const input = validateAssistantInput(body, scope);
+  const requestId = options.requestId ?? randomUUID();
+  const channel = options.channelKey ? 'telegram' : 'web';
+  let touristConversation = null;
+  if (scope === 'tourist') {
+    touristConversation = await getTouristConversation(input, {
+      channelKey: options.channelKey,
+      create: Boolean(options.channelKey || input.conversationId),
+    });
+    const sourceResponse = await answerTouristSourceRequest(touristConversation, input);
+    if (sourceResponse) {
+      await recordAssistantQuery({
+        requestId,
+        scope,
+        channel,
+        answer: sourceResponse,
+        latencyMs: 0,
+        ipHash: options.ipHash,
+      });
+
+      return { ...sourceResponse, latencyMs: 0 };
+    }
+  }
+
+  const enabled =
+    scope === 'tourist' ? config.assistant.touristEnabled : config.assistant.technicalEnabled;
+  if (!enabled || !config.assistant.corpusVersion || !(await hasEligibleCorpus(scope))) {
     throw new HttpError(
       503,
       'ASSISTANT_UNAVAILABLE',
@@ -1931,13 +2312,18 @@ export async function queryAssistant(body, scope, user) {
     );
   }
 
+  if (scope === 'tourist' && !touristConversation) {
+    touristConversation = await getTouristConversation(input, {
+      channelKey: options.channelKey,
+      create: true,
+    });
+  }
+
   const contextPoi = input.contextLocationId
     ? await findPublishedPoi(input.contextLocationId)
     : null;
   const conversation =
-    scope === 'technical'
-      ? await findConversation(input.conversationId, user._id)
-      : null;
+    scope === 'technical' ? await findConversation(input.conversationId, user._id) : null;
   const startedAt = Date.now();
   const answer = await answerAssistantQuestion({
     question: input.question,
@@ -1945,6 +2331,15 @@ export async function queryAssistant(body, scope, user) {
     contextPoi,
   });
   const latencyMs = Date.now() - startedAt;
+  await recordAssistantQuery({
+    requestId,
+    scope,
+    channel,
+    answer,
+    latencyMs,
+    userId: user?._id,
+    ipHash: options.ipHash,
+  });
   let persisted = { conversationId: null, messageId: null };
 
   if (scope === 'technical') {
@@ -1956,11 +2351,22 @@ export async function queryAssistant(body, scope, user) {
       latencyMs,
     });
   }
+  const turnId =
+    scope === 'tourist'
+      ? await persistTouristTurn(touristConversation, input.question, answer)
+      : null;
 
   const { retrieval: _retrieval, ...publicAnswer } = answer;
   return {
     ...publicAnswer,
     ...persisted,
+    ...(scope === 'tourist'
+      ? {
+          conversationId: touristConversationId(touristConversation),
+          turnId,
+          showSources: false,
+        }
+      : {}),
     latencyMs,
   };
 }
@@ -1976,17 +2382,12 @@ export async function getAssistantStatus() {
     corpusVersion,
     tourist: {
       enabled: config.assistant.touristEnabled,
-      available:
-        config.assistant.touristEnabled &&
-        Boolean(corpusVersion) &&
-        touristCorpusReady,
+      available: config.assistant.touristEnabled && Boolean(corpusVersion) && touristCorpusReady,
     },
     technical: {
       enabled: config.assistant.technicalEnabled,
       available:
-        config.assistant.technicalEnabled &&
-        Boolean(corpusVersion) &&
-        technicalCorpusReady,
+        config.assistant.technicalEnabled && Boolean(corpusVersion) && technicalCorpusReady,
     },
   };
 }

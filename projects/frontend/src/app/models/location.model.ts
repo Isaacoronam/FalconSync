@@ -56,6 +56,15 @@ export interface ImageCredit {
   sourceUrl?: string;
 }
 
+export interface ContentCitation {
+  title: string;
+  publisher?: string;
+  author?: string;
+  url: string;
+  publishedAt?: string | null;
+  accessedAt?: string | null;
+}
+
 export interface FalconLocation {
   id: string;
   title: string;
@@ -72,6 +81,7 @@ export interface FalconLocation {
   interestingFacts?: string[];
   visitorInfo?: string;
   contentSources?: string[];
+  contentCitations?: ContentCitation[];
   location: {
     type: 'Point';
     coordinates: [number, number];

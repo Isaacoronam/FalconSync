@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.3 |
-| Fecha | 2026-11-27 |
+| Versión | 1.4 |
+| Fecha | 2026-11-28 |
 | Estado | Implementado en la SPA; derechos de las imágenes pendientes de registro formal |
 | Relacionados | [`REQUISITOS.md`](./REQUISITOS.md), [`WIREFRAMES.md`](./WIREFRAMES.md), [`AVENTURAS.md`](./AVENTURAS.md), [`DISENO-UX.md`](./DISENO-UX.md), [`ADR-008`](./ADR/ADR-008-identidad-chivito.md) |
 
@@ -153,6 +153,40 @@ El sistema completo, los quince principios y los criterios de aceptación están
   `--terracotta` y `--gold`. El icono de Telegram conserva su azul de marca (`#229ED9`) dentro de
   un círculo blanco.
 
+### 4.2 Ficha de lugar
+
+La ficha pública `/lugares/:slug` se lee como una hoja de campo apoyada sobre el paisaje; no es
+una sucesión de tarjetas. La portada —categoría, título, insignia, entradilla y acciones— y la
+lámina principal quedan sobre el fondo de Médanos; la hoja solo cubre el registro textual.
+
+- **Portada:** el H1 conserva su escala (2,2–4,3 rem). La insignia del lugar va después del H1,
+  absoluta arriba a la derecha en escritorio y tableta, y como fila de 64 px con leyenda en móvil.
+  La entradilla mide 1,15–1,25 rem/1,55 y la dirección 1 rem.
+- **Hoja de lectura:** translúcida al 84 % (`rgb(251 247 239 / 84%)`) para que el paisaje se
+  perciba sin perder contraste; borde `--line`, radio 20 px y sombra baja; padding
+  `clamp(1.25rem, 3.5vw, 2.5rem)`. La prosa usa 1,125–1,25 rem/1,7, con medida de 38 rem
+  (~65 caracteres) y `text-wrap: pretty`.
+- **Secciones:** H2 de 1,75–2 rem/1,25; 3 rem de separación total y una regla fina
+  `rgba(220, 199, 169, 0.6)` entre ellas. Los hechos conservan viñetas terracota.
+- **Cédula de datos:** aside de 18 rem, crema translúcida al 92 %
+  (`rgb(246 236 220 / 92%)`), borde `--line`, radio 16 px y padding 1,25 rem. Los datos usan
+  `<dl>`; `dt` 0,875 rem/800 y `dd` 1 rem/1,55. Las etiquetas son una lista de 0,9375 rem. El
+  check-in es secundario: botón ghost con borde terracota, separado por una regla y con su nota.
+  El módulo 360 usa el mismo papel al 94 %.
+- **Una sola acción principal:** «Compartir este lugar» es el único `button--primary` de la
+  ficha. «Ver ubicación», el check-in, «Explorar en el mapa» y la audioguía son ghost con borde
+  terracota. En móvil la historia va antes de la cédula y el check-in cierra la página.
+- **Créditos:** los pies de foto son cintas de papel de 0,9375 rem, con borde `--line` y radio
+  10 px, para que el crédito no quede sobre la imagen.
+- **Foco:** en esta ficha se usa un anillo dorado de 3 px con contorno interior de tinta
+  (`box-shadow: 0 0 0 2px var(--ink)`). El dorado solo no alcanza 3:1 sobre papel; la combinación
+  conserva la identidad y cumple el contraste. No se globaliza.
+- **Breakpoints:** a 1099 px o menos, una columna con hoja de 42 rem centrada; a 760 px o menos,
+  insignia en fila; a 480 px o menos, acciones a ancho completo. El aside sticky pasa a estático
+  si la ventana mide 600 px de alto o menos.
+- **Mínimos:** ningún texto informativo baja de 0,9375 rem (15 px); las etiquetas usan 0,875 rem
+  (14 px); el cuerpo de la cédula, 1 rem; la prosa, 1,125 rem. No se añaden colores ni fuentes.
+
 ## 5. Chivito en el chat
 
 - Nombre visible: **Chivito**.
@@ -161,9 +195,12 @@ El sistema completo, los quince principios y los criterios de aceptación están
 - El modo técnico se rotula **Apoyo técnico** y no usa el avatar de Chivito.
 - El estado vacío incluye saludo y sugerencias; el indicador de espera dice «Chivito está
   pensando…».
-- El chat reutiliza el RAG existente por HTTP. No hay LLM generativo externo, WebSocket ni
-  historial turístico persistente en esta iteración.
-- Las respuestas conservan citas, fuentes y abstención. La personalidad no altera hechos.
+- El chat reutiliza el RAG existente por HTTP. No hay LLM generativo externo ni WebSocket.
+- Las respuestas conservan sus citas internamente y las muestran solo cuando la persona las
+  solicita; si el tema es ambiguo, Chivito pregunta a cuál respuesta se refiere.
+- El hilo turístico mantiene hasta seis respuestas durante 24 horas desde la última actividad
+  para resolver referencias posteriores; el usuario ve este aviso antes de iniciar el chat.
+- La personalidad no altera hechos ni se añade información que no esté respaldada.
 
 ## 6. Celebración del check-in
 
@@ -218,11 +255,16 @@ Accesibilidad:
 ## 7. Insignias por POI y respaldo
 
 `UserAchievement.image` puede ser `null` en registros de lugar. La UI resuelve primero el
-parche bordado por `sourceSlug` mediante `poiBadgeAsset()`; los 23 archivos viven en
+parche bordado por `sourceSlug` mediante `poiBadgeAsset()`; las 25 insignias activas viven en
 `src/assets/images/badges/pois/`. Solo si el slug no está mapeado o la imagen falla se usa el
 medallón de la categoría real (`architecture`, `monument`, `nature`, `religious`, `urban`,
 `museum`, `viewpoint`, `commerce`, `service`, `adventure` o `default`). No se modifica la base
 de datos ni se inventan nombres, y nunca se reutiliza la insignia de otro POI.
+
+El 2026-11-30 se añadieron `plaza-bicentenario.png`, `piedra-de-san-martin.png` y
+`virgen-de-santa-ana-de-coro.png`. La primera sustituye visualmente a la antigua insignia de
+Paseo Independencia; `paseo-independencia` se conserva como alias de `sourceSlug` para no romper
+insignias históricas.
 
 ## 8. Verificación
 
@@ -235,14 +277,14 @@ de datos ni se inventan nombres, y nunca se reutiliza la insignia de otro POI.
 | E2E identidad | `npm run e2e -- e2e/identidad.spec.ts e2e/brand.spec.ts e2e/guia.spec.ts` → 9/9 aprobadas (2026-11-26) |
 | E2E check-in | `npm run e2e -- e2e/coro-aventura.spec.ts` → 6/6 aprobadas, incluida la celebración y la ausencia de modal en duplicados (2026-11-26) |
 | E2E navegación y carga | `npm run e2e -- e2e/navigation.spec.ts e2e/loading.spec.ts e2e/registro.spec.ts` → 8/8 aprobadas (2026-11-26) |
-| E2E catálogo enriquecido | `npm run e2e -- e2e/lugares.spec.ts` → 4/4 aprobadas: 23 insignias cargadas, búsqueda, filtros, galería, compartir y móvil (2026-11-27) |
+| E2E catálogo enriquecido | `npm run e2e -- e2e/lugares.spec.ts` → 4/4 aprobadas: 25 insignias cargadas, búsqueda, filtros, galería, compartir y móvil (2026-11-30) |
 | Tests frontend con insignias | `npm run test:frontend` → 121/121 aprobadas (2026-11-27) |
 | Build con insignias | `npm run build` → correcto (2026-11-27) |
 | E2E celebración | `npm run e2e -- e2e/coro-aventura.spec.ts e2e/perfil.spec.ts` → 9/9 aprobadas; foco, fases y PNG por POI verificados (2026-11-27) |
 | Movimiento de celebración | Playwright ad hoc en Edge → entrada de 360 ms asentada, idle de 3,2 s y pop de 320 ms; sin desborde a 390 px (2026-11-27) |
 | Sonido de celebración | Playwright ad hoc en Edge → reproducción tras gesto a volumen 0,26; el botón pausa el audio y conserva la preferencia (2026-11-27) |
 | Verificación completa | `npm run verify` → backend 190, frontend 111, build y 42 E2E aprobadas + 6 omitidas por corpus RAG (2026-11-26) |
-| E2E con corpus RAG | `npm run e2e:rag` → 47 aprobadas + 1 omitida esperada; incluye los 23 lugares (2026-11-26) |
+| E2E con corpus RAG | `npm run e2e:rag` → 47 aprobadas + 1 omitida esperada; incluye los 25 lugares (2026-11-30) |
 
 Capturas: `projects/frontend/test-results/brand-header-desktop.png`,
 `brand-header-mobile.png`, `navigation-mobile-menu.png`, `navigation-1024.png`,
