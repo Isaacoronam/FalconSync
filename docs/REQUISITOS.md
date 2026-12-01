@@ -22,10 +22,10 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 ### Incluido
 
 - Catálogo público de POI, mapa y ficha editorial existentes.
-- Fichas enriquecidas de los 23 POI con «Qué es», historia, detalles, visita, fuentes, fecha
+- Fichas enriquecidas de los 25 POI con «Qué es», historia, detalles, visita, fuentes, fecha
   de revisión y galería de imágenes con créditos y licencia.
 - Corpus RAG `S-033` de investigación patrimonial, integrado sin borrar el conocimiento
-  anterior y con pruebas E2E específicas para los 23 lugares.
+  anterior y con pruebas E2E específicas para los 25 lugares.
 - Autenticación, sesiones y roles actuales, migrados a `historian` e `inspector`.
 - Dominio de conservación: activo patrimonial, reporte, inspección, hallazgo, intervención,
   evidencia y eventos de dominio.
@@ -252,7 +252,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | RF-62 | Impedir que el asistente ejecute escrituras, cierres, asignaciones o publicaciones. | Alta | HU-21 |
 | RF-63 | Defenderse de instrucciones embebidas en documentos y consultas (inyección de prompt). | Alta | HU-21 |
 | RF-64 | Aplicar cuota por usuario o IP, caché, límite de latencia y registro de consultas. El coste externo por consulta es 0 en v1. | Media | HU-24 |
-| RF-65 | No persistir conversaciones turísticas anónimas; retener las técnicas 90 días con control de acceso al historial. | Media | HU-20 |
+| RF-65 | Retener hasta seis preguntas y respuestas turísticas, con citas si las hubo, por 24 horas desde la última interacción para resolver peticiones de fuentes; retener las técnicas 90 días con control de acceso al historial. | Media | HU-20 |
 | RF-66 | Evaluar recuperación y respuestas con un conjunto dorado de 60 preguntas. | Alta | HU-21, HU-22 |
 
 ### 6.7 Visita 360°, audio e idiomas

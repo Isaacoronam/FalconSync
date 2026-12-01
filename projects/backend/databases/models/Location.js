@@ -94,6 +94,43 @@ const imageCreditSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const contentCitationSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'El título de la cita es obligatorio'],
+      trim: true,
+      maxlength: [240, 'El título de la cita no puede superar 240 caracteres'],
+    },
+    publisher: {
+      type: String,
+      trim: true,
+      maxlength: [160, 'El editor de la cita no puede superar 160 caracteres'],
+    },
+    author: {
+      type: String,
+      trim: true,
+      maxlength: [160, 'El autor de la cita no puede superar 160 caracteres'],
+    },
+    url: {
+      type: String,
+      required: [true, 'La URL de la cita es obligatoria'],
+      trim: true,
+      maxlength: [500, 'La URL de la cita no puede superar 500 caracteres'],
+      match: [/^https?:\/\/[^\s]+$/i, 'La URL de la cita debe ser http(s)'],
+    },
+    publishedAt: {
+      type: Date,
+      default: null,
+    },
+    accessedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  { _id: false },
+);
+
 const locationSchema = new mongoose.Schema(
   {
     title: {
@@ -218,6 +255,17 @@ const locationSchema = new mongoose.Schema(
       validate: {
         validator: (value) => value.length <= 10,
         message: 'No se pueden registrar más de 10 fuentes complementarias',
+      },
+    },
+    contentCitations: {
+      type: [contentCitationSchema],
+      default: [],
+      validate: {
+        validator: (value) =>
+          value.length <= 10 &&
+          new Set(value.map((citation) => citation.url)).size === value.length,
+        message:
+          'No se pueden registrar más de 10 citas ni repetir la misma URL',
       },
     },
     location: {

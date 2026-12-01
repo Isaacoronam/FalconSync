@@ -57,6 +57,8 @@ export class PanoramaViewerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly fallbackAlt = input.required<string>();
   readonly fallbackDescription = input<string>('');
   readonly hotspots = input<readonly PanoramaHotspot[]>([]);
+  readonly initialYaw = input(0);
+  readonly initialPitch = input(0);
   readonly credits = input<string>('');
   readonly authenticated = input<boolean>(false);
   readonly embeddedNavigation = input(false);
@@ -91,6 +93,7 @@ export class PanoramaViewerComponent implements OnInit, AfterViewInit, OnDestroy
 
   ngOnInit(): void {
     this.webglSupported.set(PanoramaRenderer.isSupported());
+    this.camera.set(this.initialCamera());
 
     const fallback = this.fallbackUrl();
 
@@ -223,12 +226,12 @@ export class PanoramaViewerComponent implements OnInit, AfterViewInit, OnDestroy
     this.renderer = null;
     this.viewerState.set('idle');
     this.hotspotPositions.set([]);
-    this.camera.set({ ...DEFAULT_PANORAMA_CAMERA });
+    this.camera.set(this.initialCamera());
     this.statusMessage.set('Vista fija restaurada.');
   }
 
   protected resetView(): void {
-    this.camera.set({ ...DEFAULT_PANORAMA_CAMERA });
+    this.camera.set(this.initialCamera());
     this.requestRender();
   }
 
@@ -409,6 +412,14 @@ export class PanoramaViewerComponent implements OnInit, AfterViewInit, OnDestroy
       .filter((position) => position.visible);
 
     this.hotspotPositions.set(positions);
+  }
+
+  private initialCamera(): PanoramaCamera {
+    return {
+      ...DEFAULT_PANORAMA_CAMERA,
+      yaw: normalizeYaw(this.initialYaw()),
+      pitch: clampPitch(this.initialPitch()),
+    };
   }
 
   private cancelFrame(): void {

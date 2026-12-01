@@ -34,6 +34,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'lugares/paseo-independencia',
+    pathMatch: 'full',
+    redirectTo: '/lugares/plaza-bicentenario',
+  },
+  {
     path: 'lugares/:slug',
     title: 'Historia del lugar | FALCONSYNC',
     loadComponent: () =>

@@ -233,6 +233,18 @@ const panoramaSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    initialYaw: {
+      type: Number,
+      default: 0,
+      min: [-180, 'La orientación inicial debe estar entre -180 y 180'],
+      max: [180, 'La orientación inicial debe estar entre -180 y 180'],
+    },
+    initialPitch: {
+      type: Number,
+      default: 0,
+      min: [-85, 'La inclinación inicial debe estar entre -85 y 85'],
+      max: [85, 'La inclinación inicial debe estar entre -85 y 85'],
+    },
     status: {
       type: String,
       required: true,

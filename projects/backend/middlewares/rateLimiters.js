@@ -15,8 +15,23 @@ export function createLimiter({
     legacyHeaders: false,
     skip: skip ?? (() => config.nodeEnv === 'test'),
     skipSuccessfulRequests,
-    handler: (_request, response) => {
+    handler: (request, response) => {
       const retryAfterSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+
+      if (config.nodeEnv !== 'test') {
+        console.warn(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            level: 'warn',
+            type: 'security_event',
+            event: 'rate_limited',
+            requestId: request.id ?? null,
+            method: request.method,
+            path: (request.originalUrl ?? request.url ?? '').split('?')[0],
+            status: 429,
+          }),
+        );
+      }
 
       response.set('Retry-After', String(retryAfterSeconds));
       response.status(429).json({

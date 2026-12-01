@@ -5,10 +5,10 @@ API REST para los puntos de interés patrimonial de Coro, con autenticación y p
 ## Requisitos
 
 - Node.js 26.13.0
-- MongoDB 9.0.4 local. Conservación, evidencia y persistencia del asistente técnico requieren
-  transacciones, así que usan un replica set de un nodo en `127.0.0.1:27018`
-  (`replicaSet=falconsyncTest`); el resto de módulos puede usar el standalone en
-  `127.0.0.1:27017`.
+- MongoDB 9.0.4 local. La aplicación completa usa el replica set de un nodo en
+  `127.0.0.1:27018` (`replicaSet=falconsyncTest`), porque la guía RAG, conservación y
+  evidencia usan transacciones. El standalone de `127.0.0.1:27017` queda reservado para
+  las pruebas que no usan transacciones.
 
 ## Estructura
 
@@ -213,7 +213,7 @@ El perfil privado, avatar, fotos y seed de aventura están en
   roles administrativos o institucionales no pueden autodestruirse.
 - `CORS` con credenciales y comprobación de origen en endpoints con cookie.
 - El administrador creado por bootstrap debe cambiar la contraseña en el primer acceso.
-- El CRUD administrativo exige rol `admin`; la lista y el detalle normal devuelven los 23
+- El CRUD administrativo exige rol `admin`; la lista y el detalle normal devuelven los 25
   POI publicados. `includeProvisional=true` sigue disponible por compatibilidad, pero ya no
   hay borradores en el catálogo. Los 23 habilitan detalle, aventura y check-in.
 - Los QR de check-in se generan con `npm run qr:generate -- --apply` y quedan en

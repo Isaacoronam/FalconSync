@@ -229,6 +229,8 @@ describe('Visita 360°', () => {
     assert.equal(panorama.version, 0);
     assert.equal(panorama.width, 2048);
     assert.equal(panorama.height, 1024);
+    assert.equal(panorama.initialYaw, 0);
+    assert.equal(panorama.initialPitch, 0);
     assert.match(panorama.checksum, /^[a-f0-9]{64}$/);
     assert.match(panorama.derivativeChecksum, /^[a-f0-9]{64}$/);
     assert.ok(panorama.thumbnailUrl);

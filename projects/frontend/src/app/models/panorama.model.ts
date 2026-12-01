@@ -48,6 +48,8 @@ export interface PanoramaSummary {
   thumbnailUrl: string | null;
   projection: PanoramaProjection;
   capturedAt: string | null;
+  initialYaw: number;
+  initialPitch: number;
   credits: string;
   width: number;
   height: number;
@@ -98,6 +100,8 @@ export interface AdminPanoramaSummary {
   thumbnailUrl: string | null;
   projection: PanoramaProjection;
   capturedAt: string | null;
+  initialYaw: number;
+  initialPitch: number;
   credits: string;
   width: number;
   height: number;
@@ -180,6 +184,8 @@ export interface PanoramaCreatePayload {
   locationId: string;
   visibility: PanoramaVisibility;
   capturedAt: string | null;
+  initialYaw: number;
+  initialPitch: number;
   author: string;
   license: string;
   licenseUrl: string | null;
@@ -202,6 +208,8 @@ export interface PanoramaUpdatePayload {
   locationId?: string | null;
   visibility?: PanoramaVisibility;
   capturedAt?: string | null;
+  initialYaw?: number;
+  initialPitch?: number;
   author?: string;
   license?: string;
   licenseUrl?: string | null;

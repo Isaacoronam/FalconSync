@@ -24,11 +24,14 @@ export const POI_BADGE_ASSETS = {
   'museo-de-arte-de-coro': 'images/badges/pois/museo-de-arte-de-coro.png',
   'medanos-de-coro': 'images/badges/pois/medanos-de-coro.png',
   'parque-nacional-medanos-de-coro': 'images/badges/pois/parque-nacional-medanos-de-coro.png',
-  'paseo-independencia': 'images/badges/pois/paseo-independencia.png',
+  'paseo-independencia': 'images/badges/pois/plaza-bicentenario.png',
+  'plaza-bicentenario': 'images/badges/pois/plaza-bicentenario.png',
+  'piedra-de-san-martin': 'images/badges/pois/piedra-de-san-martin.png',
   'plaza-antillana': 'images/badges/pois/plaza-antillana.png',
   'plaza-bolivar-de-coro': 'images/badges/pois/plaza-bolivar-de-coro.png',
   'teatro-armonia': 'images/badges/pois/teatro-armonia.png',
   'monumento-de-las-madres': 'images/badges/pois/monumento-de-las-madres.png',
+  'virgen-de-santa-ana-de-coro': 'images/badges/pois/virgen-de-santa-ana-de-coro.png',
 } as const satisfies Record<string, string>;
 
 export type PoiBadgeSlug = keyof typeof POI_BADGE_ASSETS;

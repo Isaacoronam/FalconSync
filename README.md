@@ -93,6 +93,25 @@ Antes de iniciar el proyecto asegúrate de tener instalado:
 - Git
 - Un navegador moderno para pruebas locales
 
+Para desarrollo completo, MongoDB debe correr como replica set de un nodo en `27018`:
+
+```powershell
+& 'C:\Program Files\MongoDB\Server\9.0\bin\mongod.exe' `
+  --dbpath "$env:LOCALAPPDATA\Temp\opencode\mongo-rs-27018" `
+  --port 27018 --bind_ip 127.0.0.1 --replSet falconsyncTest `
+  --logpath "$env:LOCALAPPDATA\Temp\opencode\mongo-rs-27018.log" --logappend
+```
+
+La primera vez hay que iniciar el replica set:
+
+```powershell
+mongosh "mongodb://127.0.0.1:27018/?directConnection=true" --quiet `
+  --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'falconsyncTest',members:[{_id:0,host:'127.0.0.1:27018'}]}).ok }"
+```
+
+El standalone de `27017` se reserva para pruebas que no usan transacciones. Más detalles en
+[`memory/error_solutions.md`](memory/error_solutions.md).
+
 ## Instalación rápida
 
 ### 1. Clonar el repositorio
@@ -121,7 +140,9 @@ Crea un archivo `.env` dentro de `projects/backend/` con la estructura del ejemp
 ```env
 NODE_ENV=development
 PORT=3000
-MONGODB_URI=mongodb://127.0.0.1:27017/falconsync
+# Desarrollo completo: replica set de 27018 (guía RAG, conservación y evidencia).
+# El standalone 27017 queda para pruebas que no usan transacciones.
+MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest
 CORS_ORIGIN=http://localhost:4200
 TRUST_PROXY=false
 
@@ -150,10 +171,20 @@ ADMIN_NAME=Administrador FalconSync
 
 Puedes usar el archivo base `projects/backend/.env.example` como referencia.
 
-Conservación y evidencia necesitan transacciones. Para trabajar en esos módulos, apunta
-`MONGODB_URI` a un replica set de un nodo, por ejemplo
-`mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`. El standalone de
-`127.0.0.1:27017` sigue sirviendo para los módulos que no usan transacciones.
+La aplicación completa se desarrolla contra el replica set de un nodo en
+`mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`, porque la guía RAG,
+conservación y evidencia usan transacciones. El standalone de `127.0.0.1:27017` queda
+reservado para las pruebas que no usan transacciones; no debe ser la base de la app.
+
+La guía no se enciende solo con `RAG_TOURIST_ENABLED=true`: el corpus debe estar ingerido
+en esa misma base. Después de arrancar el backend, comprueba:
+
+```bash
+curl http://localhost:3000/api/assistant/status
+```
+
+`tourist.available` debe ser `true`. Si es `false`, el backend está viendo una base sin
+corpus elegible o el replica set no está levantado.
 
 ## Ejecución local
 
@@ -202,7 +233,7 @@ npm run verify:rag
 ```
 
 `e2e:rag` fija `RAG_TOURIST_ENABLED=true` y `RAG_CORPUS_VERSION=e2e-2026-11-26`, ingiere
-S-033 y ejecuta las pruebas de los 23 lugares. El modo por defecto sigue sin corpus para
+S-033/S-034 y ejecuta las pruebas de los 25 lugares. El modo por defecto sigue sin corpus para
 mantener `verify` rápido y determinista.
 
 Para activar S-033 en una base con un administrador operativo y un historiador activo:

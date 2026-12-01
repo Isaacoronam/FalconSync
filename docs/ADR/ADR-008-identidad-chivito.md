@@ -41,8 +41,8 @@ segundo chat.
 - Los tests de marca, chat, check-in y perfil deben cubrir la nueva identidad y el modal.
 - Las insignias anteriores a esta iteración no cambian en base de datos: usan el medallón de
   categoría como respaldo visual.
-- No hay streaming de tokens ni historial turístico persistente; el indicador «Chivito está
-  pensando…» es local y el RAG sigue siendo extractivo.
+- No hay streaming de tokens; el indicador «Chivito está pensando…» es local y el RAG sigue
+  siendo extractivo. La retención del hilo turístico se revisa posteriormente en ADR-011.
 - Los derechos de las imágenes aportadas deben registrarse antes de una publicación abierta.
 
 ## Alternativas consideradas

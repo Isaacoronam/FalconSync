@@ -65,8 +65,9 @@ Fecha de verificación: 2026-11-08. Actualizado con la identidad Chivito el 2026
 - Regla de publicación: un POI provisional o sin `coordinateVerifiedAt` no puede publicarse.
 - Filtros administrativos por categoría, circuito y etiqueta; el mapa público filtra solo
   por categoría.
-- Catálogo de 23 POI en el seed: 23 publicados y 0 borradores.
-- Mapa público con 23 POI visibles, cada uno con imagen. Los 17 POI restantes se publicaron
+- Catálogo de 25 POI publicados y 1 borrador fuera del catálogo. El 2026-11-30 se añadieron
+  Piedra de San Martín y Virgen de Santa Ana, y Paseo Independencia pasó a Plaza Bicentenario.
+- Mapa público con 25 POI visibles, cada uno con imagen. Los POI originales se publicaron
   el 2026-11-07 con revisión documental; el Parque Nacional Médanos de Coro queda
   `unverified` y Casa Museo Locos de la Vela mantiene su discrepancia documentada.
 - Clustering propio en píxeles y popups con etiquetas, verificación y créditos, sin avisos
@@ -156,8 +157,8 @@ El detalle está en [`docs/PERFIL.md`](./PERFIL.md).
 - UI `/evidencias` y `/evidencias/:id` para que el turista aporte evidencia a reportes
   abiertos de historiadores e inspectores. El turista no accede a `/reportes` ni a su
   historial; la proyección excluye identidad, GPS y notas internas.
-- Conservación y evidencia usan transacciones sobre el replica set de `127.0.0.1:27018`;
-  el standalone de `127.0.0.1:27017` no es suficiente.
+- Conservación, evidencia y guía RAG usan transacciones y corpus sobre el replica set de
+  `127.0.0.1:27018`; el standalone de `127.0.0.1:27017` no es suficiente para la app.
 - E2E `e2e/conservation.spec.ts`: recorrido completo, denegaciones e IDOR. La suite total
   quedó en 19/19 en Edge local (2026-11-18) y en 19/19 con `CI=1`/Chromium en copia limpia
   (2026-11-19).
@@ -266,9 +267,9 @@ Resumen operativo:
 
 ## Comandos de arranque
 
-Requisitos: Node 26.13.0 y MongoDB local. La verificación completa usa un replica set de un
-nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`); el standalone en `127.0.0.1:27017`
-solo cubre módulos sin transacciones.
+Requisitos: Node 26.13.0 y MongoDB local. La aplicación y la verificación completa usan un
+replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`); el standalone en
+`127.0.0.1:27017` solo cubre pruebas sin transacciones.
 
 Backend:
 

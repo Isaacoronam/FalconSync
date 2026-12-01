@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { config } from './helpers/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { globalLimiter } from './middlewares/rateLimiters.js';
+import { requestContext } from './middlewares/requestContext.js';
 import adminRoutes from './api/admin/adminRoutes.js';
 import adminPanoramaRoutes from './api/admin/adminPanoramaRoutes.js';
 import adventureRoutes from './api/adventures/adventureRoutes.js';
@@ -27,6 +28,7 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  app.use(requestContext());
 
   if (config.trustProxy) {
     app.set('trust proxy', 1);

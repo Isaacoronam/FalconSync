@@ -13,6 +13,22 @@ export function requireTrustedOrigin(request, _response, next) {
     return next();
   }
 
+  if (config.nodeEnv !== 'test') {
+    console.warn(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: 'warn',
+        type: 'security_event',
+        event: 'untrusted_origin',
+        requestId: request.id ?? null,
+        method: request.method,
+        path: (request.originalUrl ?? request.url ?? '').split('?')[0],
+        origin: origin.slice(0, 200),
+        status: 403,
+      }),
+    );
+  }
+
   next(
     new HttpError(
       403,

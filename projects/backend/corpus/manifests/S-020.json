@@ -191,13 +191,13 @@
       "poiSlugs": ["heladeria-el-sol"]
     },
     {
-      "chunkKey": "S-020#poi.paseo-independencia",
+      "chunkKey": "S-020#poi.plaza-bicentenario",
       "ordinal": 18,
-      "section": "Paseo Independencia",
-      "text": "FALCONSYNC registra el Paseo Independencia como POI publicado. Su categoría registrada es urbana y su circuito es Espacios urbanos. La dirección registrada para el Paseo Independencia es Paseo Independencia, Coro.",
+      "section": "Plaza Bicentenario",
+      "text": "FALCONSYNC registra el Plaza Bicentenario como POI publicado. Su categoría registrada es urbana y su circuito es Espacios urbanos. La dirección registrada para el Plaza Bicentenario es Plaza Bicentenario, Coro.",
       "assistantScopes": ["tourist"],
       "topics": ["POI", "orientación turística"],
-      "poiSlugs": ["paseo-independencia"]
+      "poiSlugs": ["plaza-bicentenario"]
     },
     {
       "chunkKey": "S-020#poi.casa-museo-locos-de-la-vela",

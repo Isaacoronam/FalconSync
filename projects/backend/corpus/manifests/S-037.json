@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "sourceId": "S-037",
+    "title": "Preguntas frecuentes de FALCONSYNC y alcance de la gu?a (V4)",
+    "institution": "Proyecto FALCONSYNC",
+    "version": "V4 2026-11-30: contexto patrimonial de Coro y recorridos por zonas; conserva las preguntas frecuentes anteriores",
+    "retrievedAt": "2026-11-30T00:00:00.000Z",
+    "verifiedAt": "2026-11-30T00:00:00.000Z",
+    "level": "C",
+    "sourceLabel": "Documentación del proyecto",
+    "usagePolicy": "context",
+    "indexingPolicy": "full_text",
+    "credibilityNotes": "Redacción propia del proyecto sobre FalconSync, su alcance turístico, los límites patrimoniales y recorridos recomendados. No es una fuente independiente. Los datos históricos y de UNESCO enlazan sus fuentes; los enlaces de Google Maps abren rutas dinámicas y no garantizan tiempos, accesos ni condiciones de viaje.",
+    "license": "Contenido interno de FALCONSYNC; atribución al propio sistema.",
+    "rights": "Uso como contexto interno del proyecto. Nunca presentar como fuente independiente. Activación registrada el 2026-11-23 con verificación de derechos por el historiador del proyecto.",
+    "rightsVerified": true,
+    "rightsVerifiedAt": "2026-11-30T00:00:00.000Z",
+    "rightsVerifiedBy": null,
+    "accessLevel": "public",
+    "language": "es",
+    "topics": [
+      "FALCONSYNC",
+      "uso de la guía"
+    ],
+    "poiSlugs": [],
+    "status": "active"
+  },
+  "chunks": [
+    {
+      "chunkKey": "S-037#faq.que-es",
+      "ordinal": 0,
+      "section": "Qué es FALCONSYNC",
+      "text": "FALCONSYNC es una plataforma digital para promover, gestionar y seguir el patrimonio turístico de Coro. Reúne un mapa interactivo, un catálogo de lugares, check-ins por geolocalización y visitas 360°.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Qué es FALCONSYNC?",
+        "¿Para qué sirve FALCONSYNC?",
+        "¿Qué es esta aplicación?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.mapa",
+      "ordinal": 1,
+      "section": "Mapa interactivo",
+      "text": "El mapa interactivo muestra los lugares publicados de Coro y permite filtrar por categoría. La geolocalización se usa en el check-in cuando compartes tu ubicación.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC",
+        "mapa"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Qué puedo ver en el mapa?",
+        "¿Cómo funciona el mapa?",
+        "¿Dónde veo los lugares en el mapa?",
+        "¿Cómo puedo ver el turismo de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.catalogo",
+      "ordinal": 2,
+      "section": "Catálogo de lugares",
+      "text": "El catálogo reúne los puntos de interés publicados, con su categoría y su dirección registrada.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC",
+        "catálogo"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Qué lugares tiene FALCONSYNC?",
+        "¿Qué lugares puedo visitar en Coro?",
+        "¿Dónde puedo ver la lista de lugares?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.checkin",
+      "ordinal": 3,
+      "section": "Check-in",
+      "text": "El check-in se hace en el lugar. La aplicación comprueba que estés dentro de un radio del punto, que por defecto es de 50 metros y puede ser distinto en cada lugar. También puede usar un código QR del lugar.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC",
+        "check-in"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Cómo hago check-in?",
+        "¿Qué es el check-in?",
+        "¿Cómo funciona el check-in con QR?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.visitas-360",
+      "ordinal": 4,
+      "section": "Visitas 360°",
+      "text": "Algunos lugares tienen visitas 360° que se pueden recorrer desde el navegador, con puntos de interés que se pueden explorar dentro de la panorámica.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC",
+        "visitas 360°"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Hay visitas 360°?",
+        "¿Qué es una visita 360°?",
+        "¿Puedo ver lugares en 360 grados?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.insignias",
+      "ordinal": 5,
+      "section": "Insignias",
+      "text": "Las insignias se obtienen al completar visitas y participar en la aplicación. La aplicación también muestra métricas de actividad.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC",
+        "insignias"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Qué son las insignias?",
+        "¿Cómo gano insignias?",
+        "¿Para qué sirven las insignias?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.alcance",
+      "ordinal": 6,
+      "section": "Alcance de la guía",
+      "text": "Esta guía responde preguntas sobre el patrimonio de Coro, los lugares publicados y FALCONSYNC, usando solo información registrada o verificada. No reemplaza una visita guiada.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "FALCONSYNC",
+        "uso de la guía"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Qué puedes responder?",
+        "¿Qué tipo de preguntas puedo hacer?",
+        "¿Esta guía reemplaza una visita guiada?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.ruta-casco",
+      "ordinal": 7,
+      "section": "Ruta del Casco Histórico",
+      "text": "La Ruta del Casco Histórico de Coro es un recorrido peatonal recomendado de cinco paradas: Catedral de Coro, Casa de las Ventanas de Hierro, Casa del Sol, Plaza Bolívar y Arco de la Federación. Dura aproximadamente 120 minutos y es de dificultad fácil. Es una recomendación, no una ruta oficial ni una navegación paso a paso.",
+      "claimType": "tourism",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "rutas",
+        "recorrido",
+        "casco histórico"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Qué rutas turísticas recomiendas en Coro?",
+        "¿Cuál es la Ruta del Casco Histórico de Coro?",
+        "¿Qué puedo visitar en dos horas en el casco histórico?",
+        "¿Qué recorridos peatonales hay?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.patrimonio-coro",
+      "ordinal": 8,
+      "section": "Patrimonio Mundial y límites de Coro",
+      "claimType": "context",
+      "text": "El bien inscrito por UNESCO se llama Coro y su Puerto e incluye componentes en Coro y La Vela. Fue inscrito en 1993 con los criterios culturales iv y v. La inscripción no significa que cada lugar turístico del catálogo esté dentro de sus límites: los mapas oficiales sitúan la Catedral de Coro y la Plaza Bolívar fuera del bien actual; para los demás POI no se debe afirmar pertenencia sin comprobar el mapa. Estar en la Lista del Patrimonio Mundial en Peligro describe una situación de conservación del sitio, no una alerta de seguridad para visitantes. Fuentes oficiales: https://whc.unesco.org/en/list/658/ ; https://whc.unesco.org/en/list/658/maps/ ; https://whc.unesco.org/en/decisions/9208/ .",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "Coro",
+        "UNESCO",
+        "patrimonio",
+        "límites",
+        "La Vela"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Coro y La Vela son Patrimonio Mundial?",
+        "¿Todos los lugares de FalconSync están dentro del sitio UNESCO?",
+        "¿La Catedral de Coro está dentro del límite UNESCO?",
+        "¿La Plaza Bolívar forma parte del sitio UNESCO?",
+        "¿Qué significa que Coro esté en la Lista en Peligro?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.fundacion-coro",
+      "ordinal": 9,
+      "section": "Discrepancia en la fecha de fundación",
+      "claimType": "historical",
+      "text": "La ficha oficial de UNESCO presenta dos fechas de fundación distintas en la misma página: la versión inglesa dice 1527 y la versión española dice 1577. No presentes una de ellas como una fecha resuelta sin explicar la discrepancia. Fuente: https://whc.unesco.org/en/list/658/ .",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "Coro",
+        "historia",
+        "fundación",
+        "UNESCO"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿En qué año se fundó Coro?",
+        "¿Cuándo fue fundada la ciudad de Coro?",
+        "¿Cuál es la fecha de fundación de Coro?",
+        "¿Por qué aparece 1527 y 1577 para Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.rutas-por-zonas",
+      "ordinal": 10,
+      "section": "Recorridos turísticos por zonas",
+      "claimType": "tourism",
+      "text": "Para reducir traslados, recorre el casco histórico a pie: Catedral de Coro, Casa de las Ventanas de Hierro, Casa del Sol, Plaza Bolívar y Arco de la Federación. FalconSync estima unas dos horas para esa visita y la clasifica fácil; es una recomendación, no navegación giro a giro. Agrupa aparte los Médanos y su marcador del parque, los lugares de La Vela (Casa Museo Locos de la Vela, Plaza Antillana y Piedra de San Martín por el sector de Muaco) y los miradores Alí Primera y Virgen de Santa Ana en Caujarao. Con Plaza Bolívar como origen de referencia, Google Maps puede recalcular cada ruta según el tráfico: Médanos https://www.google.com/maps/dir/?api=1&origin=11.4072929%2C-69.6782276&destination=11.4384496%2C-69.6577925&travelmode=driving ; Casa Museo en La Vela https://www.google.com/maps/dir/?api=1&origin=11.4072929%2C-69.6782276&destination=11.4536306%2C-69.5749945&travelmode=driving ; Mirador Alí Primera https://www.google.com/maps/dir/?api=1&origin=11.4072929%2C-69.6782276&destination=11.3761342%2C-69.6617382&travelmode=driving . Los marcadores de acceso del parque y de la Casa Museo tienen ubicaciones aproximadas o discrepancias documentadas: confirma el destino exacto antes de salir. Estos enlaces no garantizan la entrada, el estado de las vías ni una duración fija.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "rutas",
+        "recorridos",
+        "itinerarios",
+        "Google Maps",
+        "Coro",
+        "La Vela",
+        "Médanos"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Cómo organizo una ruta rápida por los lugares de Coro?",
+        "¿Cómo llego a los Médanos desde Plaza Bolívar?",
+        "¿Qué ruta turística puedo hacer en el casco histórico?",
+        "¿Cómo agrupo los lugares de La Vela y sus miradores?",
+        "¿Qué recorrido recomienda FalconSync para visitar Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-037#faq.enlaces-maps",
+      "ordinal": 11,
+      "section": "Enlaces de Google Maps y límites de la ruta",
+      "claimType": "tourism",
+      "text": "Google Maps recalcula la ruta y el tráfico al abrir cada enlace; no promete una duración fija. Los marcadores del parque y la Casa Museo son aproximados: confirma entradas y destinos. Rutas en carro desde Plaza Bolívar: Médanos https://www.google.com/maps/dir/?api=1&origin=11.4072929%2C-69.6782276&destination=11.4384496%2C-69.6577925&travelmode=driving ; Casa Museo Locos de la Vela https://www.google.com/maps/dir/?api=1&origin=11.4072929%2C-69.6782276&destination=11.4536306%2C-69.5749945&travelmode=driving ; Mirador Alí Primera https://www.google.com/maps/dir/?api=1&origin=11.4072929%2C-69.6782276&destination=11.3761342%2C-69.6617382&travelmode=driving . El estado de las vías y la disponibilidad de acceso no están garantizados.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "Google Maps",
+        "rutas",
+        "Coro",
+        "Médanos",
+        "La Vela",
+        "miradores"
+      ],
+      "poiSlugs": [],
+      "questions": [
+        "¿Cómo llego a los Médanos desde Plaza Bolívar con Google Maps?",
+        "¿Cuál es la ruta en carro desde Plaza Bolívar a los Médanos?",
+        "¿Cómo llegar desde Plaza Bolívar a la Casa Museo de La Vela?",
+        "¿Cómo llegar al Mirador Alí Primera desde Plaza Bolívar?",
+        "¿Google Maps calcula la ruta más rápida a los lugares turísticos?"
+      ]
+    }
+  ],
+  "supersedesSourceId": "S-022"
+}

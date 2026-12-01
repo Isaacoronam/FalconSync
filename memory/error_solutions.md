@@ -1,5 +1,33 @@
 # Soluciones verificadas
 
+## Chivito queda en preparación con el backend en el standalone 27017
+
+- **Síntoma:** el sistema base funciona, pero `/api/assistant/status` devuelve
+  `tourist.enabled=true` y `tourist.available=false`; la guía muestra «Chivito en
+  preparación» y el compositor queda deshabilitado.
+- **Causa confirmada:** el backend estaba conectado al standalone `27017`, cuya base
+  `falconsync` tenía los POI y usuarios pero **0 `sourcedocuments` y 0 `sourcechunks`**.
+  El replica set de `27018`, que sí tenía el corpus, no estaba levantado
+  (`ECONNREFUSED`). `hasEligibleCorpus('tourist')` exige al menos un fragmento de una
+  fuente `active` con `usagePolicy: final`; sin corpus devuelve `false` aunque la bandera
+  esté encendida. La ingesta RAG usa transacciones, por lo que el standalone no sirve
+  como base del asistente.
+- **Solución aplicada (2026-11-28):**
+  1. Iniciar el replica set documentado en `27018` con el `dbpath`
+     `%LOCALAPPDATA%\Temp\opencode\mongo-rs-27018` y verificar `PRIMARY`.
+  2. Apuntar `MONGODB_URI` a
+     `mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`.
+  3. Sincronizar la cuenta activa que existía en `27017` con distinto `_id`/hash y
+     conservar el resto de usuarios; el `27018` conserva su admin.
+  4. Fijar `RAG_CORPUS_VERSION=2026-11-25.1` y reiniciar backend y bot de Telegram.
+- **Verificación:** `/api/assistant/status` devuelve `tourist.available=true`; la UI muestra
+  «Chivito disponible · corpus 2026-11-25.1» y una consulta a la Catedral responde con
+  citas. Backend 214/214, frontend 130/130, build correcto y E2E 50 aprobadas + 6 omitidas
+  por diseño.
+- **Nota:** `27017` sigue siendo el standalone de las pruebas que no usan transacciones;
+  no debe ser la base de la app. El corpus local quedó en 14 fuentes/132 fragmentos;
+  S-033 sigue pendiente porque el `27018` no tiene un historiador activo.
+
 ## Conservación y evidencia fallan sin replica set
 
 - **Síntoma:** las suites `conservation.test.js` y `evidence.test.js`, y el E2E, fallan al

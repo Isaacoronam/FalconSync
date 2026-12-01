@@ -3,21 +3,21 @@
   "supersedesSourceId": "S-021",
   "source": {
     "sourceId": "S-033",
-    "title": "Investigación patrimonial de los 23 lugares de Coro y La Vela (2026-11-26)",
+    "title": "Investigación patrimonial de los 25 lugares de Coro y La Vela (2026-11-30)",
     "institution": "Proyecto FALCONSYNC",
-    "version": "Investigación documental consolidada el 2026-11-26; fuentes citadas en cada ficha.",
-    "retrievedAt": "2026-11-26T00:00:00.000Z",
-    "verifiedAt": "2026-11-26T00:00:00.000Z",
+    "version": "Investigación documental consolidada el 2026-11-30; fuentes citadas en cada ficha.",
+    "retrievedAt": "2026-11-30T00:00:00.000Z",
+    "verifiedAt": "2026-11-30T00:00:00.000Z",
     "level": "C",
     "sourceLabel": "Documentación del proyecto",
     "usagePolicy": "context",
     "indexingPolicy": "full_text",
-    "credibilityNotes": "Compilación editorial interna de FALCONSYNC basada en fuentes citadas en cada ficha. Distingue hechos documentados, tradiciones y datos operativos por confirmar; no sustituye la verificación directa de horarios, tarifas, accesibilidad ni estado de apertura. Conserva las discrepancias de fechas cuando las fuentes no coinciden.",
+    "credibilityNotes": "Compilación editorial interna de FALCONSYNC generada desde los POI publicados. Distingue hechos documentados, tradiciones y datos operativos por confirmar; no sustituye la verificación directa de horarios, tarifas, accesibilidad ni estado de apertura.",
     "license": "Contenido interno de FALCONSYNC. Cada fuente externa conserva sus derechos y se cita en la ficha del lugar.",
     "rights": "Uso como contexto interno del proyecto con atribución a FALCONSYNC y a las fuentes citadas. No presentar como fuente independiente.",
     "rightsVerified": true,
-    "rightsVerifiedAt": "2026-11-26T00:00:00.000Z",
-    "rightsVerifiedBy": "6aee4b03d9a54453e896062c",
+    "rightsVerifiedAt": "2026-11-30T00:00:00.000Z",
+    "rightsVerifiedBy": null,
     "accessLevel": "public",
     "language": "es",
     "topics": [
@@ -27,6 +27,7 @@
       "turismo",
       "investigación"
     ],
+    "status": "active",
     "poiSlugs": [
       "arco-de-la-federacion",
       "casa-balcon-de-los-arcaya",
@@ -47,12 +48,13 @@
       "museo-diocesano",
       "museo-guadalupano",
       "parque-nacional-medanos-de-coro",
-      "paseo-independencia",
+      "piedra-de-san-martin",
       "plaza-antillana",
+      "plaza-bicentenario",
       "plaza-bolivar-de-coro",
-      "teatro-armonia"
-    ],
-    "status": "active"
+      "teatro-armonia",
+      "virgen-de-santa-ana-de-coro"
+    ]
   },
   "chunks": [
     {
@@ -658,7 +660,7 @@
       "ordinal": 23,
       "section": "Catedral de Coro — visita",
       "claimType": "current_status",
-      "validAsOf": "2026-11-24T00:00:00.000Z",
+      "validAsOf": "2026-11-30T00:00:00.000Z",
       "text": "Catedral de Coro. Es un templo activo. Consulta los horarios de culto y las condiciones de visita antes de entrar; viste con respeto y evita interrumpir celebraciones. Solicita autorización para fotografiar el interior. El horario de misas publicado (lunes a sábado a las 6 p.m.; domingo a las 7:30 a.m. y 6 p.m.) es una referencia que debe confirmarse con la parroquia. Fuentes citadas en la ficha: whc.unesco.org, es.catholic.net.",
       "assistantScopes": [
         "tourist"
@@ -945,7 +947,7 @@
       "ordinal": 34,
       "section": "Gelatería El Sol — detalles",
       "claimType": "context",
-      "text": "Gelatería El Sol. Está en la calle El Sol, entre Comercio y Ampíes. Es un comercio gastronómico, no un monumento patrimonial. Su historia y la disponibilidad de sabores deben confirmarse directamente en el local. Forma parte de la memoria cotidiana del centro de Coro.",
+      "text": "Gelatería El Sol. Está en la calle El Sol, entre Comercio y Ampíes. Es un comercio gastronómico, no un monumento patrimonial. Su historia y la disponibilidad de sabores deben confirmarse directamente en el local. Forma parte de la memoria cotidiana del centro de Coro. Entre la población de Coro, se le conoce como \"La primera Heladería\"",
       "assistantScopes": [
         "tourist"
       ],
@@ -1699,7 +1701,7 @@
       "ordinal": 63,
       "section": "Museo de Arte de Coro — visita",
       "claimType": "current_status",
-      "validAsOf": "2026-11-24T00:00:00.000Z",
+      "validAsOf": "2026-11-30T00:00:00.000Z",
       "text": "Museo de Arte de Coro. Consulta la cartelera, los talleres y las exposiciones antes de ir; valora tanto el edificio como el contenido artístico. El horario publicado por su cuenta oficial es una referencia: confírmalo antes de la visita. Tarifas y accesibilidad están por confirmar. Fuentes citadas en la ficha: icom-venezuela.com, instagram.com.",
       "assistantScopes": [
         "tourist"
@@ -2034,11 +2036,11 @@
       ]
     },
     {
-      "chunkKey": "S-033#poi.paseo-independencia.que-es",
+      "chunkKey": "S-033#poi.piedra-de-san-martin.que-es",
       "ordinal": 76,
-      "section": "Paseo Independencia — que-es",
+      "section": "Piedra de San Martín — que-es",
       "claimType": "context",
-      "text": "Paseo Independencia es un lugar de espacio urbano en el circuito espacios urbanos. Dirección registrada: Paseo Independencia, Coro. El Paseo Independencia es un espacio público urbano de Coro destinado a la circulación peatonal, el encuentro y la recreación. Su interés está en la vida cotidiana y en el uso del espacio público, no en una declaratoria patrimonial. La fecha de creación, la autoría y la evolución urbanística no se han confirmado con documentación suficiente. La ficha describe solo los elementos observables y verificados: recorridos, mobiliario, vegetación, iluminación y accesibilidad.",
+      "text": "Piedra de San Martín es un lugar de espacio natural en el circuito La Vela, naturaleza y miradores. Leyendas sobre su Nombre El nombre de la Piedra Martín está envuelto en varias leyendas que añaden misterio a su existencia. ¿Cuál es la verdadera? Aquí te contamos las tres versiones más populares: 1. El Bautismo del Cacique: La primera teoría sostiene que el nombre proviene del cacique Manaure, conocido por los falconianos. Católicamente se llamaba Martín, y se dice que fue bautizado justo en esa piedra, de donde surge su nombre. 2. Los Pájaros Martín Pescador: Otra de las teorías cuenta que, en el pasado, la piedra era un punto de descanso para una gran cantidad de pájaros llamados Martín Pescador, lo que llevó a la gente a denominarla así. 3. **Homenaje a un Cuidador:** La última versión reza que un cuidador de la piedra, hace muchos años, se llamaba Martín. Como un homenaje a su labor, se le puso el nombre de \"Piedra Martín\". Una Piedra Sagrada y Llena de Energía La Piedra Martín no es solo un atractivo turístico; se considera una piedra sagrada y llena de energía. Es un lugar donde puedes conectarte contigo mismo, con la Pachamama, con Dios o con cualquier energía superior que te llene de paz y sabiduría. Muchos describen la experiencia de estar allí como estar en un paraíso terrenal, un lugar de absoluta tranquilidad. También se le conoce como Piedra Martín.",
       "assistantScopes": [
         "tourist"
       ],
@@ -2046,25 +2048,26 @@
         "patrimonio",
         "turismo",
         "investigación 2026",
-        "espacio urbano",
-        "espacios urbanos"
+        "espacio natural",
+        "La Vela, naturaleza y miradores"
       ],
       "poiSlugs": [
-        "paseo-independencia"
+        "piedra-de-san-martin"
       ],
       "questions": [
-        "¿Qué es Paseo Independencia?",
-        "¿Dónde está Paseo Independencia?",
-        "Cuéntame sobre Paseo Independencia",
-        "¿Qué hace especial a Paseo Independencia?"
+        "¿Qué es Piedra de San Martín?",
+        "¿Dónde está Piedra de San Martín?",
+        "Cuéntame sobre Piedra de San Martín",
+        "¿Qué hace especial a Piedra de San Martín?",
+        "¿Qué es Piedra Martín?"
       ]
     },
     {
-      "chunkKey": "S-033#poi.paseo-independencia.historia",
+      "chunkKey": "S-033#poi.piedra-de-san-martin.historia",
       "ordinal": 77,
-      "section": "Paseo Independencia — historia",
+      "section": "Piedra de San Martín — historia",
       "claimType": "historical",
-      "text": "Paseo Independencia. El paseo forma parte de la ciudad contemporánea y de sus lugares de encuentro. No debe atribuírsele una antigüedad colonial sin evidencia. Su historia urbana está pendiente de documentación específica. El valor de la ficha es práctico: ayuda a recorrerlo y a entenderlo como espacio de recreación dentro de Coro.",
+      "text": "Piedra de San Martín. Si buscas un destino mágico y lleno de historia en el estado Falcón, la Piedra Martín es una parada obligatoria. Este impresionante atractivo natural se encuentra a solo 20 minutos de la Vela de Coro, accesible a través de la vía de Muaco, y es considerado un verdadero tesoro escondido.",
       "assistantScopes": [
         "tourist"
       ],
@@ -2072,25 +2075,25 @@
         "patrimonio",
         "turismo",
         "investigación 2026",
-        "espacio urbano",
-        "espacios urbanos"
+        "espacio natural",
+        "La Vela, naturaleza y miradores"
       ],
       "poiSlugs": [
-        "paseo-independencia"
+        "piedra-de-san-martin"
       ],
       "questions": [
-        "¿Cuál es la historia de Paseo Independencia?",
-        "¿Cuándo se construyó Paseo Independencia?",
-        "¿Qué importancia histórica tiene Paseo Independencia?",
-        "¿Qué pasó con Paseo Independencia?"
+        "¿Cuál es la historia de Piedra de San Martín?",
+        "¿Cuándo se construyó Piedra de San Martín?",
+        "¿Qué importancia histórica tiene Piedra de San Martín?",
+        "¿Qué pasó con Piedra de San Martín?"
       ]
     },
     {
-      "chunkKey": "S-033#poi.paseo-independencia.detalles",
+      "chunkKey": "S-033#poi.piedra-de-san-martin.detalles",
       "ordinal": 78,
-      "section": "Paseo Independencia — detalles",
+      "section": "Piedra de San Martín — detalles",
       "claimType": "context",
-      "text": "Paseo Independencia. Es un espacio público destinado al tránsito y al encuentro. Permite conocer sectores de la ciudad fuera del casco histórico. No se le atribuye antigüedad colonial sin evidencia. El mobiliario y las actividades pueden variar; comprueba las condiciones en el sitio.",
+      "text": "Piedra de San Martín.",
       "assistantScopes": [
         "tourist"
       ],
@@ -2098,25 +2101,25 @@
         "patrimonio",
         "turismo",
         "investigación 2026",
-        "espacio urbano",
-        "espacios urbanos"
+        "espacio natural",
+        "La Vela, naturaleza y miradores"
       ],
       "poiSlugs": [
-        "paseo-independencia"
+        "piedra-de-san-martin"
       ],
       "questions": [
-        "¿Qué puedo ver en Paseo Independencia?",
-        "¿Qué datos curiosos tiene Paseo Independencia?",
-        "¿Qué características tiene Paseo Independencia?",
-        "¿Qué lo hace importante? Paseo Independencia"
+        "¿Qué puedo ver en Piedra de San Martín?",
+        "¿Qué datos curiosos tiene Piedra de San Martín?",
+        "¿Qué características tiene Piedra de San Martín?",
+        "¿Qué lo hace importante? Piedra de San Martín"
       ]
     },
     {
-      "chunkKey": "S-033#poi.paseo-independencia.visita",
+      "chunkKey": "S-033#poi.piedra-de-san-martin.visita",
       "ordinal": 79,
-      "section": "Paseo Independencia — visita",
+      "section": "Piedra de San Martín — visita",
       "claimType": "context",
-      "text": "Paseo Independencia. Recorre de día y verifica mantenimiento, iluminación, accesibilidad y actividades programadas. Usa las áreas peatonales y mantente atento al tránsito. Horarios y servicios están por confirmar. Fuentes citadas en la ficha: google.com.",
+      "text": "Piedra de San Martín. La gente dice que este destino ofrece paisajes hermosos y es un lugar estupendo para tomar fotografías, especialmente durante los atardeceres. Mencionan que es un buen sitio para pasar tiempo en familia o en pareja. Otras personas dicen que el ambiente puede ser desolado. La ficha no tiene fuentes externas adicionales.",
       "assistantScopes": [
         "tourist"
       ],
@@ -2124,17 +2127,17 @@
         "patrimonio",
         "turismo",
         "investigación 2026",
-        "espacio urbano",
-        "espacios urbanos"
+        "espacio natural",
+        "La Vela, naturaleza y miradores"
       ],
       "poiSlugs": [
-        "paseo-independencia"
+        "piedra-de-san-martin"
       ],
       "questions": [
-        "¿Cómo visito Paseo Independencia?",
-        "¿Qué recomendaciones hay para visitar Paseo Independencia?",
-        "¿Cuál es el horario de Paseo Independencia?",
-        "¿Cuánto cuesta entrar a Paseo Independencia?"
+        "¿Cómo visito Piedra de San Martín?",
+        "¿Qué recomendaciones hay para visitar Piedra de San Martín?",
+        "¿Cuál es el horario de Piedra de San Martín?",
+        "¿Cuánto cuesta entrar a Piedra de San Martín?"
       ]
     },
     {
@@ -2242,8 +2245,113 @@
       ]
     },
     {
-      "chunkKey": "S-033#poi.plaza-bolivar-de-coro.que-es",
+      "chunkKey": "S-033#poi.plaza-bicentenario.que-es",
       "ordinal": 84,
+      "section": "Plaza Bicentenario — que-es",
+      "claimType": "context",
+      "text": "Plaza Bicentenario es un lugar de espacio urbano en el circuito espacios urbanos. Dirección registrada: Paseo Independencia, Coro. El 24 de junio de 1821 se libró la decisiva Batalla de Carabobo, un enfrentamiento clave liderado por el Libertador Simón Bolívar y sus divisiones comandadas por José Antonio Páez, Manuel Cedeño y Ambrosio Plaza, donde el ejército patriota derrotó estratégicamente a las fuerzas realistas de Miguel de la Torre para sellar de manera definitiva la independencia de Venezuela y abrir el camino hacia la liberación del resto de Sudamérica. Con el objetivo de mantener viva la memoria de esta gesta heroica al cumplirse doscientos años de aquel triunfo, se construyó la Plaza Bicentenario de Coro como un espacio cívico y cultural fundamental para la identidad falconiana, ya que no solo rinde homenaje permanente a los próceres que forjaron la libertad mediante su estatua pedestre de Bolívar y su simbología patria, sino que también funciona como un punto de encuentro donde las nuevas generaciones pueden conectar con su herencia histórica, reflexionar sobre los valores de soberanía y participar en actos ciudadanos que fortalecen el sentido de pertenencia en la ciudad. También se le conoce como Paseo Independencia.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "espacio urbano",
+        "espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-bicentenario"
+      ],
+      "questions": [
+        "¿Qué es Plaza Bicentenario?",
+        "¿Dónde está Plaza Bicentenario?",
+        "Cuéntame sobre Plaza Bicentenario",
+        "¿Qué hace especial a Plaza Bicentenario?",
+        "¿Qué es Paseo Independencia?"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.plaza-bicentenario.historia",
+      "ordinal": 85,
+      "section": "Plaza Bicentenario — historia",
+      "claimType": "historical",
+      "text": "Plaza Bicentenario. El paseo forma parte de la ciudad contemporánea y de sus lugares de encuentro. No debe atribuírsele una antigüedad colonial sin evidencia. Su historia urbana está pendiente de documentación específica. El valor de la ficha es práctico: ayuda a recorrerlo y a entenderlo como espacio de recreación dentro de Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "espacio urbano",
+        "espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-bicentenario"
+      ],
+      "questions": [
+        "¿Cuál es la historia de Plaza Bicentenario?",
+        "¿Cuándo se construyó Plaza Bicentenario?",
+        "¿Qué importancia histórica tiene Plaza Bicentenario?",
+        "¿Qué pasó con Plaza Bicentenario?"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.plaza-bicentenario.detalles",
+      "ordinal": 86,
+      "section": "Plaza Bicentenario — detalles",
+      "claimType": "context",
+      "text": "Plaza Bicentenario. Es un espacio público destinado al encuentro. No se le atribuye antigüedad colonial sin evidencia. Un ambiente acogedor, con buena atención y comida con sabor único",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "espacio urbano",
+        "espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-bicentenario"
+      ],
+      "questions": [
+        "¿Qué puedo ver en Plaza Bicentenario?",
+        "¿Qué datos curiosos tiene Plaza Bicentenario?",
+        "¿Qué características tiene Plaza Bicentenario?",
+        "¿Qué lo hace importante? Plaza Bicentenario"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.plaza-bicentenario.visita",
+      "ordinal": 87,
+      "section": "Plaza Bicentenario — visita",
+      "claimType": "context",
+      "text": "Plaza Bicentenario. Recorre de día y verifica mantenimiento, iluminación, accesibilidad y actividades programadas. Usa las áreas peatonales y mantente atento al tránsito. Horarios y servicios están por confirmar. Fuentes citadas en la ficha: google.com.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "espacio urbano",
+        "espacios urbanos"
+      ],
+      "poiSlugs": [
+        "plaza-bicentenario"
+      ],
+      "questions": [
+        "¿Cómo visito Plaza Bicentenario?",
+        "¿Qué recomendaciones hay para visitar Plaza Bicentenario?",
+        "¿Cuál es el horario de Plaza Bicentenario?",
+        "¿Cuánto cuesta entrar a Plaza Bicentenario?"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.plaza-bolivar-de-coro.que-es",
+      "ordinal": 88,
       "section": "Plaza Bolívar de Coro — que-es",
       "claimType": "context",
       "text": "Plaza Bolívar de Coro es un lugar de espacio urbano en el circuito casco histórico, espacios urbanos. Dirección registrada: Casco histórico de Coro, frente a la Catedral. La Plaza Bolívar de Coro es la plaza central del casco histórico y se encuentra frente a la Catedral. Su origen se relaciona con el trazado urbano colonial y con funciones cívicas, religiosas y comerciales. La plaza está fuera de los límites actuales del bien UNESCO según la documentación consultada, aunque forma parte de su contexto histórico. Su valor está en la relación visual con la Catedral, el monumento a Bolívar y las casas del entorno.",
@@ -2269,7 +2377,7 @@
     },
     {
       "chunkKey": "S-033#poi.plaza-bolivar-de-coro.historia",
-      "ordinal": 85,
+      "ordinal": 89,
       "section": "Plaza Bolívar de Coro — historia",
       "claimType": "historical",
       "text": "Plaza Bolívar de Coro. La plaza permite leer la estructura histórica de la ciudad: el templo, el espacio público y las edificaciones circundantes. UNESCO identifica la Plaza Bolívar y la Catedral como atributos relevantes que no están incluidos dentro de los límites actuales del bien inscrito. Su uso cívico y religioso se mantiene. El mobiliario, la vegetación y el estado actual deben registrarse en una visita reciente.",
@@ -2295,7 +2403,7 @@
     },
     {
       "chunkKey": "S-033#poi.plaza-bolivar-de-coro.detalles",
-      "ordinal": 86,
+      "ordinal": 90,
       "section": "Plaza Bolívar de Coro — detalles",
       "claimType": "context",
       "text": "Plaza Bolívar de Coro. Se encuentra frente a la Catedral de Santa Ana. Es punto de orientación y encuentro en el centro de Coro. UNESCO señala que la Plaza Bolívar no forma parte de los límites actuales del bien inscrito. Su relación con la Catedral y las casas del entorno define el paisaje de la plaza.",
@@ -2321,7 +2429,7 @@
     },
     {
       "chunkKey": "S-033#poi.plaza-bolivar-de-coro.visita",
-      "ordinal": 87,
+      "ordinal": 91,
       "section": "Plaza Bolívar de Coro — visita",
       "claimType": "context",
       "text": "Plaza Bolívar de Coro. Úsala como punto de partida de un recorrido peatonal y visita con la Catedral y las calles patrimoniales cercanas. Respeta las actividades cívicas y comunitarias, cuida las áreas verdes y considera el sol y el calor. Horarios y accesibilidad están por confirmar. Fuentes citadas en la ficha: whc.unesco.org, es.wikipedia.org.",
@@ -2347,7 +2455,7 @@
     },
     {
       "chunkKey": "S-033#poi.teatro-armonia.que-es",
-      "ordinal": 88,
+      "ordinal": 92,
       "section": "Teatro Armonía — que-es",
       "claimType": "context",
       "text": "Teatro Armonía es un lugar de espacio urbano en el circuito casco histórico, espacios urbanos. Dirección registrada: Casco histórico de Coro, municipio Miranda. El Teatro Armonía es un espacio cultural de Coro dedicado a las artes escénicas y musicales. Su primera sede fue inaugurada en 1891 por iniciativa de sociedades culturales locales. El edificio original sufrió un incendio en 1945. La sede actual fue inaugurada en 1999 y funciona como complejo cultural vinculado a la Orquesta Sinfónica de Falcón. No debe confundirse arquitectónicamente con el teatro decimonónico desaparecido: la sede contemporánea tiene una concepción moderna.",
@@ -2373,7 +2481,7 @@
     },
     {
       "chunkKey": "S-033#poi.teatro-armonia.historia",
-      "ordinal": 89,
+      "ordinal": 93,
       "section": "Teatro Armonía — historia",
       "claimType": "historical",
       "text": "Teatro Armonía. El Teatro Armonía nació en 1891 como iniciativa de sociedades culturales de Coro. El incendio de 1945 destruyó el edificio original. La sede actual se inauguró en 1999 y retomó la función de espacio para la música y las artes escénicas. Su historia permite explicar la continuidad de la vida cultural de la ciudad más allá del patrimonio colonial. La programación y la relación actual con la Orquesta Sinfónica de Falcón deben confirmarse con la administración.",
@@ -2399,7 +2507,7 @@
     },
     {
       "chunkKey": "S-033#poi.teatro-armonia.detalles",
-      "ordinal": 90,
+      "ordinal": 94,
       "section": "Teatro Armonía — detalles",
       "claimType": "context",
       "text": "Teatro Armonía. La primera sede fue inaugurada en 1891. El edificio original sufrió un incendio en 1945. La sede actual fue inaugurada en 1999. Funciona como complejo cultural vinculado a la Orquesta Sinfónica de Falcón. No debe confundirse la sede actual con el teatro decimonónico desaparecido.",
@@ -2425,7 +2533,7 @@
     },
     {
       "chunkKey": "S-033#poi.teatro-armonia.visita",
-      "ordinal": 91,
+      "ordinal": 95,
       "section": "Teatro Armonía — visita",
       "claimType": "context",
       "text": "Teatro Armonía. Consulta cartelera, funciones, taquilla, accesibilidad y visitas antes de ir. La experiencia es especialmente recomendable durante conciertos o presentaciones. Horarios y tarifas dependen de cada evento. Fuentes citadas en la ficha: google.com.",
@@ -2447,6 +2555,111 @@
         "¿Qué recomendaciones hay para visitar Teatro Armonía?",
         "¿Cuál es el horario de Teatro Armonía?",
         "¿Cuánto cuesta entrar a Teatro Armonía?"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.virgen-de-santa-ana-de-coro.que-es",
+      "ordinal": 96,
+      "section": "Virgen de Santa Ana de Coro — que-es",
+      "claimType": "context",
+      "text": "Virgen de Santa Ana de Coro es un lugar de monumento religioso en el circuito naturaleza y miradores. El Mirador de Caujarao en Coro, Falcón, es uno de los lugares más recomendados para quienes buscan fotos hermosas y una vista panorámica de la ciudad. Ubicado en la salida de Coro por la vía a Churuguara, este mirador ofrece una perspectiva única del paisaje urbano y del cielo que cambia de color durante el atardecer. Para llegar al mirador hay que subir una escalinata de 160 escalones. Aunque puede parecer cansado, el esfuerzo vale la pena porque cada paso acerca a una de las vistas más bonitas de Santa Ana de Coro. Al llegar arriba, el panorama permite ver gran parte de la ciudad y el entorno del estado Falcón. En el mirador se encuentran dos monumentos importantes. Frente a frente están la Virgen de Santa Ana de Coro y el monumento Ali Primera. Esta combinación de monumentos y la vista panorámica hacen del lugar un punto muy popular para tomar fotografías. El cielo cambia de color y crea un fondo espectacular para las fotos. Sin embargo, muchos recomiendan visitar el mirador en la noche, cuando la ciudad se ilumina y las imágenes con flash quedan aún más llamativas. El Mirador de Caujarao se ha convertido en un sitio turístico conocido en Coro, especialmente para quienes buscan fotos del mirador, vistas de la ciudad o imágenes del monumento de la Virgen de Santa Ana de Coro. Si estás en Coro o en la zona de Punto Fijo, este mirador es uno de los lugares que no puedes perderte para disfrutar de una vista diferente de la ciudad. También se le conoce como Virgen de Santa Ana o Mirador de Caujarao.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "monumento religioso",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "virgen-de-santa-ana-de-coro"
+      ],
+      "questions": [
+        "¿Qué es Virgen de Santa Ana de Coro?",
+        "¿Dónde está Virgen de Santa Ana de Coro?",
+        "Cuéntame sobre Virgen de Santa Ana de Coro",
+        "¿Qué hace especial a Virgen de Santa Ana de Coro?",
+        "¿Qué es Virgen de Santa Ana?"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.virgen-de-santa-ana-de-coro.historia",
+      "ordinal": 97,
+      "section": "Virgen de Santa Ana de Coro — historia",
+      "claimType": "historical",
+      "text": "Virgen de Santa Ana de Coro. Sitio hermoso para actividades tranquilas en familia y disfrutar de la paz y brisa con excelente vistas panorámicas a la ciudad de Coro",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "monumento religioso",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "virgen-de-santa-ana-de-coro"
+      ],
+      "questions": [
+        "¿Cuál es la historia de Virgen de Santa Ana de Coro?",
+        "¿Cuándo se construyó Virgen de Santa Ana de Coro?",
+        "¿Qué importancia histórica tiene Virgen de Santa Ana de Coro?",
+        "¿Qué pasó con Virgen de Santa Ana de Coro?"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.virgen-de-santa-ana-de-coro.detalles",
+      "ordinal": 98,
+      "section": "Virgen de Santa Ana de Coro — detalles",
+      "claimType": "context",
+      "text": "Virgen de Santa Ana de Coro.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "monumento religioso",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "virgen-de-santa-ana-de-coro"
+      ],
+      "questions": [
+        "¿Qué puedo ver en Virgen de Santa Ana de Coro?",
+        "¿Qué datos curiosos tiene Virgen de Santa Ana de Coro?",
+        "¿Qué características tiene Virgen de Santa Ana de Coro?",
+        "¿Qué lo hace importante? Virgen de Santa Ana de Coro"
+      ]
+    },
+    {
+      "chunkKey": "S-033#poi.virgen-de-santa-ana-de-coro.visita",
+      "ordinal": 99,
+      "section": "Virgen de Santa Ana de Coro — visita",
+      "claimType": "context",
+      "text": "Virgen de Santa Ana de Coro. La ficha no tiene fuentes externas adicionales.",
+      "assistantScopes": [
+        "tourist"
+      ],
+      "topics": [
+        "patrimonio",
+        "turismo",
+        "investigación 2026",
+        "monumento religioso",
+        "naturaleza y miradores"
+      ],
+      "poiSlugs": [
+        "virgen-de-santa-ana-de-coro"
+      ],
+      "questions": [
+        "¿Cómo visito Virgen de Santa Ana de Coro?",
+        "¿Qué recomendaciones hay para visitar Virgen de Santa Ana de Coro?",
+        "¿Cuál es el horario de Virgen de Santa Ana de Coro?",
+        "¿Cuánto cuesta entrar a Virgen de Santa Ana de Coro?"
       ]
     }
   ]

@@ -234,6 +234,36 @@
       "status": "pending-verification"
     },
     {
+      "file": "plaza-bicentenario.png",
+      "poiSlug": "plaza-bicentenario",
+      "poiTitle": "Plaza Bicentenario",
+      "author": "Responsable del proyecto FalconSync",
+      "license": "Uso autorizado por el autor",
+      "licenseUrl": null,
+      "sourceUrl": null,
+      "status": "credited"
+    },
+    {
+      "file": "piedra-de-san-martin.png",
+      "poiSlug": "piedra-de-san-martin",
+      "poiTitle": "Piedra de San Martín",
+      "author": "Responsable del proyecto FalconSync",
+      "license": "Uso autorizado por el autor",
+      "licenseUrl": null,
+      "sourceUrl": null,
+      "status": "credited"
+    },
+    {
+      "file": "virgen-de-santa-ana-de-coro.png",
+      "poiSlug": "virgen-de-santa-ana-de-coro",
+      "poiTitle": "Virgen de Santa Ana de Coro",
+      "author": "Responsable del proyecto FalconSync",
+      "license": "Uso autorizado por el autor",
+      "licenseUrl": null,
+      "sourceUrl": null,
+      "status": "credited"
+    },
+    {
       "file": "catedral-de-coro-02.jpg",
       "poiSlug": "catedral-de-coro",
       "poiTitle": "Catedral de Coro",

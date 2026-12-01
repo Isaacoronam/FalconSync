@@ -26,6 +26,7 @@
     "legal:anchor": "node scripts/consentAnchor.js",
     "legal:purge": "node scripts/purgeLegalData.js",
     "audit:images": "node scripts/auditImageRights.js",
+    "panoramas:import": "node scripts/importPanoramas.js",
     "mail:assets": "node scripts/generateEmailAssets.js",
     "mail:preview": "node scripts/previewEmail.js",
     "rag:ingest": "node scripts/ingestRagCorpus.js",

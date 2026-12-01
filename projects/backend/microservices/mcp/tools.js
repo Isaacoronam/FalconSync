@@ -59,9 +59,7 @@ function reportSummary(report, location = null) {
     state: report.state,
     createdAt: report.createdAt,
     sourceChannel: report.sourceChannel ?? 'telegram',
-    location: location
-      ? { slug: location.slug, title: location.title }
-      : null,
+    location: location ? { slug: location.slug, title: location.title } : null,
   };
 }
 
@@ -73,18 +71,19 @@ function nextStepFor(report) {
 
 function requireReportHistory(user) {
   if (!hasCapability(user, 'report.read.own')) {
-    throw new HttpError(
-      403,
-      'FORBIDDEN',
-      'Tu cuenta no tiene permiso para consultar incidencias.',
-    );
+    throw new HttpError(403, 'FORBIDDEN', 'Tu cuenta no tiene permiso para consultar incidencias.');
   }
 }
 
-export async function consultarGuia({ pregunta, contextLocationId }) {
+export async function consultarGuia({ pregunta, contextLocationId, telegramChatId }) {
   const question = requireText(pregunta, 'La pregunta', { min: 2, max: 2000 });
 
-  return queryAssistant({ question, contextLocationId }, 'tourist');
+  return queryAssistant(
+    { question, contextLocationId },
+    'tourist',
+    null,
+    telegramChatId ? { channelKey: telegramChatId } : {},
+  );
 }
 
 export async function buscarLugar({ texto, limite = 5 }) {
@@ -165,11 +164,7 @@ export async function estadoVinculo({ telegramUserId }) {
   };
 }
 
-export async function vincularTelegram({
-  codigo,
-  telegramUserId,
-  chatId,
-}) {
+export async function vincularTelegram({ codigo, telegramUserId, chatId }) {
   return redeemLinkCode({
     code: codigo,
     externalId: requireText(telegramUserId, 'telegramUserId', {
@@ -181,9 +176,7 @@ export async function vincularTelegram({
 }
 
 export async function desvincularTelegram({ telegramUserId }) {
-  return unlinkExternal(
-    requireText(telegramUserId, 'telegramUserId', { min: 1, max: 64 }),
-  );
+  return unlinkExternal(requireText(telegramUserId, 'telegramUserId', { min: 1, max: 64 }));
 }
 
 export async function crearIncidencia({
@@ -304,11 +297,7 @@ export async function crearIncidencia({
   };
 }
 
-export async function consultarMisIncidencias({
-  telegramUserId,
-  page = 1,
-  limit = 5,
-}) {
+export async function consultarMisIncidencias({ telegramUserId, page = 1, limit = 5 }) {
   const externalId = requireText(telegramUserId, 'telegramUserId', {
     min: 1,
     max: 64,
@@ -358,11 +347,7 @@ export async function consultarIncidencia({ telegramUserId, reportId }) {
   const id = requireText(reportId, 'reportId', { min: 1, max: 64 });
 
   if (!mongoose.isValidObjectId(id)) {
-    throw new HttpError(
-      404,
-      'REPORT_NOT_FOUND',
-      'No se encontró la incidencia indicada.',
-    );
+    throw new HttpError(404, 'REPORT_NOT_FOUND', 'No se encontró la incidencia indicada.');
   }
 
   const { user } = await requireLinkedIdentity(externalId);

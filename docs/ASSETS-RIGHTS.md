@@ -12,12 +12,23 @@ Fuente: `projects/frontend/src/assets/images/locations/manifest.json`.
 
 | Estado | Cantidad | Significado |
 |---|---:|---|
-| `credited` | 25 | Autor, licencia CC BY-SA y página de origen declarados |
+| `credited` | 28 | Autor, licencia y origen declarados |
 | `pending-verification` | 18 | Suministradas por el equipo, sin autoría ni licencia confirmadas |
-| Total | 43 | Inventario de fotografías de POI |
+| Total | 46 | Inventario de fotografías de POI |
 
-Las 25 acreditadas provienen de Wikimedia Commons con licencias CC BY-SA 3.0 o 4.0. La ficha
-del lugar muestra el crédito y el enlace a la licencia.
+Las 25 acreditadas originales provienen de Wikimedia Commons con licencias CC BY-SA 3.0 o 4.0.
+El 2026-11-30 se añadieron tres imágenes del responsable del proyecto (`plaza-bicentenario.png`,
+`piedra-de-san-martin.png` y `virgen-de-santa-ana-de-coro.png`), con autoría y autorización
+declaradas. La ficha del lugar muestra el crédito y el enlace a la licencia.
+
+### 1.1 Escenas 360 publicadas
+
+El 2026-11-30 se publicaron 23 escenas equirectangulares de 2048×1024 con autoría
+«Responsable del proyecto FalconSync» y la declaración «Uso autorizado por el autor». El
+responsable confirmó que las fotografías son propias. La escena de Plaza Bicentenario conserva
+personas visibles, incluidas personas menores de edad; se publicó tal como la entregó el
+responsable y requiere revisión antes de una difusión externa. Las demás escenas con personas
+deben revisarse con el mismo criterio.
 
 ## 2. Imágenes que no se publican
 
@@ -54,6 +65,11 @@ npm --prefix projects/backend run audit:images
 
 `seed:sync` actualiza `images` e `imageCredits` de los POI y retira las pendientes.
 `audit:images` falla si una imagen pendiente reaparece en un POI o aventura publicada.
+
+> **Estado local 2026-11-30:** la base 27018 todavía conserva 18 fotografías de popup
+> marcadas `pending-verification` en `locations.images`. `audit:images` las reporta y no debe
+> confundirse con las 23 escenas 360, que sí tienen autoría declarada. Antes de un despliegue
+> externo hay que ejecutar `seed:sync` o reemplazar esas 18 imágenes por alternativas acreditadas.
 
 También se cambiaron la portada y la insignia de la Ruta del Casco Histórico, que apuntaban a
 `catedral-de-coro.jpg` y `arco-de-la-federacion.jpg`; ahora usan fotografías acreditadas de la

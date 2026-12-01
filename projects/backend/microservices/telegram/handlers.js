@@ -30,6 +30,7 @@ function linkHelp(webUrl) {
 const PRIVACY_TEXT = [
   'Privacidad:',
   '• Uso tus mensajes para responder y, si lo pides, crear reportes de conservación.',
+  '• Guardo temporalmente hasta 6 preguntas y respuestas, con sus fuentes si las hubo, durante 24 horas desde tu última interacción.',
   '• Telegram procesa los mensajes enviados por este canal.',
   '• FalconSync guarda tu ID de Telegram y el vínculo con tu cuenta; nunca tu contraseña.',
   '• Puedes desvincularte con /desvincular.',
@@ -77,9 +78,7 @@ function categoryKeyboard() {
 }
 
 function confirmationKeyboard() {
-  return new InlineKeyboard()
-    .text('Confirmar', 'report:confirm')
-    .text('Cancelar', 'report:cancel');
+  return new InlineKeyboard().text('Confirmar', 'report:confirm').text('Cancelar', 'report:cancel');
 }
 
 function routeKeyboard(routes) {
@@ -165,15 +164,10 @@ function userFacingError(error, fallback, webUrl) {
   return fallback;
 }
 
-export function registerHandlers(bot, {
-  mcp,
-  sessions,
-  limiter,
-  limits,
-  linkCodeTtlMinutes,
-  webUrl,
-  logger = console,
-}) {
+export function registerHandlers(
+  bot,
+  { mcp, sessions, limiter, limits, linkCodeTtlMinutes, webUrl, logger = console },
+) {
   const userError = (error, fallback) => userFacingError(error, fallback, webUrl);
 
   async function requirePrivate(ctx) {
@@ -222,7 +216,11 @@ export function registerHandlers(bot, {
     }
 
     try {
-      const answer = await mcp.callTool('consultar_guia', { pregunta: question });
+      const chatId = chatIdOf(ctx);
+      const answer = await mcp.callTool('consultar_guia', {
+        pregunta: question,
+        ...(chatId ? { telegramChatId: chatId } : {}),
+      });
       await replyLong(ctx, formatGuideAnswer(answer), {
         reply_markup: answer.answerType === 'greeting' ? mainMenu() : undefined,
       });
@@ -359,15 +357,9 @@ export function registerHandlers(bot, {
       return;
     }
 
-    await ctx.reply(
-      'Comparte tu ubicación y te muestro los lugares publicados a menos de 2 km.',
-      {
-        reply_markup: new Keyboard()
-          .requestLocation('Compartir ubicación')
-          .resized()
-          .oneTime(),
-      },
-    );
+    await ctx.reply('Comparte tu ubicación y te muestro los lugares publicados a menos de 2 km.', {
+      reply_markup: new Keyboard().requestLocation('Compartir ubicación').resized().oneTime(),
+    });
   }
 
   async function showNearby(ctx, latitude, longitude) {
@@ -382,9 +374,7 @@ export function registerHandlers(bot, {
       });
     } catch (error) {
       logger.error('[telegram] Error al buscar lugares cercanos:', error);
-      await ctx.reply(
-        userError(error, 'No pude buscar lugares cercanos. Inténtalo de nuevo.'),
-      );
+      await ctx.reply(userError(error, 'No pude buscar lugares cercanos. Inténtalo de nuevo.'));
     }
   }
 
@@ -520,7 +510,10 @@ export function registerHandlers(bot, {
     } catch (error) {
       logger.error('[telegram] Error al crear incidencia:', error);
       await ctx.reply(
-        userError(error, 'No pude registrar la incidencia. Inténtalo de nuevo o escribe /cancelar.'),
+        userError(
+          error,
+          'No pude registrar la incidencia. Inténtalo de nuevo o escribe /cancelar.',
+        ),
       );
     }
   }
@@ -533,6 +526,10 @@ export function registerHandlers(bot, {
   }
 
   async function listReports(ctx, page = 1) {
+    if (!(await requirePrivate(ctx))) {
+      return;
+    }
+
     const status = await ensureLinked(ctx);
     if (!status) {
       return;
@@ -554,6 +551,10 @@ export function registerHandlers(bot, {
   }
 
   async function showReport(ctx, reportId) {
+    if (!(await requirePrivate(ctx))) {
+      return;
+    }
+
     const status = await ensureLinked(ctx);
     if (!status) {
       return;
@@ -630,9 +631,7 @@ export function registerHandlers(bot, {
     }
 
     const telegramUserId = userIdOf(ctx);
-    if (
-      !limiter.consume('link', telegramUserId, 10, 60 * 60 * 1000)
-    ) {
+    if (!limiter.consume('link', telegramUserId, 10, 60 * 60 * 1000)) {
       await ctx.reply(
         'Has intentado vincular demasiadas veces. Espera una hora o genera un código nuevo desde tu perfil.',
       );
@@ -656,6 +655,10 @@ export function registerHandlers(bot, {
   }
 
   async function askUnlink(ctx) {
+    if (!(await requirePrivate(ctx))) {
+      return;
+    }
+
     const status = await ensureLinked(ctx);
     if (!status) {
       return;
@@ -672,6 +675,10 @@ export function registerHandlers(bot, {
   }
 
   async function unlinkAccount(ctx) {
+    if (!(await requirePrivate(ctx))) {
+      return;
+    }
+
     try {
       await mcp.callTool('desvincular_telegram', {
         telegramUserId: userIdOf(ctx),

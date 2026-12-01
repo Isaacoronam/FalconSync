@@ -98,7 +98,9 @@ La regla se aplica en tres capas:
 - **Controlador administrativo:** validación previa con mensajes de error legibles.
 - **Formulario Angular:** bloqueo antes de enviar la petición.
 
-Los 23 POI del seed se publicaron el 2026-11-07 tras una revisión documental. La fecha
+Los 23 POI originales del seed se publicaron el 2026-11-07 tras una revisión documental. El
+2026-11-30 se incorporaron Piedra de San Martín y Virgen de Santa Ana, y Paseo Independencia
+pasó a llamarse Plaza Bicentenario; el catálogo vigente tiene 25 POI publicados. La fecha
 `coordinateVerifiedAt` registra esa revisión, no una verificación en campo. Quince POI
 tienen nivel `single-source`; el Parque Nacional Médanos de Coro queda como `unverified`
 porque su coordenada es aproximada. La verificación en campo sigue pendiente para todo el
@@ -149,7 +151,7 @@ etiqueta.
 
 ## Seed
 
-El seed contiene 23 POI: **23 publicados y 0 borradores**. El mapa muestra los 23.
+El seed contiene 25 POI: **25 publicados y 1 borrador fuera del catálogo**. El mapa muestra los 25.
 
 | Comando | Comportamiento |
 |---|---|
@@ -213,7 +215,9 @@ Los 6 tienen `coordinateVerifiedAt=2026-11-06T00:00:00.000Z`,
 | Monumento de las Madres | `monument` | `espacios-urbanos` | `[-69.6441837, 11.4316237]` | Google Maps, referencia del paseo | `monumento-de-las-madres-coro.jpg` |
 | Teatro Armonía | `urban` | `casco-historico`, `espacios-urbanos` | `[-69.6821997, 11.4075936]` | Google Maps Plus Code `C859+24M` | `teatro-armonia.jpg` |
 | Gelatería El Sol | `commerce` | `casco-historico`, `comercio-servicios` | `[-69.6739281, 11.4012389]` | Google Maps Plus Code `C82G+FCW` | `Gelateria-el-sol.jpeg` |
-| Paseo Independencia | `urban` | `espacios-urbanos` | `[-69.6479324, 11.4229136]` | Google Maps Plus Code `C9F2+5R8` | `paseo-independencia-coro.jpg` |
+| Plaza Bicentenario | `urban` | `espacios-urbanos` | `[-69.6479324, 11.4229136]` | Google Maps Plus Code `C9F2+5R8` | `plaza-bicentenario.png` |
+| Piedra de San Martín | `nature` | `la-vela`, `naturaleza-miradores` | `[-69.560301, 11.479856]` | Google Maps, consulta directa | `piedra-de-san-martin.png` |
+| Virgen de Santa Ana de Coro | `religious` | `naturaleza-miradores` | `[-69.660873, 11.376925]` | Google Maps, consulta directa | `virgen-de-santa-ana-de-coro.png` |
 | Casa Museo Locos de la Vela | `museum` | `la-vela`, `museos` | `[-69.5749945, 11.4536306]` | Google Maps Plus Code `FC3G+F2X`; discrepancia de unos 100 m con la ficha “Casa Museo” | `Casa-Museo-Locos-de-la-Vela.jpg` |
 | Mirador Alí Primera | `viewpoint` | `naturaleza-miradores` | `[-69.6617382, 11.3761342]` | Google Maps Plus Code `98GQ+F82` | `mirador-ali-primera.jpg` |
 | Ciudad Deportiva | `service` | `espacios-urbanos`, `comercio-servicios` | `[-69.660002, 11.4208232]` | Google Maps Plus Code `C8CQ+8XH` | `ciudad-deportiva-coro.jpg` |
@@ -232,7 +236,7 @@ usa 100 m por la discrepancia documentada.
 - **Parque Nacional Médanos de Coro:** la referencia OpenStreetMap way 573233913
   corresponde a la vía Antigua Carretera, no a la entrada del parque. La coordenada es
   aproximada y se publicó con nivel `unverified` y radio de check-in de 200 m.
-- **Conservación:** los 23 POI tienen `conservationStatus=unknown`; no se encontró una
+- **Conservación:** los 25 POI tienen `conservationStatus=unknown`; no se encontró una
   fuente verificada de estado de conservación.
 - **Cruz de los Enconchados:** no se incluyó porque no se encontró una fuente
   cartográfica o documental confiable para su ubicación.
@@ -263,7 +267,9 @@ y se sirve en `/images/locations/manifest.json`.
 | `museo-alberto-herique-coro.jpg` | Museo Alberto Henríquez | Pendiente | Pendiente | Sin verificar |
 | `museo-diocesano-de-coro.jpg` | Museo Diocesano | Pendiente | Pendiente | Sin verificar |
 | `museo-guadalupano.jpg` | Museo Guadalupano | Pendiente | Pendiente | Sin verificar |
-| `paseo-independencia-coro.jpg` | Paseo Independencia | Pendiente | Pendiente | Sin verificar |
+| `plaza-bicentenario.png` | Plaza Bicentenario | Responsable del proyecto FalconSync | Uso autorizado por el autor | Acreditada |
+| `piedra-de-san-martin.png` | Piedra de San Martín | Responsable del proyecto FalconSync | Uso autorizado por el autor | Acreditada |
+| `virgen-de-santa-ana-de-coro.png` | Virgen de Santa Ana de Coro | Responsable del proyecto FalconSync | Uso autorizado por el autor | Acreditada |
 | `plaza-antillana-coro.jpg` | Plaza Antillana | Pendiente | Pendiente | Sin verificar |
 | `teatro-armonia.jpg` | Teatro Armonía | Pendiente | Pendiente | Sin verificar |
 | `Gelateria-el-sol.jpeg` | Gelatería El Sol | Pendiente | Pendiente | Sin verificar |
@@ -308,9 +314,9 @@ npm --prefix projects/backend run audit:images
 
 ## Mapa público y clustering
 
-- El mapa consume `/api/locations?includeProvisional=true` y recibe 23 POI publicados.
+- El mapa consume `/api/locations?includeProvisional=true` y recibe 25 POI publicados.
 - El mapa permite filtrar únicamente por categoría. Ya no hay marcadores provisionales.
-- Los 23 POI permiten detalle, búsqueda cercana y check-in por QR.
+- Los 25 POI permiten detalle, búsqueda cercana y check-in por QR.
 - Los marcadores se agrupan en píxeles con un radio de 52 px y se recalculan al mover el
   mapa. No se añadió una dependencia externa de clustering.
 - Al seleccionar una ficha de la lista, el POI elegido se separa del clúster, se centra y
@@ -347,12 +353,12 @@ Las pruebas nuevas cubren:
 - inclusión explícita de provisionales visibles y exclusión de borradores internos;
 - idempotencia del seed e incorporación de Gelatería El Sol al catálogo;
 - filtros públicos por circuito y etiqueta, con rechazo de valores desconocidos;
-- mapa público con 23 tarjetas, todas con imagen, filtros solo por categoría, sin avisos de
+- mapa público con 25 tarjetas, todas con imagen, filtros solo por categoría, sin avisos de
   provisionalidad ni Mirador del Pueblo.
 
 ## Límites y pendientes
 
-- La verificación en campo de los 23 POI sigue pendiente; `coordinateVerifiedAt` registra
+- La verificación en campo de los 25 POI sigue pendiente; `coordinateVerifiedAt` registra
   revisión documental, no visita al lugar.
 - El Parque Nacional Médanos de Coro tiene una coordenada aproximada y nivel `unverified`;
   Casa Museo Locos de la Vela mantiene una discrepancia documentada de unos 100 m.

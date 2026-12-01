@@ -1,12 +1,19 @@
 import { POI_BADGE_ASSETS, poiBadgeAsset } from './poi-badge.model';
 
 describe('POI_BADGE_ASSETS', () => {
-  it('mapea los 23 POI activos a 23 archivos distintos', () => {
+  it('mapea los 25 POI activos a 25 archivos distintos y conserva el alias legado', () => {
     const entries = Object.entries(POI_BADGE_ASSETS);
+    const aliasEntries = entries.filter(([slug]) => slug === 'paseo-independencia');
+    const activeEntries = entries.filter(([slug]) => slug !== 'paseo-independencia');
 
-    expect(entries).toHaveLength(23);
-    expect(new Set(entries.map(([, asset]) => asset)).size).toBe(23);
-    expect(entries.every(([slug, asset]) => asset.endsWith(`/${slug}.png`))).toBe(true);
+    expect(entries).toHaveLength(26);
+    expect(activeEntries).toHaveLength(25);
+    expect(new Set(entries.map(([, asset]) => asset)).size).toBe(25);
+    expect(
+      activeEntries.every(([slug, asset]) => asset.endsWith(`/${slug}.png`)),
+    ).toBe(true);
+    expect(aliasEntries).toHaveLength(1);
+    expect(aliasEntries[0][1]).toBe('images/badges/pois/plaza-bicentenario.png');
   });
 
   it('resuelve el slug real del POI y devuelve null para un slug desconocido', () => {

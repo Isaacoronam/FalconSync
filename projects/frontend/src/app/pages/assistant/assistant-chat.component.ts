@@ -121,6 +121,7 @@ export class AssistantChatComponent implements OnInit {
   );
   protected readonly characterCount = computed(() => this.draft().length);
   private conversationId: string | null = null;
+  private touristConversationId: string | null = this.readTouristConversationId();
   /** Último lugar de una respuesta turística. Vive solo en memoria. */
   private trackedPlace: Pick<AssistantPoi, 'id' | 'title'> | null = null;
   /** Cambia al cambiar de modo para descartar respuestas de la conversación anterior. */
@@ -206,6 +207,12 @@ export class AssistantChatComponent implements OnInit {
     this.submitQuestion(option.title.trim(), option.id);
   }
 
+  protected requestSources(message: ChatMessage): void {
+    if (message.turnId) {
+      this.submitQuestion('¿Y la fuente?', undefined, false, message.turnId);
+    }
+  }
+
   protected onEnter(event: Event): void {
     if (!(event instanceof KeyboardEvent) || event.shiftKey) {
       return;
@@ -251,7 +258,12 @@ export class AssistantChatComponent implements OnInit {
    * Envía una pregunta al modo activo. `contextLocationId` solo viaja en turismo.
    * Si `fromComposer` es true, el borrador se limpia al recibir la respuesta.
    */
-  private submitQuestion(question: string, contextLocationId?: string, fromComposer = false): void {
+  private submitQuestion(
+    question: string,
+    contextLocationId?: string,
+    fromComposer = false,
+    sourceTurnId?: string,
+  ): void {
     if (!this.canUseChat() || this.sending() || question.length < 2 || question.length > 2000) {
       return;
     }
@@ -262,6 +274,10 @@ export class AssistantChatComponent implements OnInit {
       question,
       locale: 'es',
       ...(scope === 'tourist' && contextLocationId ? { contextLocationId } : {}),
+      ...(scope === 'tourist' && this.touristConversationId
+        ? { conversationId: this.touristConversationId }
+        : {}),
+      ...(scope === 'tourist' && sourceTurnId ? { sourceTurnId } : {}),
       ...(scope === 'technical' && this.conversationId
         ? { conversationId: this.conversationId }
         : {}),
@@ -290,19 +306,26 @@ export class AssistantChatComponent implements OnInit {
               abstained: false,
               suggestions: [],
               options: [],
+              turnId: null,
+              showSources: false,
             },
             {
               id: this.nextMessageId(),
               role: 'assistant',
               content: data.answer,
-              citations: data.citations,
+              citations: scope === 'tourist' && !data.showSources ? [] : data.citations,
               abstained: data.abstained,
               suggestions: data.suggestions,
               options: data.options,
+              turnId: data.turnId ?? null,
+              showSources: scope === 'technical' || data.showSources === true,
             },
           ]);
           if (scope === 'technical') {
             this.conversationId = data.conversationId;
+          } else if (data.conversationId) {
+            this.touristConversationId = data.conversationId;
+            this.saveTouristConversationId(data.conversationId);
           }
           // Sin lugar nuevo se conserva el anterior como pista.
           if (scope === 'tourist' && data.poi) {
@@ -357,5 +380,19 @@ export class AssistantChatComponent implements OnInit {
   private nextMessageId(): string {
     this.messageSequence += 1;
     return `chat-message-${this.messageSequence}`;
+  }
+
+  private readTouristConversationId(): string | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+
+    return window.sessionStorage.getItem('falconsync.chivito.conversationId');
+  }
+
+  private saveTouristConversationId(conversationId: string): void {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem('falconsync.chivito.conversationId', conversationId);
+    }
   }
 }

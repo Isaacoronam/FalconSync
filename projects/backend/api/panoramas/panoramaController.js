@@ -21,6 +21,8 @@ const UPDATE_FIELDS = [
   'assetId',
   'visibility',
   'capturedAt',
+  'initialYaw',
+  'initialPitch',
   'license',
   'licenseUrl',
   'author',

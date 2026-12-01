@@ -6,6 +6,8 @@ export const ANSWER_TYPES = [
   'abstention',
   'clarification',
   'greeting',
+  'sources',
+  'source_clarification',
 ];
 
 export const ABSTENTION_REASONS = [

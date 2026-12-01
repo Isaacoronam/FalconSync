@@ -7,19 +7,19 @@
 | Estado | Verificación documental y actualización aplicada al seed y al corpus S-033. Las propuestas de §4 se integraron en `seeders/locationResearch.js`; las fichas públicas y el chatbot ya las usan |
 | Relacionados | [`FUENTES-RAG.md`](./FUENTES-RAG.md) v1.10, [`ADR/ADR-005-rag-fuentes.md`](./ADR/ADR-005-rag-fuentes.md), [`REQUISITOS.md`](./REQUISITOS.md) (RN-20 y RN-22) |
 
-> Alcance: los 23 POI del seed. Las afirmaciones se citan con los identificadores S-### de `FUENTES-RAG.md` §5.
+> Alcance: los 25 POI publicados. Las afirmaciones se citan con los identificadores S-### de `FUENTES-RAG.md` §5.
 > **Verificado**: lo confirma una fuente A, o dos fuentes independientes de nivel B o C. **Puntero**: aparece solo en Wikipedia o Wikivoyage. **Pendiente**: no hay fuente suficiente.
 
 ## 1. Resumen
 
-- **23 POI**, de los cuales **12 llevan la etiqueta `unesco`**. La ficha oficial contradice dos de ellos: Catedral de Coro y Plaza Bolívar. Los otros diez quedan pendientes del polígono oficial, que UNESCO todavía no publica.
+- **25 POI**, de los cuales **12 llevan la etiqueta `unesco`**. La ficha oficial contradice dos de ellos: Catedral de Coro y Plaza Bolívar. Los otros diez quedan pendientes del polígono oficial, que UNESCO todavía no publica.
 - **Fuera del bien, verificado:** Catedral de Coro y Plaza Bolívar.
 - **Natural:** Médanos de Coro y Parque Nacional Médanos de Coro. Se solapan (§3).
 - **Turísticos sin designación:** la mayoría (comercio, museos, espacio público, deporte, mirador). Están en el sistema porque son atractivos de la ciudad, no porque sean patrimonio.
 - **Prioridad alta:** el seed presenta el Museo Diocesano sin aclarar su estado. La última fuente (2018) lo describe cerrado al público.
 - **Historias:** la mayoría de los textos cita solo la ficha de UNESCO. Esta revisión añade fuentes de alta credibilidad y propone correcciones (§4).
 
-## 2. Tabla de los 23 POI
+## 2. Tabla de los 25 POI
 
 Códigos de estado según `FUENTES-RAG.md` §4: P-UNESCO-ENTORNO, P-UNESCO-FUERA, P-NACIONAL, NATURAL, TURÍSTICO.
 
@@ -43,11 +43,13 @@ Códigos de estado según `FUENTES-RAG.md` §4: P-UNESCO-ENTORNO, P-UNESCO-FUERA
 | 16 | Monumento de las Madres (`monumento-de-las-madres`) | Arte público | TURÍSTICO (sin designación) | No | En el Paseo Monseñor Iturriza, con una plaza dedicada a las madres, la entrada a los Médanos y una concha acústica (S-006) | Añadir ubicación y concha acústica. Autoría pendiente |
 | 17 | Teatro Armonía (`teatro-armonia`) | Cultural | TURÍSTICO (sin designación verificada) | No | Aprobado el 01/08/1890. Proyecto materializado el 05/12/1891 en la calle Talavera. Incendio del 31/07/1945. Reconstruido por el arquitecto José Espósito. Previsto como sede permanente de la Orquesta Sinfónica de Falcón. Capacidad aproximada de 730 espectadores (S-006) | Reescribir con su historia. Confirmar la dirección actual |
 | 18 | Gelatería El Sol (`heladeria-el-sol`) | Comercio | TURÍSTICO | No | Sin fuente de alta credibilidad | Mantener la cautela. Pendiente |
-| 19 | Paseo Independencia (`paseo-independencia`) | Espacio público | TURÍSTICO | No | Sin fuente verificada. S-006 menciona la avenida Independencia, que no es el mismo lugar | Pendiente |
+| 19 | Plaza Bicentenario (`plaza-bicentenario`, antes `paseo-independencia`) | Espacio público | TURÍSTICO | No | Plaza cívica con estatua ecuestre de Bolívar y conjunto de banderas; conmemora el Bicentenario de Carabobo. El nombre anterior se conserva como alias | Verificar fuentes y fecha de inauguración |
 | 20 | Casa Museo Locos de la Vela (`casa-museo-locos-de-la-vela`) | Museo | TURÍSTICO | No | La fiesta de Los Locos de La Vela se celebra el 28/12, en el marco de los Santos Inocentes. Participantes «Locaínas» con trajes multicolores. Premio al mejor traje junto al monumento a la bandera (S-008) | Pendiente sobre la casa-museo |
 | 21 | Mirador Alí Primera (`mirador-ali-primera`) | Mirador | TURÍSTICO | No | Alí Primera nació en Coro el 31/10/1941 (S-009; S-016 pendiente) | Confirmar instalaciones |
 | 22 | Ciudad Deportiva (`ciudad-deportiva`) | Deporte | TURÍSTICO | No | Puede corresponder al Complejo Polideportivo Libertador Simón Bolívar, en el Parque Los Orumos. Sede de los Juegos Juveniles de 1983 y remodelado en 2009 (S-006) | Confirmar el nombre oficial |
 | 23 | Plaza Antillana (`plaza-antillana`) | Urbano (La Vela) | P-UNESCO-ENTORNO (La Vela; sin polígono) | No | Escenario de los carnavales «Arena, Sol y Mar» (S-008) | Añadir el carnaval. No afirmar límites del bien |
+| 24 | Piedra de San Martín (`piedra-de-san-martin`) | Natural | TURÍSTICO | No | Roca costera cerca de La Vela; leyendas locales sobre su nombre | Añadir fuentes verificables; no presentar las leyendas como historia |
+| 25 | Virgen de Santa Ana de Coro (`virgen-de-santa-ana-de-coro`) | Religioso | TURÍSTICO | No | Estatua en el mirador de Caujarao, junto al Mirador Alí Primera | Añadir autoría y fecha; confirmar acceso |
 
 ## 3. Contradicciones y datos desactualizados
 

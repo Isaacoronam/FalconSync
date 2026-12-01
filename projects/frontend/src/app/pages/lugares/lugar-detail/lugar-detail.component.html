@@ -19,16 +19,31 @@
           }
         </p>
         <h1>{{ place.title }}</h1>
+
+        @if (poiBadgeAsset(place.slug); as badge) {
+          <figure class="lugar-article__badge">
+            <img
+              [src]="badge"
+              [alt]="'Insignia de ' + place.title"
+              width="152"
+              height="152"
+              decoding="async"
+              (error)="onBadgeError($event)"
+            />
+            <figcaption>Insignia del lugar</figcaption>
+          </figure>
+        }
+
         <p class="lugar-article__summary">{{ place.description }}</p>
         @if (place.address) {
           <p class="lugar-article__address">{{ place.address }}</p>
         }
         <div class="lugar-article__actions">
-          <button class="button button--primary button--small" type="button" (click)="share(place)">
+          <button class="button button--primary" type="button" (click)="share(place)">
             Compartir este lugar
           </button>
           <a
-            class="button button--ghost button--small"
+            class="button button--ghost"
             [href]="mapUrl(place)"
             target="_blank"
             rel="noopener noreferrer"
@@ -43,20 +58,6 @@
           <p class="form-error" role="alert">{{ shareError() }}</p>
         }
       </div>
-
-      @if (poiBadgeAsset(place.slug); as badge) {
-        <figure class="lugar-article__badge">
-          <img
-            [src]="badge"
-            [alt]="'Insignia de ' + place.title"
-            width="152"
-            height="152"
-            decoding="async"
-            (error)="onBadgeError($event)"
-          />
-          <figcaption>Insignia del lugar</figcaption>
-        </figure>
-      }
     </header>
 
     @if (place.images.length > 0) {
@@ -133,7 +134,7 @@
           <p class="lugar-article__eyebrow">Visita inmersiva</p>
           <h2 id="lugar-panoramas">Panoramas 360°</h2>
         </div>
-        <a class="button button--ghost button--small" routerLink="/"> Explorar en el mapa </a>
+        <a class="button button--ghost" routerLink="/"> Explorar en el mapa </a>
       </div>
 
       @if (panoramasLoading()) {
@@ -240,11 +241,14 @@
               <p class="lugar-article__reviewed">Contenido revisado el {{ reviewed }}.</p>
             }
             <ul>
-              @for (source of place.contentSources ?? []; track source) {
+              @for (source of sourceEntries(place); track source.url) {
                 <li>
-                  <a [href]="source" target="_blank" rel="noopener noreferrer">
-                    {{ sourceHost(source) }}
+                  <a [href]="source.url" target="_blank" rel="noopener noreferrer">
+                    {{ source.title }}
                   </a>
+                  @if (source.meta) {
+                    <span class="lugar-article__source-meta">{{ source.meta }}</span>
+                  }
                 </li>
               }
             </ul>
@@ -252,32 +256,45 @@
         }
       </div>
 
-      <aside class="lugar-article__aside" aria-label="Datos del lugar">
-        <h2>Datos del lugar</h2>
-        @if (place.historicalPeriod) {
-          <p><strong>Periodo:</strong> {{ place.historicalPeriod }}</p>
-        }
-        <p><strong>Conservación:</strong> {{ conservationLabels[place.conservationStatus] }}</p>
-        @if (reviewedAt(place); as reviewed) {
-          <p><strong>Ficha revisada:</strong> {{ reviewed }}</p>
-        }
-        @if (place.tags.length > 0) {
-          <div class="lugar-article__tags" aria-label="Temas">
-            @for (tag of place.tags; track tag) {
-              <span>{{ tagLabels[tag] }}</span>
-            }
+      <aside class="lugar-article__aside" aria-labelledby="lugar-datos">
+        <h2 id="lugar-datos">Datos del lugar</h2>
+        <dl class="lugar-article__data">
+          @if (place.historicalPeriod) {
+            <div class="lugar-article__data-row">
+              <dt>Periodo</dt>
+              <dd>{{ place.historicalPeriod }}</dd>
+            </div>
+          }
+          <div class="lugar-article__data-row">
+            <dt>Conservación</dt>
+            <dd>{{ conservationLabels[place.conservationStatus] }}</dd>
           </div>
+          @if (reviewedAt(place); as reviewed) {
+            <div class="lugar-article__data-row">
+              <dt>Ficha revisada</dt>
+              <dd>{{ reviewed }}</dd>
+            </div>
+          }
+        </dl>
+        @if (place.tags.length > 0) {
+          <ul class="lugar-article__tags" aria-label="Temas">
+            @for (tag of place.tags; track tag) {
+              <li>{{ tagLabels[tag] }}</li>
+            }
+          </ul>
         }
         <p class="lugar-article__aside-note">
           La información histórica se muestra con sus fuentes para que puedas seguir explorando.
         </p>
         @if (place.checkInTokenConfigured) {
-          <a class="button button--primary button--block" routerLink="/checkin">
-            Estoy aquí: escanear el QR
-          </a>
-          <p class="lugar-article__aside-note">
-            El check-in se confirma al escanear el QR instalado en este lugar.
-          </p>
+          <div class="lugar-article__checkin">
+            <a class="button button--ghost button--block" routerLink="/checkin">
+              Estoy aquí: escanear el QR
+            </a>
+            <p class="lugar-article__aside-note">
+              El check-in se confirma al escanear el QR instalado en este lugar.
+            </p>
+          </div>
         } @else {
           <p class="lugar-article__aside-note">
             El registro de visitas por QR todavía no está habilitado para este lugar.

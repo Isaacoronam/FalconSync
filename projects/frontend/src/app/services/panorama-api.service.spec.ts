@@ -12,6 +12,8 @@ const panorama: PanoramaDetail = {
   thumbnailUrl: '/api/panoramas/pano-1/thumbnail',
   projection: 'equirectangular',
   capturedAt: '2026-11-01T00:00:00.000Z',
+  initialYaw: 0,
+  initialPitch: 0,
   credits: 'Autoría · CC BY-SA 4.0',
   width: 8000,
   height: 4000,
@@ -134,6 +136,8 @@ describe('PanoramaApiService', () => {
           locationId: 'loc-1',
           visibility: 'inspection',
           capturedAt: null,
+          initialYaw: 0,
+          initialPitch: 0,
           author: 'Equipo',
           license: 'CC BY-SA 4.0',
           licenseUrl: null,
@@ -159,6 +163,8 @@ describe('PanoramaApiService', () => {
     expect(request.request.method).toBe('POST');
     expect(body.get('title')).toBe('Plaza Mayor');
     expect(body.get('visibility')).toBe('inspection');
+    expect(body.get('initialYaw')).toBe('0');
+    expect(body.get('initialPitch')).toBe('0');
     expect(body.get('rightsDocumented')).toBe('true');
     expect(body.get('rightsNotes')).toBe('Permiso del cabildo.');
     expect(body.get('capturedAt')).toBeNull();

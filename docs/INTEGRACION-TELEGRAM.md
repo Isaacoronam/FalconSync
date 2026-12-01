@@ -213,8 +213,8 @@ No se promete distancia, accesibilidad, cierre ni estado actual.
   además del rate limit del servidor MCP y del backend.
 - Datos guardados: ID de Telegram, chat, vínculo y reportes. No se guardan contraseñas
   ni historial de mensajes.
-- Los logs no incluyen token, secreto ni descripción del reporte.
-- El bot solo responde en chats privados.
+- Los logs no incluyen token, secreto, descripción del reporte ni el texto de la consulta; incluyen un identificador de correlación.
+- Los flujos con datos personales (guía, reportes, vínculo, desvinculación y ubicación) exigen chat privado. `/rutas` y `/privacidad` son de lectura pública.
 - `/privacidad` explica el tratamiento y `/desvincular` revoca el vínculo.
 - El deep link `?start=CODIGO` transporta un código de un solo uso, con TTL de 10
   minutos; no contiene datos de la cuenta. No se debe reenviar ni publicar.

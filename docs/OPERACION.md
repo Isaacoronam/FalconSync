@@ -96,7 +96,34 @@ Reglas:
 | `falconsync_rag_eval` | Evaluación de los conjuntos dorados (v2 y v3) | Desechable: `node scripts/evaluateRagCorpus.js` la limpia e ingiere al inicio; solo se auto-limpia si el nombre empieza por `falconsync_rag_eval`. |
 | `falconsync_*_test` | Suites de pruebas | Creadas por las pruebas; no se borran ni se reutilizan. |
 
-El replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`) es obligatorio para conservación, evidencia y E2E (ver `memory/error_solutions.md`). Si el directorio de datos se pierde, la recuperación verificada el 2026-11-23 fue: iniciar `mongod --replSet falconsyncTest` en el directorio registrado, `rs.initiate()`, copiar los usuarios desde `falconsync` de 27017, `npm --prefix projects/backend run seed`, `npm --prefix projects/backend run create-admin` y ingerir S-002, S-003 y S-020 con `--apply` + `--verify` (3 fuentes, 26 fragmentos).
+**Regla:** la aplicación en desarrollo apunta al replica set de `27018`
+(`MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`). El
+standalone de `27017` se reserva para las suites que no usan transacciones; no debe ser
+la base de la app ni del asistente. La guía exige corpus elegible en esa misma base:
+`RAG_TOURIST_ENABLED=true` sin corpus deja `tourist.available=false` y la interfaz muestra
+«Chivito en preparación».
+
+El replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`) es obligatorio
+para conservación, evidencia, guía RAG y E2E (ver `memory/error_solutions.md`). Si el
+directorio de datos se pierde, la recuperación verificada el 2026-11-28 fue: iniciar
+`mongod --replSet falconsyncTest` en el directorio registrado, `rs.initiate()`, copiar los
+usuarios desde `falconsync` de 27017, `npm --prefix projects/backend run seed`, y ingerir
+los manifiestos en el orden de `docs/FUENTES-RAG.md` §9.2 (S-021 y S-033 incluidos; S-033
+sustituye a S-021) cerrando con `--verify`. La base local del 2026-11-28 quedó con 14
+fuentes y 132 fragmentos, etiqueta `2026-11-25.1`; S-033 sigue pendiente porque el 27018
+no tiene un historiador activo (la cuenta documentada está como inspector).
+
+### 4.2 Topología de MongoDB por entorno
+
+| Entorno | Topología | Regla |
+|---|---|---|
+| Local | Un replica set de un nodo en `27018`; el standalone `27017` solo para pruebas sin transacciones | La app usa una sola URI, la del replica set. |
+| CI | Un `mongod` con `--replSet falconsyncTest` publicado en `27017` y `27018` | Son dos puertos del mismo proceso, no dos bases. |
+| Staging / Producción | Un cluster (Atlas o replica set de 3 nodos) con TLS y autenticación | Una URI y una base `falconsync`; sin dos instancias independientes ni `127.0.0.1`. |
+
+No se despliegan dos MongoDB independientes con datos de la misma aplicación. Las bases de
+prueba y evaluación viven en el mismo cluster (o en clusters separados por entorno), no en
+un segundo standalone con datos partidos.
 
 ## 5. Observabilidad
 
@@ -111,7 +138,10 @@ El replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`) es 
 Reglas:
 
 - No registrar tokens, contraseñas, cookies, evidencia ni datos personales innecesarios.
-- `correlationId` se propaga desde el cliente o se genera en la API.
+- `correlationId` se propaga desde el cliente o se genera en la API. La API responde con
+  `X-Request-Id`, emite una línea JSON por petición, persiste `AssistantQueryLog` con
+  metadatos de la consulta sin pregunta ni respuesta y registra eventos de 429 u origen
+  rechazado. Faltan alertas y persistencia de esos eventos de seguridad.
 - Las alertas tienen dueño, umbral, severidad y runbook.
 - El panel de SLO muestra la ventana y la exclusión de mantenimiento.
 

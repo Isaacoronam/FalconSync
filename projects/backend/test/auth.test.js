@@ -327,6 +327,29 @@ describe('Autenticación FalconSync', () => {
     assert.equal(unknownUser.body.error.code, 'INVALID_CREDENTIALS');
   });
 
+  it('rechaza registro y login desde un origen no confiable', async () => {
+    const loginBlocked = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', 'https://evil.example')
+      .send({ email: 'ana@example.com', password: USER_PASSWORD });
+
+    assert.equal(loginBlocked.status, 403);
+    assert.equal(loginBlocked.body.error.code, 'UNTRUSTED_ORIGIN');
+
+    const registerBlocked = await request(app)
+      .post('/api/auth/register')
+      .set('Origin', 'https://evil.example')
+      .send({
+        name: 'Ana',
+        surname: 'Pérez',
+        email: 'ana@example.com',
+        password: USER_PASSWORD,
+      });
+
+    assert.equal(registerBlocked.status, 403);
+    assert.equal(registerBlocked.body.error.code, 'UNTRUSTED_ORIGIN');
+  });
+
   it('bloquea progresivamente una cuenta tras varios fallos de contraseña', async () => {
     await register();
 
