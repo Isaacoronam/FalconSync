@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import express from 'express';
 import request from 'supertest';
-import { createRequestContext } from '../middlewares/requestContext.js';
+
+process.env.NODE_ENV = 'test';
+process.env.JWT_ACCESS_SECRET =
+  'test-access-secret-with-more-than-32-characters';
+process.env.JWT_REFRESH_SECRET =
+  'test-refresh-secret-with-more-than-32-characters';
+
+const { createRequestContext } = await import(
+  '../middlewares/requestContext.js'
+);
 
 async function flush() {
   await new Promise((resolve) => setImmediate(resolve));
