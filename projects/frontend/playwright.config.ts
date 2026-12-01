@@ -70,6 +70,9 @@ export default defineConfig({
         TRUST_PROXY: 'false',
         UPLOAD_DIR: e2eUploadDir,
         UPLOAD_PRIVATE_DIR: path.resolve('test-results/e2e-uploads-private'),
+        // Buzón de correo de desarrollo: la suite lee el enlace de verificación
+        // desde este archivo para completar el alta sin un proveedor real.
+        MAIL_OUTBOX_FILE: path.resolve('test-results/e2e-mail-outbox.jsonl'),
         // Fijadas aquí: ver el comentario superior sobre el .env del backend.
         RAG_TOURIST_ENABLED: ragTouristEnabled,
         RAG_CORPUS_VERSION: ragCorpusVersion,

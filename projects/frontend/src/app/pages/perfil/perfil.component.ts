@@ -61,6 +61,9 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly stats = signal<ProfileStats | null>(null);
+  protected readonly canDeleteAccount = computed(
+    () => this.auth.currentUser()?.role === 'user',
+  );
   protected readonly achievements = signal<UserAchievement[]>([]);
   protected readonly avatarUrl = signal<SafeUrl | null>(null);
   protected readonly loading = signal(true);

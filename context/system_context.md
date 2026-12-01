@@ -14,13 +14,13 @@ con QR y administración de POI.
 - Web: Angular 21 y Leaflet; vistas en `projects/frontend/src/app/pages/`.
 - Catálogo: 23 POI con fichas, fuentes editoriales y estado de conservación `unknown`
   mientras no exista una inspección cerrada y revisada con evidencia.
-- Conservación: reportes ciudadanos, triaje, inspecciones de campo, hallazgos,
+- Conservación: reportes del personal autorizado, triaje, inspecciones de campo, hallazgos,
   intervenciones, revisión, cierre y publicación del estado verificado. UI en `/reportes` e
   `/inspecciones`.
 - Evidencia privada: `uploads/documents/`, validación y recodificación con `sharp` sin EXIF,
   hash SHA-256, autorización por recurso y registro de accesos. En producción, sin motor
   antimalware desplegado, la carga responde `503 EVIDENCE_SCAN_UNAVAILABLE`.
-- Roles: `user`, `moderator` (legacy en migración), `historian`, `inspector` y `admin`.
+- Roles: `user`, `historian`, `inspector` y `admin`.
 - RAG: Chivito, guía turística activa con corpus curado, citas, abstención y evaluación; el
   asistente técnico está implementado pero cerrado hasta aprobar su corpus. Las rutas son
   recomendaciones y datos de acceso registrados, sin navegación giro a giro ni cálculo de

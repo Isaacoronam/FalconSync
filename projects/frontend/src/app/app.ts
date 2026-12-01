@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { LegalBannerComponent } from './components/legal/legal-banner/legal-banner.component';
 import { SiteHeaderComponent } from './components/layout/site-header/site-header.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SiteHeaderComponent],
+  imports: [RouterOutlet, RouterLink, SiteHeaderComponent, LegalBannerComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

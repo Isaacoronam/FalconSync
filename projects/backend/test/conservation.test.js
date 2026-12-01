@@ -114,7 +114,10 @@ describe('Flujo de conservación', () => {
   });
 
   it('limita el reporte al propietario e inspector y cierra una inspección revisada', async () => {
-    const reporter = await createUser('reporter@conservation.local');
+    const reporter = await createUser(
+      'reporter@conservation.local',
+      'historian',
+    );
     const otherUser = await createUser('other@conservation.local');
     const inspector = await createUser('inspector@conservation.local', 'inspector');
     const reviewer = await createUser('reviewer@conservation.local', 'inspector');
@@ -144,6 +147,23 @@ describe('Flujo de conservación', () => {
     assert.equal(reportResponse.status, 201, JSON.stringify(reportResponse.body));
     const reportId = reportResponse.body.data.id;
 
+    const userCannotCreateReport = await request(app)
+      .post('/api/reports')
+      .set('Authorization', otherAuthorization)
+      .send({
+        heritageAssetId: asset.id,
+        category: 'cracks',
+        description: 'El turista no debe poder crear reportes de conservación.',
+      });
+    assert.equal(userCannotCreateReport.status, 403);
+    assert.equal(userCannotCreateReport.body.error.code, 'FORBIDDEN');
+
+    const userOwnReports = await request(app)
+      .get('/api/reports/mine')
+      .set('Authorization', otherAuthorization);
+    assert.equal(userOwnReports.status, 403);
+    assert.equal(userOwnReports.body.error.code, 'FORBIDDEN');
+
     const ownReport = await request(app)
       .get(`/api/reports/${reportId}`)
       .set('Authorization', reporterAuthorization);
@@ -152,7 +172,8 @@ describe('Flujo de conservación', () => {
     const otherReport = await request(app)
       .get(`/api/reports/${reportId}`)
       .set('Authorization', otherAuthorization);
-    assert.equal(otherReport.status, 404);
+    assert.equal(otherReport.status, 403);
+    assert.equal(otherReport.body.error.code, 'FORBIDDEN');
 
     const userCannotCreateInspection = await request(app)
       .post('/api/inspections')
@@ -310,7 +331,10 @@ describe('Flujo de conservación', () => {
   });
 
   it('permite varios reportes e inspecciones sin vínculo entre sí', async () => {
-    const reporter = await createUser('multi-reporter@conservation.local');
+    const reporter = await createUser(
+      'multi-reporter@conservation.local',
+      'historian',
+    );
     const inspector = await createUser(
       'multi-inspector@conservation.local',
       'inspector',
@@ -363,7 +387,10 @@ describe('Flujo de conservación', () => {
   });
 
   it('expone la cola de triaje, vincula activo al convertir y reanuda una inspección devuelta', async () => {
-    const reporter = await createUser('queue-reporter@conservation.local');
+    const reporter = await createUser(
+      'queue-reporter@conservation.local',
+      'historian',
+    );
     const inspector = await createUser('queue-inspector@conservation.local', 'inspector');
     const reviewer = await createUser('queue-reviewer@conservation.local', 'inspector');
     const otherUser = await createUser('queue-other@conservation.local');
@@ -698,5 +725,144 @@ describe('Flujo de conservación', () => {
       closeAttempt.body.error.code,
       'CLOSURE_REQUIRES_VERIFIED_INTERVENTION',
     );
+  });
+
+  it('expone solo reportes abiertos del personal para el aporte de evidencia', async () => {
+    const historian = await createUser(
+      'evidence-historian@conservation.local',
+      'historian',
+    );
+    const inspector = await createUser(
+      'evidence-inspector@conservation.local',
+      'inspector',
+    );
+    const admin = await createUser('evidence-admin@conservation.local', 'admin');
+    const tourist = await createUser('evidence-tourist@conservation.local');
+    const historianAuthorization = await authorizationFor(historian.email);
+    const inspectorAuthorization = await authorizationFor(inspector.email);
+    const adminAuthorization = await authorizationFor(admin.email);
+    const touristAuthorization = await authorizationFor(tourist.email);
+    const asset = await createAsset(inspectorAuthorization);
+
+    async function createStaffReport(authorization, description) {
+      const response = await request(app)
+        .post('/api/reports')
+        .set('Authorization', authorization)
+        .send({
+          heritageAssetId: asset.id,
+          category: 'moisture',
+          description,
+          gps: { type: 'Point', coordinates: [-69.6778, 11.4075] },
+        });
+      assert.equal(response.status, 201, JSON.stringify(response.body));
+      return response.body.data;
+    }
+
+    const historianReport = await createStaffReport(
+      historianAuthorization,
+      'Humedad detectada por el historiador en la fachada norte.',
+    );
+    const inspectorReport = await createStaffReport(
+      inspectorAuthorization,
+      'Fisuras detectadas por el inspector en el muro posterior.',
+    );
+    const adminReport = await createStaffReport(
+      adminAuthorization,
+      'Reporte creado por administración que no admite evidencia ciudadana.',
+    );
+    const rejectedReport = await createStaffReport(
+      historianAuthorization,
+      'Reporte que será rechazado y no debe aparecer en la cola.',
+    );
+    const closedReport = await createStaffReport(
+      historianAuthorization,
+      'Reporte que será cerrado y no debe aparecer en la cola.',
+    );
+
+    const rejected = await request(app)
+      .patch(`/api/reports/${rejectedReport.id}/triage`)
+      .set('Authorization', inspectorAuthorization)
+      .set('If-Match', ifMatch(0))
+      .send({ decision: 'reject', reason: 'No se observa daño patrimonial.' });
+    assert.equal(rejected.status, 200, JSON.stringify(rejected.body));
+
+    const closed = await request(app)
+      .patch(`/api/reports/${closedReport.id}/triage`)
+      .set('Authorization', inspectorAuthorization)
+      .set('If-Match', ifMatch(0))
+      .send({ decision: 'close', reason: 'Duplicado de otro reporte abierto.' });
+    assert.equal(closed.status, 200, JSON.stringify(closed.body));
+
+    const queue = await request(app)
+      .get('/api/reports/evidence-queue')
+      .set('Authorization', touristAuthorization);
+    assert.equal(queue.status, 200, JSON.stringify(queue.body));
+    const ids = queue.body.data.map((item) => item.id);
+    assert.equal(ids.includes(historianReport.id), true);
+    assert.equal(ids.includes(inspectorReport.id), true);
+    assert.equal(ids.includes(adminReport.id), false);
+    assert.equal(ids.includes(rejectedReport.id), false);
+    assert.equal(ids.includes(closedReport.id), false);
+    assert.equal(queue.body.meta.total, 2);
+
+    const firstItem = queue.body.data.find(
+      (item) => item.id === historianReport.id,
+    );
+    assert.deepEqual(
+      Object.keys(firstItem).sort(),
+      [
+        'capturedAt',
+        'category',
+        'createdAt',
+        'description',
+        'evidenceCount',
+        'heritageAssetId',
+        'id',
+        'locationId',
+        'state',
+        'updatedAt',
+      ].sort(),
+    );
+    assert.equal(firstItem.reporterId, undefined);
+    assert.equal(firstItem.gps, undefined);
+    assert.equal(firstItem.triage, undefined);
+
+    const paginated = await request(app)
+      .get('/api/reports/evidence-queue?page=1&limit=1')
+      .set('Authorization', touristAuthorization);
+    assert.equal(paginated.status, 200);
+    assert.equal(paginated.body.data.length, 1);
+    assert.equal(paginated.body.meta.hasMore, true);
+
+    const detail = await request(app)
+      .get(`/api/reports/evidence-queue/${historianReport.id}`)
+      .set('Authorization', touristAuthorization);
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.equal(detail.body.data.description, historianReport.description);
+    assert.equal(detail.body.data.reporterId, undefined);
+    assert.equal(detail.body.data.gps, undefined);
+
+    for (const excluded of [adminReport, rejectedReport, closedReport]) {
+      const response = await request(app)
+        .get(`/api/reports/evidence-queue/${excluded.id}`)
+        .set('Authorization', touristAuthorization);
+      assert.equal(response.status, 404, JSON.stringify(response.body));
+      assert.equal(response.body.error.code, 'NOT_FOUND');
+    }
+
+    const invalidDetail = await request(app)
+      .get('/api/reports/evidence-queue/no-es-un-id')
+      .set('Authorization', touristAuthorization);
+    assert.equal(invalidDetail.status, 404);
+
+    const inspectorQueue = await request(app)
+      .get('/api/reports/evidence-queue')
+      .set('Authorization', inspectorAuthorization);
+    assert.equal(inspectorQueue.status, 403);
+
+    const adminQueue = await request(app)
+      .get('/api/reports/evidence-queue')
+      .set('Authorization', adminAuthorization);
+    assert.equal(adminQueue.status, 403);
   });
 });

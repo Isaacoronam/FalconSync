@@ -22,12 +22,6 @@ async function verifyRoles() {
 
   const problems = [];
 
-  if ((totals.moderator ?? 0) > 0) {
-    problems.push(
-      `Quedan ${totals.moderator} cuentas con rol moderator. Ejecuta migrate:roles --apply.`,
-    );
-  }
-
   if (activeAdmins === 0) {
     problems.push('No hay ningún administrador activo.');
   }
@@ -45,7 +39,7 @@ async function verifyRoles() {
     return;
   }
 
-  console.log('[verify:roles] OK: sin moderator, con administrador activo.');
+  console.log('[verify:roles] OK: roles válidos y administrador activo.');
 }
 
 async function main() {

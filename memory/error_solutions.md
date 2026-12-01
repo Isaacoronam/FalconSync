@@ -194,3 +194,21 @@
   (`sourceHit` 0.92, `citationValidity` 1, p95 110 ms); consultas reales: «¿Qué es la ciudad?»
   ya no incluye Ciudad Deportiva y la triple responde Coro → Ciudad Deportiva → aviso de ruta
   a la Catedral.
+
+## El bot de Telegram no inicia aunque `TELEGRAM_ENABLED=true`
+
+- **Síntoma:** el bot no responde en Telegram y no aparece ningún proceso
+  `telegramBot.js`; los logs solo conservan el último arranque correcto.
+- **Causa confirmada:** el bot es un proceso independiente. En esta máquina no hay PM2
+  instalado y `npm run dev` solo levanta la API. Además, `telegram:start` no existía en
+  el `package.json` raíz, así que ejecutarlo desde allí fallaba con «Missing script». Al
+  cerrar la terminal o reiniciar el equipo, el proceso se pierde.
+- **Diagnóstico:** `getMe` respondió `@Falconsync_bot`, `getWebhookInfo` no tenía webhook
+  y el MCP devolvió rutas y lugares cercanos; el fallo era de arranque, no del canal.
+- **Solución aplicada (2026-11-27):** scripts `telegram:start`, `telegram:commands:set`,
+  `telegram:webhook:set`, `telegram:webhook:delete` y `mcp:start` en el `package.json`
+  raíz, que delegan en `projects/backend`; documentación de que `npm run dev` no inicia
+  el bot y de que PM2 es opcional.
+- **Verificación:** `npm run telegram:start` desde la raíz mostró
+  `Bot @Falconsync_bot en modo polling`; el MCP respondió `listar_rutas` (1 ruta) y
+  `buscar_lugar_cercano` (Catedral a 3 m, Plaza Bolívar a 52 m).

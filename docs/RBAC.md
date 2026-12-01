@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.2 |
-| Fecha | 2026-11-20 |
+| Versión | 1.5 |
+| Fecha | 2026-11-28 |
 | Estado | Autorización por capacidades aplicada a los endpoints de conservación implementados; las capacidades de módulos aún no construidos son política objetivo. D-16 y D-18 a D-20, D-22 y la parte de evidencia de D-23 siguen pendientes; D-24 a D-29 aceptadas el 2026-11-20. |
 | Documentos relacionados | [`REQUISITOS.md`](./REQUISITOS.md), [`PLAN-IMPLEMENTACION.md`](./PLAN-IMPLEMENTACION.md), [`SEGURIDAD.md`](./SEGURIDAD.md) |
 
@@ -14,14 +14,13 @@
 
 | Rol de sistema | Etiqueta visible | Propósito | Estado |
 |---|---|---|---|
-| `user` | Turista | Consulta, check-in y reporte de daños. | Vigente |
+| `user` | Turista | Consulta, check-in y aporte de evidencia a reportes abiertos del personal. | Vigente |
 | `historian` | Historiador | Historia, fuentes y contenido editorial. | Rol asignable; permisos aplicados por capacidad donde existe endpoint |
 | `inspector` | Inspector | Triaje, inspección, hallazgos e intervenciones. | Rol asignable; permisos aplicados por capacidad y asignación del recurso |
 | `admin` | Administrador | Cuentas, roles, configuración no secreta y auditoría. | Vigente |
-| `moderator` | Moderador | Solo compatibilidad durante la migración. Sin capacidades nuevas. | Legacy temporal |
 
-`moderator` no se elimina del enum hasta completar la migración y verificar cero cuentas con
-ese rol. No se crea un rol `tourist`: “Turista” es la etiqueta de `user`.
+El catálogo se limita a cuatro roles. No se crea un rol `tourist`: “Turista” es la etiqueta
+de `user`.
 
 ## 2. Catálogo de capacidades
 
@@ -59,13 +58,14 @@ ese rol. No se crea un rol `tourist`: “Turista” es la etiqueta de `user`.
 | CAP-30 | `realtime.connect` | Abrir una conexión Socket.IO autenticada. |
 | CAP-31 | `assistant.tourist` | Usar la guía turística. |
 | CAP-32 | `assistant.inspection` | Usar el asistente técnico de inspección. |
+| CAP-33 | `report.evidence.contribute` | Consultar reportes abiertos de historiadores e inspectores y aportarles evidencia, sin leer la evidencia existente. |
 
 ## 3. Matriz rol × capacidad
 
 | Capacidad | Visitante | `user` | `historian` | `inspector` | `admin` |
 |---|---:|---:|---:|---:|---:|
-| CAP-01 `report.create` | No | Sí | Sí | Sí | Sí |
-| CAP-02 `report.read.own` | No | Sí | Sí | Sí | Sí |
+| CAP-01 `report.create` | No | No | Sí | Sí | Sí |
+| CAP-02 `report.read.own` | No | No | Sí | Sí | Sí |
 | CAP-03 `report.read.all` | No | No | No | Sí | No |
 | CAP-04 `report.triage` | No | No | No | Sí | No |
 | CAP-05 `inspection.create` | No | No | No | Sí | No |
@@ -78,8 +78,8 @@ ese rol. No se crea un rol `tourist`: “Turista” es la etiqueta de `user`.
 | CAP-12 `finding.confirm` | No | No | No | Sí, como revisor | No |
 | CAP-13 `intervention.propose` | No | No | No | Sí | No |
 | CAP-14 `intervention.verify` | No | No | No | Sí, distinto del ejecutor | No |
-| CAP-15 `evidence.upload` | No | Sí, a su reporte | No | Sí, a su recurso | No |
-| CAP-16 `evidence.read.assigned` | No | Sí, a su reporte | No | Sí, asignada | No |
+| CAP-15 `evidence.upload` | No | No | No | Sí, a su recurso | No |
+| CAP-16 `evidence.read.assigned` | No | No | Sí, a su reporte | Sí, asignada | No |
 | CAP-17 `evidence.read.audit` | No | No | No | No | Sí, metadatos y accesos |
 | CAP-18 `asset.read` | Sí, datos públicos | Sí | Sí | Sí | Sí |
 | CAP-19 `asset.manage` | No | No | No | Sí | Sí, inventario; no inspección |
@@ -96,6 +96,7 @@ ese rol. No se crea un rol `tourist`: “Turista” es la etiqueta de `user`.
 | CAP-30 `realtime.connect` | No | Sí | Sí | Sí | Sí |
 | CAP-31 `assistant.tourist` | Sí, con rate limit | Sí | Sí | Sí | Sí |
 | CAP-32 `assistant.inspection` | No | No | Consulta | Sí | No |
+| CAP-33 `report.evidence.contribute` | No | Sí, solo reportes abiertos del personal | No | No | No |
 
 Notas:
 
@@ -111,12 +112,20 @@ Notas:
   auditada (D-27).
 - `assistant.inspection` no usa datos de inspección, evidencia ni reportes en v1; solo fuentes
   A/B/C técnicas.
+- El turista dejó de tener historial de reportes: `report.read.own` y `evidence.read.assigned`
+  se retiraron de `user`. Para colaborar usa `report.evidence.contribute`, que solo permite
+  listar reportes abiertos de `historian` o `inspector` y adjuntar evidencia sin leer la
+  evidencia existente.
+- La evidencia ciudadana se adjunta directamente tras el análisis de seguridad; no requiere
+  aprobación previa. El reporte admite como máximo 10 evidencias en total.
+- `historian` recibe `evidence.read.assigned` para consultar la evidencia de sus propios
+  reportes; no puede subir archivos porque no tiene `evidence.upload`.
 
 ## 4. Reglas de autorización por recurso
 
 | Recurso | Regla |
 |---|---|
-| Reporte | Dueño, inspector con `report.read.all` o admin con `audit.read` (solo metadatos y eventos; sin descripción, identidad del reportante ni GPS). |
+| Reporte | Dueño, inspector con `report.read.all` o admin con `audit.read` (solo metadatos y eventos; sin descripción, identidad del reportante ni GPS). El turista con `report.evidence.contribute` solo ve una proyección segura de reportes abiertos de historiadores e inspectores. |
 | Inspección | Inspector/revisor asignado o admin con `inspection.read.audit` (solo metadatos y eventos; sin alcance, hallazgos ni intervenciones). |
 | Hallazgo | Pertenece a una inspección; hereda su autorización. |
 | Intervención | Pertenece a una inspección; el ejecutor no puede verificarla. |
@@ -164,9 +173,11 @@ Reglas adicionales:
 
 | Método y ruta | Capacidad | Regla de recurso |
 |---|---|---|
-| `POST /api/reports` | `report.create` | Autenticado; evidencia opcional. |
-| `GET /api/reports/mine` | `report.read.own` | Solo propios. |
-| `GET /api/reports/:id` | `report.read.own` o `report.read.all` | Dueño o inspector autorizado. |
+| `POST /api/reports` | `report.create` | Solo `historian`, `inspector` o `admin`; evidencia opcional. |
+| `GET /api/reports/mine` | `report.read.own` | Solo propios; el turista recibe `403`. |
+| `GET /api/reports/evidence-queue` | `report.evidence.contribute` | Solo reportes abiertos de `historian` o `inspector`, con proyección segura y paginada. |
+| `GET /api/reports/evidence-queue/:id` | `report.evidence.contribute` | Mismo filtro; `404` si el reporte no es elegible. |
+| `GET /api/reports/:id` | `report.read.own` o `report.read.all` | Dueño o inspector autorizado; el turista recibe `403`. |
 | `PATCH /api/reports/:id/triage` | `report.triage` | Inspector; motivo obligatorio. |
 | `POST /api/reports/:id/convert` | `report.triage` | Idempotente; crea inspección. |
 | `GET /api/inspections` | `inspection.read.assigned` o `inspection.read.audit` | Bandeja filtrada por asignación. |
@@ -180,9 +191,9 @@ Reglas adicionales:
 | `PATCH /api/inspections/:id/findings/:findingId` | `finding.confirm` | Revisor. |
 | `POST /api/inspections/:id/interventions` | `intervention.propose` | Inspector. |
 | `PATCH /api/interventions/:id` | `intervention.verify` | Distinto del ejecutor. |
-| `POST /api/evidence` | `evidence.upload` | Alcance del recurso. |
-| `GET /api/evidence` | `evidence.read.assigned` o `evidence.read.audit` | Alcance por propietario. |
-| `GET /api/evidence/:id` | `evidence.read.assigned` o `evidence.read.audit` | Registro de acceso. |
+| `POST /api/evidence` | `evidence.upload` o `report.evidence.contribute` | Alcance del recurso; el turista solo puede adjuntar a un reporte abierto de historiador o inspector y nunca a inspecciones o intervenciones. |
+| `GET /api/evidence` | `evidence.read.assigned` o `evidence.read.audit` | Alcance por propietario; el turista recibe `403`. |
+| `GET /api/evidence/:id` | `evidence.read.assigned` o `evidence.read.audit` | Registro de acceso; el turista recibe `403`. |
 | `PATCH /api/admin/users/:id/role` | `account.manage` | Reautenticación; protecciones. |
 | `PATCH /api/admin/users/:id/status` | `account.manage` | Reautenticación; protecciones. |
 | `POST /api/admin/users/:id/revoke-sessions` | `account.manage` | Revoca sesiones. |
@@ -199,44 +210,22 @@ Reglas adicionales:
 | `GET /api/sources` | `source.read` | Registro en solo lectura para historiador, inspector y admin. |
 | `GET /api/admin/sources` | `source.manage` | Registro completo para administración. |
 
-## 6. Migración expand-contract
-
-| Paso | Acción | Verificación |
-|---|---|---|
-| 1. Expand | Añadir `historian` e `inspector` al enum; mantener `moderator`. | El modelo acepta los tres valores. |
-| 2. Desplegar | Código que entiende ambos esquemas; `moderator` sin capacidades nuevas. | Pruebas de auth y admin verdes. |
-| 3. Simular | `scripts/migrateRoles.js --dry-run` cuenta cuentas `moderator`. | Reporte con IDs y conteo. |
-| 4. Respaldar | Backup de `User` y de la base. | Restauración verificable. |
-| 5. Aplicar | `--apply` convierte `moderator` a `historian`. | Cero errores; auditoría por cuenta. |
-| 6. Revocar | Incrementar `tokenVersion` de las cuentas migradas. | Sesiones anteriores rechazadas. |
-| 7. Verificar | `scripts/verifyRoles.js` confirma cero `moderator` y último admin. | Reporte verde. |
-| 8. Contract | Retirar `moderator` del enum en una liberación posterior. | Búsqueda sin referencias. |
-
-Precondiciones:
-
-- No ejecutar `--apply` sin backup reciente y revisión del dry-run.
-- No asignar `inspector` automáticamente: los inspectores se crean explícitamente.
-- Si una cuenta `moderator` debe ser inspector, se decide caso por caso con aprobación.
-- El rollback de código conserva los datos; no se hace un `down` destructivo. Si la
-  migración debe revertirse, se restaura el backup y se documenta el incidente.
-
-### 6.1 Estado de implementación
+## 6. Estado de implementación
 
 | Elemento | Estado | Evidencia |
 |---|---|---|
-| Enum `historian` e `inspector` | Implementado | `User.js`, `ASSIGNABLE_USER_ROLES` |
+| Catálogo de cuatro roles | Implementado | `User.js`, `USER_ROLES` |
 | Cambio de rol con reautenticación | Implementado | `PATCH /api/admin/users/:id/role` |
 | Cambio de estado con reautenticación | Implementado | `PATCH /api/admin/users/:id/status` |
 | Revocación de sesiones | Implementado | `POST /api/admin/users/:id/revoke-sessions` |
 | Protección del último admin | Implementado | `LAST_ADMIN_PROTECTED` |
 | Prohibición de autodegradación/autodesactivación | Implementado | `SELF_DEMOTION_FORBIDDEN`, `SELF_DEACTIVATION_FORBIDDEN` |
 | Auditoría obligatoria con compensación | Implementado; las sesiones revocadas no se restauran | `recordAudit({ required: true })` |
-| Script de migración | Implementado, no ejecutado | `npm run migrate:roles -- --dry-run` |
 | Verificación de roles | Implementado | `npm run verify:roles` |
 | Pruebas de autorización | Implementado | `test/roles.test.js` y `test/authorization.test.js`; aislamiento de conservación en `test/conservation.test.js` |
-| Migración de datos | Pendiente | Requiere backup y autorización |
 | UI de gestión | Implementado | Diálogo de rol, estado y revocación; E2E `admin-users.spec.ts` |
-| `requireAnyCapability` y matriz rol-capacidad | Implementado para rutas actuales de conservación | `services/authorizationService.js`; rol legacy y roles desconocidos fallan cerrados |
+| `requireAnyCapability` y matriz rol-capacidad | Implementado para rutas actuales de conservación | `services/authorizationService.js`; los roles desconocidos fallan cerrados |
+| Reportes de conservación | Implementado | `user` solo aporta evidencia a reportes abiertos del personal; `report.create` para `historian`, `inspector` y `admin`; Telegram valida la misma capacidad y oculta el historial al turista |
 | Lectura de reportes e inspecciones para auditoría | Implementado con proyección reducida | `getReport`, `listInspections`, `getInspection`; sin contenido sensible |
 | Revisor asignado distinto del inspector | Implementado | Validación en creación/conversión y revisión/cierre |
 | Aislamiento de inspección e intervención | Implementado | ID del inspector/revisor/executor verificado en servicios |
@@ -244,7 +233,9 @@ Precondiciones:
 | API pública 360 y curaduría | Implementado | `/api/panoramas`, `/api/admin/panoramas`, galería, visor y `/curaduria/panoramas`; E2E `panoramas.spec.ts` |
 | Capacidades para módulos futuros | Política declarada; endpoints pendientes | No existe todavía notificaciones, realtime, RAG ni fuentes |
 | `break_glass.inspection` | No concedida | Denegada hasta implementar motivo, aprobador, vigencia y auditoría |
-| Contract de `moderator` | Pendiente | Liberación posterior |
+
+Antes de desplegar, `npm run verify:roles` debe confirmar que no hay cuentas con valores
+fuera del catálogo y que existe un administrador activo.
 
 ## 7. Protecciones administrativas
 
@@ -264,8 +255,18 @@ Precondiciones:
 
 | Caso | Rol | Resultado esperado |
 |---|---|---|
-| Crear reporte propio | `user` | 201 |
-| Leer reporte ajeno | `user` | 403/404 |
+| Crear reporte propio | `user` | 403 |
+| Crear reporte propio | `inspector` | 201 |
+| Leer reporte propio | `user` | 403 |
+| Leer reporte ajeno | `user` | 403 |
+| Subir evidencia a reporte propio | `user` | 403 |
+| Listar reportes abiertos del personal | `user` | 200, solo proyección segura |
+| Aportar evidencia a reporte de historiador o inspector | `user` | 202 |
+| Aportar evidencia a reporte de admin, turista, rechazado o cerrado | `user` | 404 |
+| Aportar evidencia a inspección o intervención | `user` | 404 |
+| Aportar evidencia con el cupo de 10 lleno | `user` | 409 `EVIDENCE_LIMIT_REACHED` |
+| Leer evidencia de su reporte | `historian` dueño | 200 |
+| Leer evidencia aportada por un turista | `user` aportante | 403 |
 | Triar reporte | `historian` | 403 |
 | Triar reporte | `inspector` | 200 |
 | Confirmar severidad | `historian` | 403 |
@@ -297,7 +298,8 @@ Precondiciones:
 
 ### 8.2 IDOR y aislamiento
 
-- `user` A no lee reportes, evidencia, notificaciones ni conversaciones de `user` B.
+- `user` A no lee reportes, evidencia, notificaciones ni conversaciones de `user` B. Tampoco
+  conserva el historial de sus propios reportes: esa lectura quedó reservada al personal.
 - `inspector` A no lee la inspección asignada a `inspector` B.
 - `historian` no lee evidencia de inspección.
 - `admin` no lee el binario de evidencia por su rol; solo auditoría.
@@ -310,23 +312,17 @@ Precondiciones:
 - La administración recibe `403` al intentar aprobar, publicar o archivar un panorama
   turístico; no puede saltarse la curaduría.
 
-### 8.3 Migración
-
-- `--dry-run` no escribe.
-- `--apply` convierte solo `moderator` y no toca `user`, `inspector` ni `admin`.
-- Una cuenta migrada pierde sus sesiones anteriores.
-- El último admin sigue siendo admin después de la migración.
-- `verifyRoles` falla si queda un `moderator`.
-
 ## 9. Frontend
 
-- `auth.service.ts` expone `isHistorian`, `isInspector`, `can(capability)`, `canPublishPanoramas()`
-  y las comprobaciones de administración.
+- `auth.service.ts` expone `isHistorian`, `isInspector`, `canReadOwnReports()`,
+  `canContributeEvidence()`, `canUploadEvidence()`, `canPublishPanoramas()` y las
+  comprobaciones de administración.
 - `capability.guard.ts` y `auth.guard.ts` protegen rutas; no sustituyen al servidor.
   `curatorGuard` (`canCuratePanoramas()`) habilita `/curaduria/panoramas` para historiador y
   admin; la API sigue decidiendo qué transiciones permite a cada uno.
-- `/admin` queda para admin; `/inspecciones` para inspector/revisor; `/reportes` para
-  autenticados; `/curaduria/panoramas` para el historiador.
+- `/admin` queda para admin; `/inspecciones` para inspector/revisor; `/reportes` queda para
+  `historian`, `inspector` o `admin`; `/evidencias` es el acceso del turista para aportar
+  evidencia a reportes abiertos del personal; `/curaduria/panoramas` para el historiador.
 - El menú y los botones se ocultan por capacidad, pero la API vuelve a verificar.
 - Los mensajes de denegación no revelan la existencia de recursos ajenos.
 

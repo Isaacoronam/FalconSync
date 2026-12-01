@@ -2,16 +2,6 @@ import mongoose from 'mongoose';
 
 export const USER_ROLES = [
   'user',
-  'moderator',
-  'historian',
-  'inspector',
-  'admin',
-];
-
-// `moderator` se conserva solo durante la migración expand-contract.
-// No se permite asignarlo desde la administración.
-export const ASSIGNABLE_USER_ROLES = [
-  'user',
   'historian',
   'inspector',
   'admin',
@@ -80,6 +70,42 @@ const userSchema = new mongoose.Schema(
         'El correo electrónico no tiene un formato válido',
       ],
     },
+    emailVerifiedAt: {
+      type: Date,
+    },
+    emailVerificationSentAt: {
+      type: Date,
+      select: false,
+    },
+    pendingEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      maxlength: [254, 'El correo no puede superar 254 caracteres'],
+      select: false,
+    },
+    accountStatus: {
+      type: String,
+      enum: {
+        values: [
+          'pending_email',
+          'pending_consent',
+          'active',
+          'legacy_pending_consent',
+          'deleted',
+        ],
+        message: 'El estado de la cuenta no es válido',
+      },
+      index: true,
+    },
+    legalConsentAt: {
+      type: Date,
+    },
+    legalConsentProfile: {
+      type: String,
+      match: [/^[a-f0-9]{64}$/, 'El perfil de consentimiento no es válido'],
+      select: false,
+    },
     passwordHash: {
       type: String,
       required: true,
@@ -110,6 +136,10 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
     },
+    deletedAt: {
+      type: Date,
+      index: true,
+    },
   },
   {
     timestamps: true,
@@ -123,9 +153,14 @@ userSchema.set('toJSON', {
     delete returned._id;
     delete returned.passwordHash;
     delete returned.tokenVersion;
+    delete returned.pendingEmail;
+    delete returned.emailVerificationSentAt;
+    delete returned.legalConsentProfile;
     return returned;
   },
 });
+
+userSchema.index({ accountStatus: 1, createdAt: 1 });
 
 const User = mongoose.model('User', userSchema);
 

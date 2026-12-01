@@ -14,6 +14,7 @@ process.env.BCRYPT_COST = '10';
 
 const { default: app } = await import('../index.js');
 const { connectDB, disconnectDB } = await import('../databases/db.js');
+const { registerVerifiedUser } = await import('./helpers/registerUser.js');
 const { default: Adventure } = await import('../databases/models/Adventure.js');
 const { default: AdventureStop } = await import(
   '../databases/models/AdventureStop.js'
@@ -44,19 +45,17 @@ function uniqueEmail(prefix) {
 
 async function registerUser(prefix) {
   const email = uniqueEmail(prefix);
-  const response = await request(app).post('/api/auth/register').send({
+  const result = await registerVerifiedUser(app, {
     name: 'Usuario',
     surname: prefix,
     email,
     password: PASSWORD,
   });
 
-  assert.equal(response.status, 201, JSON.stringify(response.body));
-
   return {
     email,
-    token: response.body.data.accessToken,
-    user: response.body.data.user,
+    token: result.accessToken,
+    user: result.user,
   };
 }
 

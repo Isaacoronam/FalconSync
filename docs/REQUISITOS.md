@@ -15,7 +15,7 @@
 ## 1. Objetivo y alcance
 
 FALCONSYNC debe permitir que un visitante consulte el patrimonio y la oferta turística de
-Coro, que un usuario autenticado reporte daños, que un inspector gestione el ciclo de
+Coro, que el personal autorizado reporte daños, que un inspector gestione el ciclo de
 conservación y que un administrador gobierne cuentas y configuración sin confundirse con un
 inspector. La visita 360° es obligatoria y las notificaciones en tiempo real usan Socket.IO.
 
@@ -72,7 +72,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 |---|---|
 | POI | Punto de interés turístico. No es sinónimo de edificación patrimonial. |
 | `HeritageAsset` | Edificación o unidad patrimonial inspeccionable; puede enlazar un POI. |
-| Reporte | Aviso de un usuario autenticado; no es diagnóstico ni hallazgo confirmado. |
+| Reporte | Aviso del personal autorizado; no es diagnóstico ni hallazgo confirmado. El turista no lo crea ni consulta su historial: solo aporta evidencia a reportes abiertos del personal. |
 | Inspección | Actuación de un inspector con estados, responsable, alcance y fechas. |
 | Hallazgo | Daño observado en una inspección; distingue severidad propuesta y confirmada. |
 | Intervención | Obra o acción de conservación; solo su verificación permite cerrar hallazgos que la requieran. |
@@ -88,7 +88,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 
 | ID | Regla |
 |---|---|
-| RN-01 | Los roles de producto son `user`, `historian`, `inspector` y `admin`. `moderator` solo existe durante la migración expand-contract y no recibe capacidades nuevas. |
+| RN-01 | Los roles de producto son `user`, `historian`, `inspector` y `admin`; el catálogo se limita a esos cuatro valores. |
 | RN-02 | “Turista” es la etiqueta visible de `user`; no se crea un rol `tourist` separado. |
 | RN-03 | El historiador no aprueba diagnósticos técnicos ni cierra inspecciones. El inspector no gestiona cuentas ni publica contenido editorial. El administrador no inspecciona por defecto. |
 | RN-04 | El último administrador activo no puede degradarse ni desactivarse. Ningún administrador puede autodegradarse. |
@@ -128,8 +128,8 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | HU-01 | Visitante | consultar catálogo, mapa y ficha de un POI | conocer la oferta turística | Alta | El catálogo excluye POI no publicados; la ficha muestra fuentes y estado de conservación verificable. |
 | HU-02 | Visitante | explorar una visita 360° | recorrer el patrimonio a distancia | Alta | La escena carga con créditos, hotspots, fallback y navegación por teclado. |
 | HU-03 | `user` | registrarme e iniciar sesión | acceder a funciones autenticadas | Alta | Registro, login, refresh y logout funcionan; el token de acceso no se guarda en `localStorage`. |
-| HU-04 | `user` | reportar un daño con foto y ubicación | avisar a conservación | Alta | El reporte queda `received`, conserva evidencia y solo lo ven el dueño y el inspector autorizado. |
-| HU-05 | `user` | ver mis reportes y su estado | saber qué ocurrió con mi aviso | Alta | Solo veo mis reportes; el estado refleja triaje, conversión o cierre. |
+| HU-04 | Personal autorizado | reportar un daño con evidencia y ubicación | avisar a conservación | Alta | El reporte queda `received`, conserva evidencia y solo lo ven el dueño y el inspector autorizado. El rol `user` no crea reportes. |
+| HU-05 | Personal autorizado | ver los reportes propios y su estado | seguir el avance de mis avisos | Alta | Solo veo mis reportes; el estado refleja triaje, conversión o cierre. El turista no conserva este historial. |
 | HU-06 | `historian` | editar historia, fuentes y contenido editorial | mantener la ficha patrimonial | Alta | Puedo editar contenido; no puedo confirmar severidad ni cerrar inspecciones. |
 | HU-07 | `historian` | revisar contenido editorial | evitar publicar fuentes débiles | Media | El contenido revisado queda identificado; el no revisado no se publica como verificado. |
 | HU-08 | `inspector` | triar reportes recibidos | decidir si requieren inspección | Alta | Puedo aceptar, rechazar o cerrar con motivo; cada acción queda auditada. |
@@ -142,7 +142,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | HU-15 | Visitante | ver el estado de conservación solo si está verificado | no confundir reportes con diagnósticos | Alta | Sin inspección revisada se muestra “Sin inspección verificada”; un reporte abierto no cambia el estado. |
 | HU-16 | `inspector` | ver una bandeja filtrable por lugar, tipo, severidad, estado, fecha y responsable | priorizar el trabajo | Alta | Los filtros se aplican en servidor y respetan la asignación. |
 | HU-17 | `inspector` | recibir alertas en tiempo real | reaccionar sin recargar | Alta | Recibo eventos pertinentes; al reconectar recupero los perdidos por cursor. |
-| HU-18 | `user` | recibir notificaciones de mis reportes | seguir el avance | Media | Solo recibo notificaciones de mis recursos; puedo marcarlas leídas. |
+| HU-18 | Personal autorizado | recibir notificaciones de mis reportes | seguir el avance | Media | Solo recibo notificaciones de mis recursos; puedo marcarlas leídas. El turista no recibe avisos de reportes porque ya no consulta ese historial. |
 | HU-19 | `admin` | gestionar cuentas, roles y estado | administrar el sistema | Alta | No puedo degradar al último admin ni autodegradarme; el cambio revoca sesiones y se audita. |
 | HU-20 | `admin` | consultar auditoría y registro de fuentes | gobernar el sistema | Media | La auditoría es de solo lectura; no inspecciono por defecto. |
 | HU-21 | `inspector` | consultar normativa, arquitectura colonial y técnicas de tapia/adobe | obtener orientación técnica preliminar y contextualizada | Alta | Distingue norma, evidencia e hipótesis; cita fuentes verificadas o se abstiene. No emite diagnóstico definitivo ni prescribe una intervención para un inmueble concreto. |
@@ -152,8 +152,9 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | HU-25 | Soporte | diagnosticar un incidente | reducir el tiempo de reparación | Media | Los logs tienen `correlationId` y no exponen secretos ni datos personales innecesarios. |
 | HU-26 | Visitante | reconocer FalconSync por su nueva identidad visual | sentir una plataforma turística propia de Falcón | Alta | Logo en header/auth/admin, favicon válido, fondo legible en 390/768/1440, sin scroll horizontal y contraste AA. |
 | HU-27 | Visitante | conversar con Chivito, mi guía turístico | descubrir Coro y los POI con respuestas citadas | Alta | Chivito tiene nombre, rol y avatar; los mensajes se distinguen; hay saludo, indicador de espera, error/reintento y citas; el modo técnico no usa Chivito; no se afirma IA generativa. |
-| HU-28 | Turista | que Chivito celebre mi check-in y me muestre la insignia ganada | sentir la recompensa y continuar explorando | Alta | El modal solo aparece con `201` e insignia nueva; muestra badge y POI reales; cierra con botón, Escape o fondo; enlaza al perfil; no aparece en error/duplicado/sin insignia; el doble envío se bloquea. |
-| HU-29 | Usuario con diversidad funcional | usar la identidad, el chat y la celebración con teclado, lector y movimiento reducido | participar sin barreras | Alta | Foco visible y atrapado en el modal; etiquetas; contraste; estados no cromáticos; responsive; `prefers-reduced-motion`. |
+| HU-28 | Turista | que Chivito celebre mi check-in y me muestre la insignia ganada | sentir la recompensa y continuar explorando | Alta | El modal solo aparece con `201` e insignia nueva; muestra badge y POI reales; incluye un balido suave silenciable; cierra con botón, Escape o fondo; enlaza al perfil; no aparece en error/duplicado/sin insignia; el doble envío se bloquea. |
+| HU-29 | Usuario con diversidad funcional | usar la identidad, el chat y la celebración con teclado, lector y movimiento reducido | participar sin barreras | Alta | Foco visible y atrapado en el modal; etiquetas; control de sonido con `aria-pressed`; contraste; estados no cromáticos; responsive; `prefers-reduced-motion` sin animación ni audio. |
+| HU-30 | `user` | aportar evidencia a reportes abiertos de historiadores e inspectores | colaborar con la conservación sin crear reportes | Alta | Solo veo reportes abiertos del personal, sin identidad, GPS ni notas internas; adjunto un archivo y recibo confirmación. No veo mi historial ni evidencia de terceros. |
 
 ## 6. Requisitos funcionales
 
@@ -162,7 +163,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | ID | Requisito | Prioridad | HU |
 |---|---|---|---|
 | RF-01 | Mantener registro, login, refresh rotativo, logout, `me` y cambio de contraseña. | Alta | HU-03 |
-| RF-02 | Añadir `historian` e `inspector` al modelo de usuario y migrar `moderator` con expand-contract. | Alta | HU-06, HU-08, HU-19 |
+| RF-02 | Añadir `historian` e `inspector` al modelo de usuario y consolidar el catálogo en cuatro roles. | Alta | HU-06, HU-08, HU-19 |
 | RF-03 | Aplicar capacidades en el servidor; el guard de Angular solo mejora la experiencia. | Alta | Todas |
 | RF-04 | Permitir al admin cambiar rol y estado, revocar sesiones y consultar auditoría. | Alta | HU-19 |
 | RF-05 | Exigir reautenticación con contraseña actual para cambios sensibles de cuenta. | Alta | HU-19 |
@@ -186,8 +187,8 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 
 | ID | Requisito | Prioridad | HU |
 |---|---|---|---|
-| RF-16 | Crear reportes autenticados con categoría, descripción, fecha de captura, GPS y evidencia opcional. | Alta | HU-04 |
-| RF-17 | Listar los reportes propios y, para inspector, los reportes autorizados. | Alta | HU-05, HU-08 |
+| RF-16 | Crear reportes con categoría, descripción, fecha de captura, GPS y evidencia opcional solo para roles con `report.create`; `user` no crea ni lee reportes propios. | Alta | HU-04 |
+| RF-17 | Listar los reportes propios del personal y, para inspector, los reportes autorizados; el turista solo consulta la cola segura de aporte ciudadano. | Alta | HU-05, HU-08, HU-30 |
 | RF-18 | Triar reportes con aceptar, rechazar o cerrar, motivo y evento. | Alta | HU-08 |
 | RF-19 | Convertir un reporte aceptado en inspección de forma idempotente. | Alta | HU-09 |
 | RF-20 | Crear, asignar y planificar inspecciones. | Alta | HU-10 |
@@ -211,6 +212,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | ID | Requisito | Prioridad | HU |
 |---|---|---|---|
 | RF-35 | Subir evidencia privada asociada a reporte, inspección o intervención. | Alta | HU-04, HU-11, HU-14 |
+| RF-99 | Permitir al turista listar reportes abiertos de historiadores e inspectores (`received`, `triaged`, `accepted`, `converted`) y aportarles evidencia con una proyección segura y un máximo de 10 archivos por reporte. | Alta | HU-30 |
 | RF-36 | Validar firma binaria, decodificación real, MIME, dimensiones y tamaño. | Alta | HU-04 |
 | RF-37 | Extraer fecha de captura y GPS antes de eliminar EXIF; luego eliminar metadatos. | Alta | HU-04 |
 | RF-38 | Calcular SHA-256 al guardar y verificar al leer. | Alta | HU-04 |
@@ -269,7 +271,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | ID | Requisito | Prioridad | HU |
 |---|---|---|---|
 | RF-73 | Mantener `/admin` exclusivo de administradores. | Alta | HU-19 |
-| RF-74 | Crear `/inspecciones` para inspector/revisor y `/reportes` para usuario autenticado. | Alta | HU-04, HU-08 |
+| RF-74 | Crear `/inspecciones` para inspector/revisor, `/reportes` solo para personal con `report.read.own` y `/evidencias` para el aporte ciudadano del turista. | Alta | HU-04, HU-08, HU-30 |
 | RF-75 | Aplicar tokens visuales FALCONSYNC y fuentes autoalojadas Playfair Display e Inter. | Alta | Todas |
 | RF-76 | Verificar contraste WCAG 2.2 AA y no usar color como único indicador. | Alta | Todas |
 | RF-77 | Ofrecer foco visible, teclado, etiquetas, zoom y movimiento reducido. | Alta | Todas |
@@ -281,13 +283,13 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | RF-89 | Sugerir recorridos solo entre POI registrados y no afirmar condiciones actuales de acceso, horario, seguridad o accesibilidad sin una fuente vigente. | Media | HU-22 |
 | RF-90 | Integrar logo oficial, variantes y favicon en header, autenticación, administración y metadatos. | Alta | HU-26 |
 | RF-91 | Aplicar tokens de color, tipografía y espaciado, y el fondo de Médanos con capas de legibilidad responsive. | Alta | HU-26, HU-29 |
-| RF-92 | Generar los recursos derivados de forma reproducible desde los maestros con `npm run brand:assets`. | Alta | HU-26 |
+| RF-92 | Generar los recursos derivados de forma reproducible desde los maestros con `npm run brand:assets` y las poses transparentes con `npm run brand:poses`. | Alta | HU-26 |
 | RF-93 | Presentar el chat como Chivito, con avatar, rol, saludo, estados y citas, reutilizando `/api/assistant/tourist/query`. | Alta | HU-27 |
 | RF-94 | Mantener el modo técnico separado; Chivito no aparece como asistente técnico. | Alta | HU-27 |
-| RF-95 | Mostrar un diálogo de celebración accesible con la insignia y el POI reales tras un check-in válido. | Alta | HU-28 |
+| RF-95 | Mostrar un diálogo de celebración accesible con la insignia y el POI reales, un balido suave silenciable y preferencia persistida tras un check-in válido. | Alta | HU-28 |
 | RF-96 | No abrir la celebración en errores, duplicados, QR inválido, fuera de geocerca o cuando no hay insignia nueva. | Alta | HU-28 |
 | RF-97 | Actualizar pruebas unitarias, E2E, documentación y contratos afectados. | Alta | Todas |
-| RF-98 | Proporcionar medallones de categoría para insignias con `image: null`, derivados de la categoría real. | Media | HU-28 |
+| RF-98 | Resolver la insignia bordada propia de cada POI por slug y usar el medallón de su categoría como respaldo cuando falte la imagen o el asset. | Media | HU-28 |
 
 ### 6.9 Operación y administración
 
@@ -340,7 +342,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 | RN-01, RN-02 | HU-03, HU-06, HU-08, HU-19 | RF-02, RF-10, RNF-18 |
 | RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20 | RF-03, RF-23, RF-24, RF-73, RF-74 |
 | RN-04, RN-05 | HU-19 | RF-05, RF-06, RF-07, RF-08 |
-| RN-06, RN-07 | HU-04, HU-05, HU-08 | RF-16, RF-17, RF-18, RF-30 |
+| RN-06, RN-07 | HU-04, HU-05, HU-08, HU-30 | RF-16, RF-17, RF-18, RF-30, RF-99 |
 | RN-08, RN-09, RN-10 | HU-12, HU-13, HU-14 | RF-21, RF-23, RF-24, RF-26, RF-27 |
 | RN-11, RN-12 | HU-15 | RF-28, RF-29, RF-79 |
 | RN-13, RN-14 | HU-04, HU-11, HU-13, HU-20 | RF-35 a RF-43, RF-30, RNF-22 |
@@ -365,7 +367,7 @@ inspector. La visita 360° es obligatoria y las notificaciones en tiempo real us
 |---|---|
 | 0 | Requisitos, RBAC, fuentes, threat model, SLO y ADR aprobados; baseline reproducible; CI remoto verde o ejecución reproducible registrada. |
 | 1 | Modelo de dominio, estados, ER, OpenAPI, wireframes y eventos revisados; no se programa antes de aprobar el contrato. |
-| 2 | Matriz rol × capacidad probada; cero `moderator`; último admin protegido; sesiones revocadas; IDOR cubierto. |
+| 2 | Matriz rol × capacidad probada; catálogo de cuatro roles; último admin protegido; sesiones revocadas; IDOR cubierto. |
 | 3 | Flujo reporte → inspección → hallazgo → intervención → cierre E2E; historial conservado; evidencia privada; transiciones inválidas rechazadas. |
 | 4 | Handshake autorizado; salas server-side; notificaciones persistidas; reconexión y duplicados probados; carga medida. |
 | 5 | Citas válidas; abstención sin evidencia; conjunto dorado evaluado; fuentes autorizadas; coste y latencia medidos. |

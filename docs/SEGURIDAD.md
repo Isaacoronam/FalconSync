@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Versión | 1.0 |
-| Fecha | 2026-11-13 |
+| Fecha | 2026-11-28 |
 | Estado | Línea base de Fase 0; controles marcados como planificados no están implementados |
 | Documentos relacionados | [`RBAC.md`](./RBAC.md), [`REQUISITOS.md`](./REQUISITOS.md), [`OPERACION.md`](./OPERACION.md) |
 
@@ -53,8 +53,8 @@ Fronteras:
 
 | ID | Amenaza | Vector | Impacto | Mitigación | Verificación |
 |---|---|---|---|---|---|
-| S-01 | Fuerza bruta o credential stuffing | Login | Suplantación | Rate limit, contraseña fuerte, bloqueo temporal, auditoría | Pruebas de login y límites |
-| S-02 | Robo de sesión | XSS, malware, red | Suplantación | Refresh `httpOnly`, access en memoria, `SameSite=Strict`, CSP/helmet | Revisión de frontend y cabeceras |
+| S-01 | Fuerza bruta o credential stuffing | Login | Suplantación | Limitador global por IP, límite por ruta y bloqueo progresivo por cuenta (15 s a 1 h); contraseña fuerte; auditoría | `auth.test.js` y `rateLimiters.test.js` |
+| S-02 | Robo de sesión | XSS, malware, red | Suplantación | Refresh `httpOnly`, access en memoria, `SameSite=Strict`, CSP base en la SPA y helmet en la API | Build de producción y navegador real sin violaciones CSP |
 | S-03 | Escalada de privilegios | Cambio de rol mal autorizado | Control total | Capacidades server-side, último admin, reautenticación, auditoría | Matriz RBAC y pruebas IDOR |
 | S-04 | IDOR | Cambiar IDs de reportes, inspecciones o evidencia | Fuga de datos | Autorización por recurso, IDs no adivinables, 404/403 consistentes | Suites de autorización |
 | S-05 | Archivo malicioso | Subida de imagen | RCE, XSS, malware | Validar firma, decodificar, límites, EXIF, antivirus, cuarentena | `evidence.test.js` |
@@ -63,7 +63,7 @@ Fronteras:
 | S-08 | Sala Socket.IO no autorizada | Cliente elige sala | Fuga en tiempo real | Ticket, salas server-side, pertenencia, single-use | `notifications.test.js` |
 | S-09 | Repetición o duplicado de eventos | Reenvío | Notificaciones falsas | `eventId` único, cursor, deduplicación, `ack` | Pruebas de reconexión |
 | S-10 | Instrucciones embebidas en documento o consulta | Documento o pregunta | Respuesta manipulada | Sin generación libre; documentos tratados como datos, allowlist y sin herramientas de escritura | Conjunto adversario |
-| S-11 | Fuga de datos a terceros | Contexto RAG | Privacidad | No hay proveedor RAG en v1; minimización, acceso por recurso y retención | Revisión de payloads |
+| S-11 | Fuga de datos a terceros | Contexto RAG | Privacidad | Embeddings locales; no se envían documentos a proveedores externos; minimización, acceso por recurso y retención | Revisión de payloads |
 | S-12 | Cita inventada | Alucinación | Desinformación | Validación contra fragmentos, abstención | Evaluación dorada |
 | S-13 | Fuga de secretos | Logs, repo, errores | Compromiso total | Variables de entorno, redacción, `.gitignore`, rotación | Escaneo y revisión |
 | S-14 | Cadena de suministro | Dependencias | RCE, robo | Lockfiles, `npm audit`, revisión de cambios | CI y auditoría |
@@ -88,7 +88,7 @@ Fronteras:
 - Access token de 15 minutos, solo en memoria; refresh en cookie `httpOnly`,
   `SameSite=Strict`, `Secure` en producción y `Path=/api/auth`.
 - Rotación de refresh y revocación por `tokenVersion`.
-- Rate limit en login, registro y refresh.
+- Limitador global por IP, límites por ruta y bloqueo progresivo por cuenta en login.
 - Reautenticación para cambios de rol, estado y revocación.
 - No se aceptan JWT en query string para Socket.IO.
 
@@ -116,6 +116,13 @@ Fronteras:
 de accesos y retención configurable. Producción responde `503 EVIDENCE_SCAN_UNAVAILABLE`
 mientras no exista antimalware. Siguen pendientes el motor de escaneo, la cuarentena
 operativa, la purga por retención y el flujo de bloqueo legal.
+
+**Aporte ciudadano implementado el 2026-11-28:** `user` solo puede listar reportes abiertos de
+historiadores e inspectores activos mediante una proyección que excluye identidad, GPS, triaje
+y notas internas. La subida exige `report.evidence.contribute`, valida el rol del reportante y
+el estado del reporte, y comparte el límite de 10 evidencias. El turista no puede listar ni
+descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. Los reportes de
+`admin`, de otros turistas, rechazados o cerrados responden `404` para no revelar existencia.
 
 ### 4.4 Auditoría y eventos
 
@@ -155,7 +162,8 @@ operativa, la purga por retención y el flujo de bloqueo legal.
   red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio.
 - El bot solo responde en chats privados y no persiste el historial de mensajes.
 - La guía y los recorridos son de lectura anónima; crear incidencias exige un vínculo
-  con una cuenta activa y la capacidad `report.create`.
+  con una cuenta activa y la capacidad `report.create` (en la práctica, excluye al rol
+  `user`, que solo puede consultar sus incidencias).
 - La vinculación usa un código de 8 caracteres, hash SHA-256, TTL de 10 minutos, un
   solo uso e índices únicos por cuenta y por Telegram.
 - Los reportes de Telegram llevan `sourceChannel=telegram` y una
@@ -187,10 +195,10 @@ operativa, la purga por retención y el flujo de bloqueo legal.
 | `AuditLog` best-effort por defecto | Parcial: las transiciones de rol usan `required: true` | No usar como cadena de custodia; crear `DomainEvent` obligatorio. |
 | Sin dominio de evidencia | Resuelto parcialmente: backend privado y auditado con 2/2 pruebas | Falta antimalware, cuarentena operativa, purga por retención y bloqueo legal; producción bloquea cargas. |
 | Sin Socket.IO | Confirmada | Implementar ticket y salas server-side. |
-| Sin RAG | Confirmada | Implementar corpus, citas y abstención. |
+| Sin RAG | Desactualizada | El RAG extractivo ya existe con embeddings locales, citas y abstención. Falta ampliar el corpus dorado, la evaluación adversaria y la medición de calidad. |
+| CSP de la SPA | Resuelto parcialmente | CSP base en `src/index.html`, verificado con el build de producción y un navegador real sin violaciones. Falta aplicar `frame-ancestors` y `X-Frame-Options` en las cabeceras del hosting. |
 | Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin y aislamiento de inspección | Falta contenido real con derechos, revisión manual de accesibilidad y medición de rendimiento. |
-| Rol `moderator` legacy sin rutas | Confirmada | Migrar a `historian`; `inspector` ya es asignable. |
-| Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Ejecutar la migración de `moderator` y revisar la exportación de datos. |
+| Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Revisar la exportación de datos de usuario. |
 | CI remoto no verificado | Confirmada | Primera ejecución autorizada en Fase 0. |
 | Imágenes de POI con autoría pendiente | Confirmada | Bloquear publicación hasta verificar derechos. |
 
@@ -224,6 +232,13 @@ Pasos:
 4. Recuperar con backup o rollback.
 5. Verificar y monitorear.
 6. Documentar el postmortem y las acciones.
+
+### 7.1 Pruebas ofensivas controladas
+
+Las pruebas dinámicas con herramientas como Strix se ejecutan solo en local o staging, con
+autorización escrita, base desechable y datos ficticios. El procedimiento, los guardrails y
+los criterios de triaje están en [`PENTESTING.md`](./PENTESTING.md). Nunca se apunta a
+producción ni a datos personales reales.
 
 ## 8. Correspondencia con Unidad 7
 

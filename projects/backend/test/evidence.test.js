@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, before, beforeEach, describe, it } from 'node:test';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import sharp from 'sharp';
 
@@ -195,12 +196,19 @@ describe('Evidencia privada de conservación', () => {
   });
 
   it('carga, protege, verifica y audita la evidencia de un reporte', async () => {
-    const reporter = await createUser('reporter@evidence.local');
+    const reporter = await createUser('reporter@evidence.local', 'inspector');
     const outsider = await createUser('outsider@evidence.local');
+    const unassignedInspector = await createUser(
+      'unassigned@evidence.local',
+      'inspector',
+    );
     const inspector = await createUser('inspector@evidence.local', 'inspector');
     const admin = await createUser('admin@evidence.local', 'admin');
     const reporterAuthorization = await authorizationFor(reporter.email);
     const outsiderAuthorization = await authorizationFor(outsider.email);
+    const unassignedAuthorization = await authorizationFor(
+      unassignedInspector.email,
+    );
     const inspectorAuthorization = await authorizationFor(inspector.email);
     const adminAuthorization = await authorizationFor(admin.email);
     const asset = await createAsset(inspectorAuthorization);
@@ -258,13 +266,34 @@ describe('Evidencia privada de conservación', () => {
     assert.equal(conflict.status, 409);
     assert.equal(conflict.body.error.code, 'IDEMPOTENCY_CONFLICT');
 
-    const outsiderUpload = await uploadEvidenceRequest({
-      authorization: outsiderAuthorization,
+    const unassignedUpload = await uploadEvidenceRequest({
+      authorization: unassignedAuthorization,
       ownerType: 'Report',
       ownerId: report.id,
       buffer: jpeg,
     });
-    assert.equal(outsiderUpload.status, 404);
+    assert.equal(unassignedUpload.status, 404);
+
+    const touristUpload = await uploadEvidenceRequest({
+      authorization: outsiderAuthorization,
+      ownerType: 'Report',
+      ownerId: report.id,
+      buffer: await makeJpeg('#0000ff'),
+      purpose: 'Aporte ciudadano al reporte del inspector',
+    });
+    assert.equal(touristUpload.status, 202, JSON.stringify(touristUpload.body));
+    const contributed = touristUpload.body.data;
+    assert.equal(contributed.ownerType, 'Report');
+    assert.equal(contributed.ownerId, report.id);
+    assert.equal(contributed.uploadedBy, outsider.id);
+    assert.equal(contributed.purpose, 'Aporte ciudadano al reporte del inspector');
+
+    const reportAfterContribution = await Report.findById(report.id);
+    assert.equal(reportAfterContribution.evidenceIds.length, 2);
+    assert.equal(
+      reportAfterContribution.evidenceIds.map(String).includes(contributed.id),
+      true,
+    );
 
     const downloaded = await request(app)
       .get(`/api/evidence/${evidence.id}?purpose=Revisi%C3%B3n%20del%20reporte`)
@@ -289,7 +318,8 @@ describe('Evidencia privada de conservación', () => {
     const outsiderDownload = await request(app)
       .get(`/api/evidence/${evidence.id}?purpose=Intento%20ajeno`)
       .set('Authorization', outsiderAuthorization);
-    assert.equal(outsiderDownload.status, 404);
+    assert.equal(outsiderDownload.status, 403);
+    assert.equal(outsiderDownload.body.error.code, 'FORBIDDEN');
 
     const adminDownload = await request(app)
       .get(`/api/evidence/${evidence.id}?purpose=Auditor%C3%ADa`)
@@ -311,16 +341,19 @@ describe('Evidencia privada de conservación', () => {
       .query({ ownerType: 'Report', ownerId: report.id })
       .set('Authorization', reporterAuthorization);
     assert.equal(listed.status, 200, JSON.stringify(listed.body));
-    assert.equal(listed.body.data.length, 1);
+    assert.equal(listed.body.data.length, 2);
     assert.equal(listed.body.data[0].id, evidence.id);
     assert.equal(listed.body.data[0].sha256, evidence.sha256);
     assert.equal(listed.body.data[0].storageKey, undefined);
+    assert.equal(listed.body.data[1].id, contributed.id);
+    assert.equal(listed.body.data[1].sha256, contributed.sha256);
 
     const outsiderList = await request(app)
       .get('/api/evidence')
       .query({ ownerType: 'Report', ownerId: report.id })
       .set('Authorization', outsiderAuthorization);
-    assert.equal(outsiderList.status, 404);
+    assert.equal(outsiderList.status, 403);
+    assert.equal(outsiderList.body.error.code, 'FORBIDDEN');
 
     const adminList = await request(app)
       .get('/api/evidence')
@@ -332,7 +365,7 @@ describe('Evidencia privada de conservación', () => {
       aggregateType: 'Report',
       eventType: 'evidence.uploaded',
     });
-    assert.equal(events.length, 1);
+    assert.equal(events.length, 2);
     assert.equal(events[0].payload.mimeType, 'image/jpeg');
 
     const spoofed = await request(app)
@@ -550,5 +583,145 @@ describe('Evidencia privada de conservación', () => {
 
     const interventionAfter = await Intervention.findById(interventionId);
     assert.equal(interventionAfter.evidenceIds.length, 2);
+  });
+
+  it('limita el aporte ciudadano a reportes abiertos de historiadores e inspectores', async () => {
+    const historian = await createUser('contributor-historian@evidence.local', 'historian');
+    const inspector = await createUser('contributor-inspector@evidence.local', 'inspector');
+    const reviewer = await createUser('contributor-reviewer@evidence.local', 'inspector');
+    const admin = await createUser('contributor-admin@evidence.local', 'admin');
+    const tourist = await createUser('contributor-tourist@evidence.local');
+    const historianAuthorization = await authorizationFor(historian.email);
+    const inspectorAuthorization = await authorizationFor(inspector.email);
+    const adminAuthorization = await authorizationFor(admin.email);
+    const touristAuthorization = await authorizationFor(tourist.email);
+    const asset = await createAsset(inspectorAuthorization);
+
+    const historianReport = await createReport(historianAuthorization, asset.id);
+    const adminReport = await createReport(adminAuthorization, asset.id);
+    const legacyReport = await Report.create({
+      reporterId: tourist._id,
+      heritageAssetId: asset.id,
+      category: 'cracks',
+      description: 'Reporte antiguo creado por un turista antes del cambio de permisos.',
+      capturedAt: new Date(),
+      state: 'received',
+    });
+    const closedReport = await Report.create({
+      reporterId: historian._id,
+      heritageAssetId: asset.id,
+      category: 'cracks',
+      description: 'Reporte del personal que ya fue cerrado y no admite evidencia.',
+      capturedAt: new Date(),
+      state: 'closed',
+    });
+    const fullReport = await Report.create({
+      reporterId: historian._id,
+      heritageAssetId: asset.id,
+      category: 'cracks',
+      description: 'Reporte del personal con el cupo completo de diez evidencias.',
+      capturedAt: new Date(),
+      state: 'received',
+      evidenceIds: Array.from(
+        { length: 10 },
+        () => new mongoose.Types.ObjectId(),
+      ),
+    });
+
+    const inspection = await request(app)
+      .post('/api/inspections')
+      .set('Authorization', inspectorAuthorization)
+      .send({
+        assetId: asset.id,
+        inspectorId: inspector.id,
+        reviewerId: reviewer.id,
+        type: 'routine',
+        scope: 'Revisar el inmueble para comprobar el aporte ciudadano.',
+      });
+    assert.equal(inspection.status, 201, JSON.stringify(inspection.body));
+
+    const allowed = await uploadEvidenceRequest({
+      authorization: touristAuthorization,
+      ownerType: 'Report',
+      ownerId: historianReport.id,
+      buffer: await makeJpeg('#aa00aa'),
+      purpose: 'Fotografía ciudadana del daño observado',
+    });
+    assert.equal(allowed.status, 202, JSON.stringify(allowed.body));
+    const contributed = allowed.body.data;
+    assert.equal(contributed.uploadedBy, tourist.id);
+
+    const deniedReports = [
+      { report: adminReport, label: 'administrador' },
+      { report: { id: legacyReport.id }, label: 'turista' },
+      { report: { id: closedReport.id }, label: 'cerrado' },
+    ];
+
+    for (const { report, label } of deniedReports) {
+      const response = await uploadEvidenceRequest({
+        authorization: touristAuthorization,
+        ownerType: 'Report',
+        ownerId: report.id,
+        buffer: await makeJpeg('#bb0000'),
+        purpose: `Intento de aporte sobre un reporte de ${label}`,
+      });
+      assert.equal(
+        response.status,
+        404,
+        `${label}: ${JSON.stringify(response.body)}`,
+      );
+      assert.equal(response.body.error.code, 'NOT_FOUND');
+    }
+
+    const full = await uploadEvidenceRequest({
+      authorization: touristAuthorization,
+      ownerType: 'Report',
+      ownerId: fullReport.id,
+      buffer: await makeJpeg('#00bb00'),
+      purpose: 'Intento de aporte sobre un reporte con el cupo lleno',
+    });
+    assert.equal(full.status, 409, JSON.stringify(full.body));
+    assert.equal(full.body.error.code, 'EVIDENCE_LIMIT_REACHED');
+
+    const onInspection = await uploadEvidenceRequest({
+      authorization: touristAuthorization,
+      ownerType: 'Inspection',
+      ownerId: inspection.body.data.id,
+      buffer: await makeJpeg('#0000bb'),
+      purpose: 'Intento de aporte ciudadano sobre una inspección',
+    });
+    assert.equal(onInspection.status, 404);
+
+    const historianList = await request(app)
+      .get('/api/evidence')
+      .query({ ownerType: 'Report', ownerId: historianReport.id })
+      .set('Authorization', historianAuthorization);
+    assert.equal(historianList.status, 200, JSON.stringify(historianList.body));
+    assert.equal(historianList.body.data.length, 1);
+    assert.equal(historianList.body.data[0].id, contributed.id);
+
+    const touristList = await request(app)
+      .get('/api/evidence')
+      .query({ ownerType: 'Report', ownerId: historianReport.id })
+      .set('Authorization', touristAuthorization);
+    assert.equal(touristList.status, 403);
+
+    const touristDownload = await request(app)
+      .get(`/api/evidence/${contributed.id}?purpose=Intento%20de%20lectura`)
+      .set('Authorization', touristAuthorization);
+    assert.equal(touristDownload.status, 403);
+
+    await Report.updateOne(
+      { _id: historianReport.id },
+      { $set: { state: 'converted' } },
+    );
+    const converted = await uploadEvidenceRequest({
+      authorization: touristAuthorization,
+      ownerType: 'Report',
+      ownerId: historianReport.id,
+      buffer: await makeJpeg('#00aaaa'),
+      purpose: 'Segunda evidencia ciudadana tras la conversión',
+    });
+    assert.equal(converted.status, 202, JSON.stringify(converted.body));
   });
 });

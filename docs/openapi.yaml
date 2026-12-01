@@ -185,9 +185,10 @@ paths:
   /reports:
     post:
       tags: [Reports]
-      summary: Crear un reporte autenticado
+      summary: Crear un reporte de conservación
       description: |
-        Crea un reporte en estado `received`. Requiere `report.create` y al menos uno de
+        Crea un reporte en estado `received`. Requiere `report.create` (rol `historian`,
+        `inspector` o `admin`; el rol `user` no crea reportes) y al menos uno de
         `heritageAssetId` o `locationId`. La evidencia se sube después con `POST /evidence`
         y `ownerType=Report`; el reporte puede existir sin evidencia. No admite
         `Idempotency-Key`.
@@ -226,9 +227,9 @@ paths:
       tags: [Reports]
       summary: Listar los reportes propios
       description: |
-        Requiere `report.read.own`. Devuelve solo reportes cuyo `reporterId` es el actor
-        autenticado, ordenados del más reciente al más antiguo. El filtro `state` no está
-        implementado en esta ruta.
+        Requiere `report.read.own`; el rol `user` ya no tiene esta capacidad y recibe `403`.
+        Devuelve solo reportes cuyo `reporterId` es el actor autenticado, ordenados del más
+        reciente al más antiguo. El filtro `state` no está implementado en esta ruta.
       operationId: listMyReports
       x-falconsync-status: implemented
       parameters:
@@ -270,6 +271,60 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /reports/evidence-queue:
+    get:
+      tags: [Reports]
+      summary: Listar reportes abiertos del personal para aporte ciudadano
+      description: |
+        Requiere `report.evidence.contribute`. Devuelve solo reportes abiertos (`received`,
+        `triaged`, `accepted` o `converted`) creados por historiadores o inspectores activos.
+        La proyección excluye `reporterId`, GPS, triaje, notas internas y clave de idempotencia.
+        Los reportes de administradores, turistas, rechazados o cerrados no aparecen.
+      operationId: listEvidenceQueue
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Cola de aporte ciudadano paginada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceQueueListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /reports/evidence-queue/{id}:
+    get:
+      tags: [Reports]
+      summary: Consultar un reporte abierto para aporte ciudadano
+      description: |
+        Requiere `report.evidence.contribute`. Aplica el mismo filtro de roles y estados que
+        la cola. Si el reporte no es elegible, responde `404 NOT_FOUND` para no revelar su
+        existencia. No expone identidad del reportante, GPS ni notas internas.
+      operationId: getEvidenceQueueItem
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: Reporte elegible con proyección segura.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EvidenceQueueItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /reports/{id}:
     get:
       tags: [Reports]
@@ -277,7 +332,8 @@ paths:
       description: |
         El dueño usa `report.read.own`; un inspector con `report.read.all` puede consultarlo
         para triaje. Un admin con `audit.read` recibe solo metadatos y eventos de auditoría,
-        sin descripción ni notas de triaje.
+        sin descripción ni notas de triaje. El rol `user` no tiene `report.read.own` y recibe
+        `403`.
       operationId: getReport
       x-falconsync-status: implemented
       parameters:
@@ -898,13 +954,17 @@ paths:
       tags: [Evidence]
       summary: Subir evidencia privada
       description: |
-        Carga multipart. Requiere `evidence.upload`. El archivo se valida por firma binaria,
-        se decodifica, se le extraen fecha/GPS, se elimina EXIF y se calcula SHA-256. El
-        `purpose` es obligatorio. La respuesta es `202`; el estado de análisis es
-        `available` cuando la configuración local permite evidencia sin escanear, o
+        Carga multipart. Requiere `evidence.upload` o `report.evidence.contribute`. El archivo
+        se valida por firma binaria, se decodifica, se le extraen fecha/GPS, se elimina EXIF y
+        se calcula SHA-256. El `purpose` es obligatorio. La respuesta es `202`; el estado de
+        análisis es `available` cuando la configuración local permite evidencia sin escanear, o
         `pending_scan` cuando se habilita el análisis. En producción, sin motor antimalware,
         responde `503 EVIDENCE_SCAN_UNAVAILABLE`. `Idempotency-Key` es opcional: un reintento
         con la misma clave, archivo y propietario devuelve la evidencia existente.
+
+        Con `report.evidence.contribute`, `ownerType` debe ser `Report` y el reporte debe estar
+        abierto, pertenecer a un historiador o inspector activo y tener menos de 10 evidencias.
+        El turista no puede listar ni descargar la evidencia resultante.
       operationId: uploadEvidence
       x-falconsync-status: implemented
       parameters:
@@ -1793,7 +1853,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [user, moderator, historian, inspector, admin]
+            enum: [user, historian, inspector, admin]
         - name: active
           in: query
           required: false
@@ -2310,7 +2370,7 @@ components:
           format: email
         role:
           type: string
-          enum: [user, moderator, historian, inspector, admin]
+          enum: [user, historian, inspector, admin]
         isActive:
           type: boolean
         lastLoginAt:
@@ -2684,6 +2744,53 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReportSummary'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    EvidenceQueueItem:
+      type: object
+      required:
+        [id, category, description, capturedAt, state, evidenceCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        heritageAssetId:
+          type: string
+          nullable: true
+        locationId:
+          type: string
+          nullable: true
+        category:
+          type: string
+          enum:
+            [structural, moisture, cracks, material_loss, vandalism, vegetation, fire, collapse_risk, other]
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        capturedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum: [received, triaged, accepted, converted]
+        evidenceCount:
+          type: integer
+          minimum: 0
+          maximum: 10
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EvidenceQueueListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceQueueItem'
         meta:
           $ref: '#/components/schemas/PageMeta'
     InspectionSummary:

@@ -9,6 +9,7 @@ import {
   CreateAssetPayload,
   CreateInspectionPayload,
   CreateReportPayload,
+  EvidenceQueueItem,
   HeritageAsset,
   Inspection,
   InspectorOption,
@@ -35,6 +36,23 @@ export class ConservationApiService {
 
   listReportQueue(): Observable<ConservationListResponse<Report>> {
     return this.http.get<ConservationListResponse<Report>>(`${this.apiUrl}/reports/queue`);
+  }
+
+  listEvidenceQueue(
+    page = 1,
+    limit = 20,
+  ): Observable<ConservationListResponse<EvidenceQueueItem>> {
+    const params = new HttpParams().set('page', page).set('limit', limit);
+    return this.http.get<ConservationListResponse<EvidenceQueueItem>>(
+      `${this.apiUrl}/reports/evidence-queue`,
+      { params },
+    );
+  }
+
+  getEvidenceQueueItem(id: string): Observable<{ data: EvidenceQueueItem }> {
+    return this.http.get<{ data: EvidenceQueueItem }>(
+      `${this.apiUrl}/reports/evidence-queue/${encodeURIComponent(id)}`,
+    );
   }
 
   getReport(id: string): Observable<{ data: Report }> {

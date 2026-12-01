@@ -1,7 +1,4 @@
-import User, {
-  ASSIGNABLE_USER_ROLES,
-  USER_ROLES,
-} from '../../databases/models/User.js';
+import User, { USER_ROLES } from '../../databases/models/User.js';
 import { recordAudit } from '../../microservices/auditService.js';
 import {
   revokeAllUserSessions,
@@ -145,7 +142,7 @@ export async function listAdminUsers(request, response) {
     parsePositiveInteger(request.query.limit, DEFAULT_PAGE_SIZE),
     MAX_PAGE_SIZE,
   );
-  const filter = {};
+  const filter = { accountStatus: { $ne: 'deleted' } };
   const issues = [];
 
   if (request.query.q !== undefined) {
@@ -205,10 +202,8 @@ export async function listAdminUsers(request, response) {
 export async function updateAdminUserRole(request, response) {
   const role = request.body?.role;
 
-  if (!ASSIGNABLE_USER_ROLES.includes(role)) {
-    throw validationError([
-      `role debe ser uno de: ${ASSIGNABLE_USER_ROLES.join(', ')}`,
-    ]);
+  if (!USER_ROLES.includes(role)) {
+    throw validationError([`role debe ser uno de: ${USER_ROLES.join(', ')}`]);
   }
 
   await reauthenticateAdmin(request);

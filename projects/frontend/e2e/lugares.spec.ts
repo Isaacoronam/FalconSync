@@ -26,11 +26,34 @@ test('Explorar lugares permite buscar, filtrar, limpiar y recuperar los 23 lugar
   });
   await page.waitForFunction(
     () =>
-      [...document.querySelectorAll<HTMLImageElement>('.lugar-card__media img')].every(
+      [...document.querySelectorAll<HTMLImageElement>('.lugar-card__photo')].every(
         (image) => image.complete && image.naturalWidth > 0,
       ),
     null,
     { timeout: 15_000 },
+  );
+
+  const badges = page.locator('.lugar-card__badge');
+  await expect(badges).toHaveCount(23);
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll<HTMLImageElement>('.lugar-card__badge')].every(
+        (image) => image.complete && image.naturalWidth > 0,
+      ),
+    null,
+    { timeout: 15_000 },
+  );
+
+  const badgeSources = await badges.evaluateAll((images) =>
+    images.map((image) => image.getAttribute('src')),
+  );
+  expect(new Set(badgeSources).size).toBe(23);
+  const cathedralCard = cards.filter({
+    has: page.getByRole('link', { name: 'Catedral de Coro', exact: true }),
+  });
+  await expect(cathedralCard.locator('.lugar-card__badge')).toHaveAttribute(
+    'src',
+    /images\/badges\/pois\/catedral-de-coro\.png$/,
   );
 
   const search = page.locator('#lugares-search');
@@ -65,7 +88,7 @@ test('la ficha enriquecida muestra qué es, historia, galería, fuentes y fecha 
   await expect(page.getByRole('heading', { name: 'Qué es este lugar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Historia' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Galería' })).toBeVisible();
-  await expect(page.locator('.lugar-article__gallery img')).toHaveCount(2);
+  await expect(page.locator('.lugar-article__gallery img')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Fuentes históricas y lecturas' })).toBeVisible();
   await expect(page.locator('.lugar-article__sources')).toContainText('whc.unesco.org');
   await expect(page.locator('.lugar-article__reviewed')).toContainText('26 de noviembre de 2026');

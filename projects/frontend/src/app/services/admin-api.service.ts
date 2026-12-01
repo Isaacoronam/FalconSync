@@ -12,9 +12,9 @@ import {
   AdminUserMutationResponse,
   AdminUserSessionsResponse,
   AdminUsersResponse,
-  AssignableUserRole,
   AuditResponse,
 } from '../models/admin.model';
+import type { UserRole } from '../models/auth.model';
 
 @Injectable({
   providedIn: 'root',
@@ -51,7 +51,7 @@ export class AdminApiService {
 
   updateUserRole(
     id: string,
-    payload: { role: AssignableUserRole; currentPassword: string },
+    payload: { role: UserRole; currentPassword: string },
   ): Observable<AdminUserMutationResponse> {
     return this.http.patch<AdminUserMutationResponse>(
       `${this.adminUrl}/users/${encodeURIComponent(id)}/role`,

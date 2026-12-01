@@ -16,6 +16,13 @@ function validationError(details) {
   );
 }
 
+// Guarda la ubicación del check-in con precisión de barrio (~110 m), no la
+// posición exacta del dispositivo. La validación de la geocerca ya ocurrió y
+// la distancia recorrida se conserva redondeada como evidencia.
+function roundCoordinate(value) {
+  return Math.round(value * 1000) / 1000;
+}
+
 function readCheckInBody(body) {
   const issues = [];
 
@@ -178,9 +185,10 @@ export async function createCheckIn(request, response) {
       location: location._id,
       coordinates: {
         type: 'Point',
-        coordinates: [longitude, latitude],
+        coordinates: [roundCoordinate(longitude), roundCoordinate(latitude)],
       },
-      distanceMeters,
+      distanceMeters: Math.round(distanceMeters),
+      geofenceRadiusMeters: radiusMeters,
       tokenVersion: location.checkInTokenVersion ?? 0,
       photo,
     });

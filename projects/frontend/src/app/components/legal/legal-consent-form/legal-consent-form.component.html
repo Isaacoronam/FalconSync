@@ -1,0 +1,79 @@
+@if (error()) {
+  <p class="form-error" role="alert">{{ error() }}</p>
+}
+
+<fieldset class="consent-box">
+  <legend>Aceptación de documentos legales</legend>
+  <p class="consent-box__lead">
+    Debes aceptar los dos documentos por separado. No están premarcados y puedes leerlos
+    completos antes de decidir.
+  </p>
+
+  <div class="consent-row">
+    <label class="consent-row__label" for="consent-terms">
+      <input
+        id="consent-terms"
+        type="checkbox"
+        [checked]="acceptedTerms()"
+        (change)="acceptedTerms.set(!acceptedTerms())"
+      />
+      <span>
+        Acepto los Términos y Condiciones
+        @if (terms(); as terms) {
+          <span class="consent-row__version">(versión {{ terms.version }})</span>
+        }
+      </span>
+    </label>
+    <a class="consent-row__link" routerLink="/legal/terminos" target="_blank" rel="noopener">
+      Leer
+    </a>
+  </div>
+
+  <div class="consent-row">
+    <label class="consent-row__label" for="consent-privacy">
+      <input
+        id="consent-privacy"
+        type="checkbox"
+        [checked]="acceptedPrivacy()"
+        (change)="acceptedPrivacy.set(!acceptedPrivacy())"
+      />
+      <span>
+        Acepto la Política de Privacidad
+        @if (privacy(); as privacy) {
+          <span class="consent-row__version">(versión {{ privacy.version }})</span>
+        }
+      </span>
+    </label>
+    <a class="consent-row__link" routerLink="/legal/privacidad" target="_blank" rel="noopener">
+      Leer
+    </a>
+  </div>
+
+  <p class="consent-box__help">
+    Si no aceptas ambos documentos, no podemos activar la cuenta ni tratar tus datos para
+    prestarte el servicio. Puedes consultar también la
+    <a routerLink="/legal/cookies" target="_blank" rel="noopener">Política de Cookies</a> y la
+    <a routerLink="/legal/reembolsos" target="_blank" rel="noopener">Política de Reembolsos</a>.
+  </p>
+
+  <button
+    class="button button--primary button--block button--cta"
+    type="button"
+    [disabled]="!canSubmit()"
+    [attr.aria-busy]="submitting() ? 'true' : null"
+    (click)="submit()"
+  >
+    @if (submitting()) {
+      <span class="spinner" aria-hidden="true"></span>
+    }
+    <span>{{ submitting() ? 'Registrando consentimiento…' : 'Aceptar y activar mi cuenta' }}</span>
+    @if (!submitting()) {
+      <span class="button__arrow" aria-hidden="true">→</span>
+    }
+  </button>
+
+  <p class="consent-box__evidence">
+    Al aceptar, guardaremos la fecha y hora del servidor, la versión y el hash de cada documento,
+    tu correo verificado y evidencia técnica de la solicitud. No aceptar no crea tu cuenta.
+  </p>
+</fieldset>

@@ -12,6 +12,26 @@
         <p class="form-error" role="alert">{{ error() }}</p>
       }
 
+      @if (unverifiedEmail(); as email) {
+        <div class="login-verification" role="status">
+          <p>Pendiente de verificar: <strong>{{ email }}</strong></p>
+          <button
+            class="button button--ghost button--block"
+            type="button"
+            [disabled]="resending()"
+            (click)="resendVerification()"
+          >
+            @if (resending()) {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            {{ resending() ? 'Reenviando…' : 'Reenviar verificación' }}
+          </button>
+          @if (resendMessage()) {
+            <p class="login-verification__hint">{{ resendMessage() }}</p>
+          }
+        </div>
+      }
+
       <div class="form-field">
         <label for="login-email">Correo electrónico</label>
         <input
@@ -61,6 +81,15 @@
     </form>
 
     <div class="auth-card__footer">
+      <p class="auth-card__legal">
+        <a routerLink="/legal/terminos">Términos</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/legal/privacidad">Privacidad</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/legal/cookies">Cookies</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/legal/reembolsos">Reembolsos</a>
+      </p>
       <p>¿Todavía no tienes cuenta? <a routerLink="/registro">Crear una cuenta</a></p>
       <p><a routerLink="/">Volver al mapa</a></p>
     </div>

@@ -1,3 +1,5 @@
+import { poiBadgeAsset } from './poi-badge.model';
+
 export type AchievementType = 'location' | 'adventure';
 
 export interface UserAchievement {
@@ -58,11 +60,24 @@ const CATEGORY_BADGES: Record<string, string> = {
 };
 
 /**
- * La insignia persistida puede no tener imagen (los registros anteriores a
- * esta iteración guardan `null`). En ese caso se usa el medallón de la
- * categoría real; nunca se inventa el nombre ni la descripción.
+ * Devuelve el medallón neutro de una categoría. Se usa como respaldo cuando un
+ * POI todavía no tiene una insignia propia o cuando su imagen no carga.
+ */
+export function categoryBadgeImage(category: string | null): string {
+  return CATEGORY_BADGES[category ?? ''] ?? 'images/badges/default.svg';
+}
+
+/**
+ * Las insignias de lugar usan el parche bordado del POI, resuelto por slug.
+ * La instantánea `image` se conserva para insignias heredadas de recorridos,
+ * pero no se usa para pisar la insignia propia de un lugar. Si el slug no está
+ * mapeado, se muestra el medallón de su categoría; nunca el de otro POI.
  */
 export function achievementBadgeImage(achievement: UserAchievement): string {
+  if (achievement.type === 'location') {
+    return poiBadgeAsset(achievement.sourceSlug) ?? categoryBadgeImage(achievement.category);
+  }
+
   if (achievement.image) {
     return achievement.image;
   }
@@ -71,7 +86,7 @@ export function achievementBadgeImage(achievement: UserAchievement): string {
     return 'images/badges/adventure.svg';
   }
 
-  return CATEGORY_BADGES[achievement.category ?? ''] ?? 'images/badges/default.svg';
+  return categoryBadgeImage(achievement.category);
 }
 
 export function achievementCategoryLabel(achievement: UserAchievement): string {

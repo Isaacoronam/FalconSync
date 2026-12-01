@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthBrandComponent } from '../../../components/auth-brand/auth-brand.component';
 import { AuthService } from '../../../services/auth.service';
 import { apiErrorMessage } from '../../../services/utils/api-error';
@@ -22,7 +22,6 @@ const PASSWORD_PATTERN = /^(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])(?=.*\d).+$
 })
 export class RegisterComponent {
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
   protected readonly maxNameLength = PERSON_NAME_MAX_LENGTH;
@@ -30,6 +29,12 @@ export class RegisterComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly showPassword = signal(false);
   protected readonly showConfirmPassword = signal(false);
+  protected readonly verification = signal<{
+    email: string;
+    emailSent: boolean;
+  } | null>(null);
+  protected readonly resending = signal(false);
+  protected readonly resendMessage = signal<string | null>(null);
   protected readonly form = this.formBuilder.group(
     {
       name: ['', [Validators.required, personNameValidator()]],
@@ -136,12 +141,42 @@ export class RegisterComponent {
         password,
       })
       .subscribe({
-        next: () => void this.router.navigateByUrl('/'),
+        next: (response) => {
+          this.verification.set({
+            email: response.data.user.email,
+            emailSent: response.data.emailSent,
+          });
+          this.submitting.set(false);
+        },
         error: (error: unknown) => {
           this.error.set(apiErrorMessage(error, 'No se pudo crear la cuenta. Inténtalo de nuevo.'));
           this.submitting.set(false);
         },
       });
+  }
+
+  protected resend(): void {
+    const verification = this.verification();
+
+    if (!verification || this.resending()) {
+      return;
+    }
+
+    this.resending.set(true);
+    this.resendMessage.set(null);
+
+    this.auth.resendVerification(verification.email).subscribe({
+      next: () => {
+        this.resendMessage.set(
+          'Si la cuenta sigue pendiente, enviamos un enlace nuevo. Revisa también la carpeta de spam.',
+        );
+        this.resending.set(false);
+      },
+      error: () => {
+        this.resendMessage.set('No se pudo reenviar el correo. Inténtalo más tarde.');
+        this.resending.set(false);
+      },
+    });
   }
 
   private personNameError(controlName: 'name' | 'surname', label: string): string | null {

@@ -1,6 +1,6 @@
 # Perfil privado, insignias de lugares, avatar y fotos de check-in
 
-Fecha de verificación: 2026-11-26.
+Fecha de verificación: 2026-11-27.
 
 Este documento describe el perfil privado del turista en FalconSync, las insignias
 persistentes por lugar, el avatar y la galería de visitas con foto. El progreso de recorridos
@@ -337,6 +337,52 @@ El seed es idempotente:
 
 Si falta un POI o no está disponible, el script falla y pide publicar primero el catálogo.
 
+## Perfil de demostración con todas las insignias
+
+`seeders/seedDemoProfile.js` prepara una cuenta local de demostración para revisar el perfil
+completo sin recorrer el circuito real:
+
+- Nombre: `Angel Villanueva`.
+- Correo: el valor de `DEMO_PROFILE_EMAIL` (obligatorio; el script no trae un correo por defecto).
+- Rol: `user` (etiqueta visible «Turista»).
+- Nombre de usuario: generado como `angel.villanueva` si está libre.
+- Contraseña: el valor de `DEMO_PROFILE_PASSWORD` (obligatorio; el script no trae una contraseña
+  por defecto). Solo para entornos locales.
+- Biografía: «Explorador del patrimonio de Santa Ana de Coro.»
+
+Define ambas variables antes de ejecutar; el script falla si falta alguna. Comandos, desde
+`projects/backend`:
+
+```bash
+export DEMO_PROFILE_EMAIL='demo@example.com'
+export DEMO_PROFILE_PASSWORD='<contraseña-local>'
+npm run seed:demo-profile            # simulación; no escribe
+npm run seed:demo-profile -- --apply # crea o completa la cuenta
+```
+
+La ejecución con `--apply`:
+
+1. Crea la cuenta si no existe o actualiza sus datos si ya existe.
+2. Registra un check-in por cada POI publicado, visible y no provisional.
+3. Reconstruye las insignias de lugar desde esos check-in.
+4. Otorga la insignia de cada recorrido publicado que tenga todas sus paradas visitadas.
+5. Alinea las fechas de las insignias con las visitas para que la galería y el perfil sean
+   coherentes.
+
+Es idempotente: una segunda ejecución no duplica check-in ni insignias ni modifica la
+contraseña existente. Opciones adicionales:
+
+| Opción | Uso |
+|---|---|
+| `--reset-password` | Reemplaza la contraseña de una cuenta existente por la de demostración. |
+| `--force-role` | Convierte en Turista una cuenta existente con otro rol. Sin esta opción el script se detiene. |
+| `--allow-production` | Permite ejecutar el seed con `NODE_ENV=production`. No debe usarse con contraseñas de demostración. |
+
+El seed se niega a ejecutarse en producción sin `--allow-production` y valida que la
+contraseña cumpla las reglas de registro. En la base local se verificó con 23 POI publicados:
+23 check-in, 23 insignias de lugar y 1 insignia de recorrido; el inicio de sesión por
+`POST /api/auth/login` y la lectura de `GET /api/profile/me` devolvieron el perfil completo.
+
 ## Almacenamiento
 
 | Carpeta | Contenido | Acceso |
@@ -356,11 +402,15 @@ ignoradas por Git. En la suite E2E se usan `test-results/e2e-uploads` y
 - Servicio `services/profile-api.service.ts`.
 - Modelos `models/profile.model.ts` y `models/achievement.model.ts`.
 - El cambio de contraseña se enlaza desde el perfil.
+- La zona de peligro del perfil enlaza a `/eliminar-cuenta`, donde se exige la contraseña
+  actual, la palabra `ELIMINAR` y una confirmación explícita. La cuenta se anonimiza y el
+  contenido personal se elimina; la evidencia de consentimiento se conserva por el plazo legal.
 - Las imágenes privadas se solicitan como `Blob` y se muestran con URLs de objeto; el
   componente las revoca al destruirse, al reemplazarlas o al eliminarlas.
 - Sección «Mis insignias» con insignias de lugares, descripción, fecha e imagen.
-  Si la insignia persistida no tiene `image`, se usa el medallón de su categoría
-  (`src/assets/images/badges/`) sin inventar el nombre ni la descripción. Cada insignia activa
+  Cada POI resuelve su parche bordado por `sourceSlug` desde
+  `src/assets/images/badges/pois/<slug>.png`; los SVG de categoría quedan como respaldo si
+  falta el asset o falla la carga. No se inventan nombres ni descripciones. Cada insignia activa
   enlaza a la ficha del lugar; los orígenes archivados se muestran con una marca y sin enlace.
 - Galería de visitas paginada (9 por página) con filtros «Todas», «Con foto» y «Sin foto».
   Cada tarjeta permite añadir o cambiar la foto y eliminarla con confirmación explícita.
@@ -374,6 +424,35 @@ ignoradas por Git. En la suite E2E se usan `test-results/e2e-uploads` y
   vencimiento y permite copiarlo, abrir el bot con el deep link `?start=CODIGO` o
   regenerarlo. El estado del vínculo se consulta al cargar el perfil; desvincular exige
   confirmación.
+
+## Insignias bordadas por POI y celebración animada
+
+- Los 23 parches se extrajeron de la lámina de referencia como PNG de 256 × 256 con
+  transparencia en `src/assets/images/badges/pois/`. No incluyen el nombre del POI.
+- `models/poi-badge.model.ts` mantiene el mapeo explícito `slug -> asset`.
+  `achievementBadgeImage()` lo usa para las insignias de lugar; los SVG de categoría son el
+  respaldo neutro. Las tarjetas de `/lugares` y la ficha del lugar muestran la insignia con
+  `object-fit: contain`, ancho fijo y texto alternativo con el nombre del POI.
+- La celebración del check-in es un escenario a pantalla completa con recortes transparentes
+  de Chivito de 1128–1170 px de ancho, generados con matte suave y reescalado nítido para
+  pantallas retina. Cada celebración rota una pareja de poses: una para la felicitación y otra
+  para la revelación de la insignia.
+  1. Chivito sube desde abajo en 360 ms con desaceleración y un asentamiento de ~1,6 %;
+     suena un balido suave y la burbuja «¡Felicidades! ¡Lo lograste! / ¡Un lugar más
+     descubierto en nuestro hermoso Falcón!» aparece con un pop de 320 ms desde su cola.
+  2. Chivito sale con una breve anticipación, vuelve a entrar con otra pose y muestra la
+     insignia ganada, el POI y las acciones.
+  3. Durante la pausa mantiene un idle de 3,2 s (balanceo y respiración sutiles) en lugar de
+     quedarse congelado.
+- La secuencia completa dura ~6,5 s: entrada de 360 ms, pausa de 2400 ms, salida de 300 ms,
+  pausa de 180 ms, reentrada de 360 ms y revelación de 2900 ms.
+- El botón del altavoz silencia o reactiva el balido en cualquier momento y guarda la
+  preferencia en `localStorage` (`falconsync.celebration-sound`). El audio se reproduce a
+  volumen 0,26, solo en las dos apariciones y nunca con `prefers-reduced-motion`.
+- «Saltar animación» lleva al estado final y detiene el audio; Escape, el fondo y «Seguir
+  explorando» cierran. El foco queda atrapado, una región `aria-live` anuncia la insignia y
+  `prefers-reduced-motion` muestra el estado final estático sin confeti.
+- No se modifican backend, base de datos, slugs ni contenido de los POI.
 
 ## Canal de Telegram
 
@@ -393,19 +472,23 @@ ignoradas por Git. En la suite E2E se usan `test-results/e2e-uploads` y
 | Comprobación | Comando | Resultado |
 |---|---|---|
 | Pruebas de perfil y logros | `node --test test/achievements.test.js` | Aprobadas |
-| Suite backend completa | `npm run test:backend` | 190/190 aprobadas (2026-11-26) |
+| Suite backend completa | `npm run test:backend` | 205/205 aprobadas (2026-11-27) |
 | Pruebas del seed de aventura | `node --test test/seedAdventures.test.js` | 2/2 aprobadas |
-| Pruebas frontend | `npm run test:frontend` | 111/111 aprobadas (2026-11-26) |
-| Build de producción | `npm run build` | Correcto, sin advertencias |
-| E2E de perfil | `npx playwright test e2e/perfil.spec.ts` | Ver `docs/FALCONSYNC.md` |
+| Pruebas frontend | `npm run test:frontend` | 121/121 aprobadas (2026-11-27) |
+| Build de producción | `npm run build` | Correcto, sin advertencias (2026-11-27) |
+| E2E de insignias y celebración | `npm run e2e -- e2e/coro-aventura.spec.ts e2e/perfil.spec.ts` | 9/9 aprobadas; 23 insignias cargadas, foco y fases verificados (2026-11-27) |
+| Sonido de celebración | Playwright ad hoc en Edge | Reproduce tras gesto a volumen 0,26; el botón pausa el audio y persiste la preferencia (2026-11-27) |
 | Seed local | `npm run seed:adventures` + `--verify` | Aventura con 5 paradas, publicada y verificada |
 | Backfill local | `npm run backfill:usernames` | 2 usuarios actualizados |
+| Perfil de demostración | `npm run seed:demo-profile -- --apply` (dos veces) | 23 visitas, 23 insignias de lugar y 1 de recorrido; idempotente y login verificado |
 
 La prueba E2E de perfil cubre: registro, apertura de `/perfil`, generación de un código de
 vinculación de Telegram, edición de nombre, usuario y biografía, actualización del header,
 carga de avatar, check-in con foto en la Catedral de Coro, insignia en pantalla de éxito,
-aparición de la insignia y la visita con foto en el perfil, visor ampliado con `Escape`,
-reemplazo de la foto, eliminación con confirmación y filtros de la galería.
+celebración con «Saltar animación», aparición de la insignia y la visita con foto en el perfil,
+visor ampliado con `Escape`, reemplazo de la foto, eliminación con confirmación y filtros de la
+galería. La prueba de celebración móvil comprueba que el escenario no desborda a 390 px y que
+la insignia propia del POI carga.
 
 ## Límites y pendientes
 

@@ -52,7 +52,8 @@ describe("Seed de POI", () => {
     assert.equal(count, locations.length);
     assert.equal(gelateria.title, "Gelatería El Sol");
     assert.equal(gelateria.isCatalogVisible, true);
-    assert.deepEqual(gelateria.images, ["/images/locations/Gelateria-el-sol.jpeg"]);
+    assert.deepEqual(gelateria.images, []);
+    assert.deepEqual(gelateria.imageCredits, []);
     assert.equal(removed, null);
     assert.equal(verification.ok, true);
 
@@ -254,7 +255,7 @@ describe("Seed de POI", () => {
     assert.equal(preservedCathedral.historicalStory, "Contenido editorial propio");
   });
 
-  it("incluye imágenes locales para todos los POI del catálogo y excluye Mirador del Pueblo", () => {
+  it("solo publica imágenes locales con crédito verificado y excluye Mirador del Pueblo", () => {
     const catalogLocations = locations.filter(
       (location) => location.isCatalogVisible !== false,
     );
@@ -273,15 +274,22 @@ describe("Seed de POI", () => {
     );
 
     for (const location of catalogLocations) {
-      assert.ok(location.images.length > 0, `${location.title} debe tener imagen`);
-
       for (const image of location.images) {
         const imagePath = new URL(
           `../../frontend/src/assets${image}`,
           import.meta.url,
         );
         assert.ok(existsSync(imagePath), `${location.title}: falta ${image}`);
+        assert.ok(
+          location.imageCredits.some((credit) => credit.url === image),
+          `${location.title}: la imagen ${image} no tiene crédito verificado`,
+        );
       }
     }
+
+    assert.ok(
+      catalogLocations.some((location) => location.images.length > 0),
+      "El catálogo debe conservar las imágenes con derechos verificados",
+    );
   });
 });

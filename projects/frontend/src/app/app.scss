@@ -38,3 +38,15 @@
 .site-footer a {
   color: var(--terracotta-dark);
 }
+
+.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  align-items: center;
+}
+
+.site-footer__legal a {
+  font-weight: 600;
+  text-underline-offset: 0.16em;
+}

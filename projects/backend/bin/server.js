@@ -2,6 +2,7 @@ import net from 'node:net';
 import { createApp } from '../index.js';
 import { connectDB, disconnectDB } from '../databases/db.js';
 import { config } from '../helpers/env.js';
+import { ensureLegalDocuments } from '../microservices/legal/legalService.js';
 
 function isPortInUse(port) {
   return new Promise((resolve) => {
@@ -17,8 +18,17 @@ function isPortInUse(port) {
   });
 }
 
+function describeMailTransport() {
+  if (config.mail.transport === 'smtp') {
+    return `smtp (${config.mail.smtp.host}:${config.mail.smtp.port})`;
+  }
+
+  return `outbox de desarrollo (${config.mail.outboxFile}); no envía correos reales`;
+}
+
 async function startServer() {
   await connectDB();
+  await ensureLegalDocuments();
 
   if (await isPortInUse(config.port)) {
     throw new Error(
@@ -31,6 +41,8 @@ async function startServer() {
     console.log(
       `[FalconSync] API escuchando en http://localhost:${config.port} (PID ${process.pid})`,
     );
+    console.log(`[FalconSync] Correo: ${describeMailTransport()}`);
+    console.log(`[FalconSync] URL pública de la web: ${config.app.publicWebUrl}`);
   });
 
   server.on('error', (error) => {

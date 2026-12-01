@@ -90,6 +90,7 @@
         <div class="lugar-card__media">
           @if (location.images[0]) {
             <img
+              class="lugar-card__photo"
               [src]="location.images[0]"
               [alt]="'Vista de ' + location.title"
               loading="lazy"
@@ -97,6 +98,19 @@
             />
           } @else {
             <span class="lugar-card__placeholder" aria-hidden="true">Coro</span>
+          }
+
+          @if (poiBadgeAsset(location.slug); as badge) {
+            <img
+              class="lugar-card__badge"
+              [src]="badge"
+              [alt]="'Insignia de ' + location.title"
+              width="52"
+              height="52"
+              loading="lazy"
+              decoding="async"
+              (error)="onBadgeError($event)"
+            />
           }
         </div>
         <div class="lugar-card__body">

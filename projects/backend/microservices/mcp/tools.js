@@ -11,6 +11,7 @@ import {
   resolveLinkedUser,
   unlinkExternal,
 } from '../channelLinkService.js';
+import { hasCapability } from '../authorizationService.js';
 import { createReport } from '../conservationService.js';
 import {
   findNearbyPois,
@@ -68,6 +69,16 @@ function nextStepFor(report) {
   return report.state === 'received'
     ? 'Tu reporte quedó en la cola de revisión. Puedes consultarlo con /misreportes.'
     : 'Puedes consultar el estado con /misreportes.';
+}
+
+function requireReportHistory(user) {
+  if (!hasCapability(user, 'report.read.own')) {
+    throw new HttpError(
+      403,
+      'FORBIDDEN',
+      'Tu cuenta no tiene permiso para consultar incidencias.',
+    );
+  }
 }
 
 export async function consultarGuia({ pregunta, contextLocationId }) {
@@ -303,6 +314,7 @@ export async function consultarMisIncidencias({
     max: 64,
   });
   const { user } = await requireLinkedIdentity(externalId);
+  requireReportHistory(user);
   const safePage = Math.max(Number(page) || 1, 1);
   const safeLimit = Math.min(Math.max(Number(limit) || 5, 1), 10);
 
@@ -354,6 +366,7 @@ export async function consultarIncidencia({ telegramUserId, reportId }) {
   }
 
   const { user } = await requireLinkedIdentity(externalId);
+  requireReportHistory(user);
   const report = await Report.findOne({
     _id: id,
     reporterId: user._id,

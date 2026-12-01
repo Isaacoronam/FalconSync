@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.1 |
-| Fecha | 2026-11-26 |
+| Versión | 1.3 |
+| Fecha | 2026-11-27 |
 | Estado | Implementado en la SPA; derechos de las imágenes pendientes de registro formal |
-| Relacionados | [`REQUISITOS.md`](./REQUISITOS.md), [`WIREFRAMES.md`](./WIREFRAMES.md), [`AVENTURAS.md`](./AVENTURAS.md), [`ADR-008`](./ADR/ADR-008-identidad-chivito.md) |
+| Relacionados | [`REQUISITOS.md`](./REQUISITOS.md), [`WIREFRAMES.md`](./WIREFRAMES.md), [`AVENTURAS.md`](./AVENTURAS.md), [`DISENO-UX.md`](./DISENO-UX.md), [`ADR-008`](./ADR/ADR-008-identidad-chivito.md) |
 
 ## 1. Objetivo
 
@@ -36,13 +36,31 @@ Los derivados se generan con `npm run brand:assets` desde
 | Bienvenida | Hoja de personaje | `src/assets/brand/chivito-welcome.webp` | Estado vacío del chat, aplanada sobre blanco |
 | Pensamiento | Hoja de personaje | `src/assets/brand/chivito-thinking.webp` | Indicador de espera del chat |
 | Sorpresa | Hoja de personaje | `src/assets/brand/chivito-surprise.webp` | Reserva de expresión |
-| Celebración | Hoja de personaje | `src/assets/brand/chivito-celebration.webp` | Modal de recompensa |
+| Celebración | Hoja de personaje | `src/assets/brand/chivito-celebration.webp` | Maestro de la pose |
+| Celebración recortada | Derivado transparente | `src/assets/brand/chivito-celebration-cutout.webp` (1128×642) | Pose de brazos arriba |
+| Celebración · risa | Derivado de la hoja | `src/assets/brand/chivito-celebration-laugh.webp` (1140×930) | Alternancia de reacción |
+| Celebración · sorpresa | Derivado de la hoja | `src/assets/brand/chivito-celebration-surprised.webp` (1170×840) | Alternancia de reacción |
+| Celebración · gafas | Derivado de la hoja | `src/assets/brand/chivito-celebration-sunglasses.webp` (1140×690) | Alternancia de reacción |
+| Balido de Chivito | Mixkit, «Little goat bleat» | `src/assets/audio/chivito-bleat.wav` (0,91 s) | Sonido de la celebración |
 | Fondo | `fondo-medanos-source.png` | `src/assets/images/fondo-medanos.webp` | Fondo global |
-| Insignias | Diseño propio | `src/assets/images/badges/*.svg` | Respaldo por categoría |
+| Insignias por POI | Lámina de referencia | `src/assets/images/badges/pois/*.png` | Parche bordado de cada lugar |
+| Insignias por categoría | Diseño propio | `src/assets/images/badges/*.svg` | Respaldo neutro |
 
 > El PNG del logo no tenía canal alfa: el damero estaba incrustado. El generador recorta el
 > borde real, centra el badge en un lienzo transparente y aplica una máscara circular con un
 > aro del mismo marrón del logo. No se redibuja el personaje.
+>
+> Las poses de celebración se derivan de la hoja de personaje con una matte local del fondo
+> claro, decontaminación del borde y un reescalado Lanczos con enfoque moderado. Se generan a
+> 3× del recorte original (1128–1170 px de ancho) para pantallas retina. La celebración rota una
+> pareja de poses en cada instancia: una para la felicitación y otra para la revelación de la
+> insignia. Se regeneran con `npm run brand:poses`; no requiere volver a recortar a mano.
+>
+> El balido es una versión recortada, filtrada y normalizada de «Little goat bleat» de Mixkit
+> (id. 319), usada bajo la Mixkit Sound Effects Free License
+> ([fuente](https://mixkit.co/free-sound-effects/goat/),
+> [licencia](https://mixkit.co/license/#sfxFree)). Se reproduce a volumen 0,26 y forma parte de
+> la aplicación; no se distribuye como recurso suelto.
 
 Los iconos de `index.html` llevan un parámetro `?v=` para forzar la recarga del favicon en
 navegadores que lo cachean de forma agresiva. Al regenerar los iconos hay que incrementar ese
@@ -78,11 +96,31 @@ Reglas:
 - Las barras de desplazamiento son delgadas (9 px, con 5 px visibles de pulgar beige) y de
   riel transparente; Firefox usa `scrollbar-width: thin` con el mismo color.
 
+### 3.1 Correo transaccional
+
+Los correos usan los mismos tokens, pero con una composición editorial propia:
+
+- Tarjeta de 600 px sobre `--cream`, borde `--sand` y titular en Georgia.
+- Panorama de Médanos a todo el ancho, fundido a `--cream`, con la tarjeta superpuesta; el
+  fondo se inserta como imagen para que Gmail lo muestre sin depender de CSS.
+- Emblema ilustrado de FalconSync de 112 px (96 px en móvil), con transparencia, incrustado
+  por CID para que Gmail lo muestre sin depender de una URL pública.
+- Una sola acción principal, botón terracota y enlace de respaldo copiable.
+- Pie con Términos, Privacidad, Cookies, contacto y “FalconSync · Demostración académica”.
+- Sin fuentes externas, imágenes remotas, JavaScript ni píxeles de seguimiento.
+
+El sistema completo, los quince principios y los criterios de aceptación están en
+[`DISENO-UX.md`](./DISENO-UX.md). Los recursos de correo se regeneran con
+`npm --prefix projects/backend run mail:assets` y la vista previa con
+`npm --prefix projects/backend run mail:preview`.
+
 ## 4. Fondo responsive
 
 - Escritorio: `center bottom / cover`, con overlay crema graduado.
 - Móvil (`max-width: 640px`): `100% auto` y `center bottom`, para que el cartel de Médanos no
   se corte; el contenido queda sobre una base crema.
+- El correo reutiliza el paisaje como panorama de 1400 px fundido a `--cream`; no usa
+  `background-image`, sino una imagen CID, para conservar la compatibilidad con Gmail.
 - La capa es `position: fixed`, `pointer-events: none` y `z-index: -1` dentro de
   `.app-shell` con `isolation: isolate`; no intercepta clics ni scroll.
 - El panel de filtros del mapa usa un gradiente translúcido (74 % arriba, 52 % abajo) con
@@ -136,9 +174,17 @@ Flujo:
 3. El backend registra el check-in y otorga la insignia de forma idempotente.
 4. El frontend recibe `201` con `achievementsAwarded`.
 5. Solo si hay una insignia nueva se abre el diálogo de celebración.
-6. El diálogo muestra Chivito, el nombre del POI, la insignia, su categoría y su descripción.
-7. «Ver mis insignias» navega al perfil; «Seguir explorando» cierra y devuelve el foco a la
-   confirmación inline.
+6. Chivito sube desde abajo en 360 ms con desaceleración y un asentamiento de ~1,6 %; suena
+   un balido suave y el bocadillo aparece con un pop de 320 ms. Después mantiene un idle de
+   3,2 s, sale y vuelve a entrar con la insignia propia del POI, su categoría y el lugar
+   visitado.
+7. «Saltar animación» lleva al estado final; «Ver mis insignias» navega al perfil;
+   «Seguir explorando» cierra y devuelve el foco a la confirmación inline.
+8. El botón del altavoz silencia o reactiva el balido y guarda la preferencia en
+   `localStorage` (`falconsync.celebration-sound`).
+
+La secuencia completa dura ~6,5 s: 360 ms de entrada, 2400 ms de felicitación, 300 ms de
+salida, 180 ms de pausa, 360 ms de reentrada y 2900 ms de revelación.
 
 Estados:
 
@@ -156,32 +202,45 @@ Estados:
 
 Accesibilidad:
 
-- `role="dialog"`, `aria-modal="true"`, `aria-labelledby` y `aria-describedby`.
-- Foco inicial en «Seguir explorando»; Tab atrapado; Escape y clic en el fondo cierran.
+- `role="dialog"`, `aria-modal="true"` y `aria-labelledby`.
+- Foco inicial en «Saltar animación»; al terminar pasa a «Seguir explorando». Tab queda
+  atrapado; Escape y clic en el fondo cierran.
+- Una región `aria-live="polite"` anuncia la insignia ganada.
 - El foco vuelve a la confirmación inline.
-- `prefers-reduced-motion` desactiva la entrada y el confeti.
+- El botón de sonido tiene etiqueta dinámica, `aria-pressed` y estado visible con icono;
+  apagarlo detiene el audio en curso.
+- El balido se reproduce a volumen bajo (0,26), solo en las dos apariciones animadas y nunca
+  con `prefers-reduced-motion`.
+- `prefers-reduced-motion` muestra el estado final estático, sin entrada, salida, idle ni
+  confeti.
 - La insignia no depende solo del color: tiene imagen, nombre y categoría textual.
 
-## 7. Insignias sin imagen
+## 7. Insignias por POI y respaldo
 
-`UserAchievement.image` puede ser `null` en registros anteriores. La UI usa
-`achievementBadgeImage()` para resolver el medallón de la categoría real
-(`architecture`, `monument`, `nature`, `religious`, `urban`, `museum`, `viewpoint`,
-`commerce`, `service`, `adventure` o `default`). No se modifica la base de datos ni se
-inventan nombres.
+`UserAchievement.image` puede ser `null` en registros de lugar. La UI resuelve primero el
+parche bordado por `sourceSlug` mediante `poiBadgeAsset()`; los 23 archivos viven en
+`src/assets/images/badges/pois/`. Solo si el slug no está mapeado o la imagen falla se usa el
+medallón de la categoría real (`architecture`, `monument`, `nature`, `religious`, `urban`,
+`museum`, `viewpoint`, `commerce`, `service`, `adventure` o `default`). No se modifica la base
+de datos ni se inventan nombres, y nunca se reutiliza la insignia de otro POI.
 
 ## 8. Verificación
 
 | Comprobación | Comando / evidencia |
 |---|---|
-| Generación reproducible | `npm --prefix projects/frontend run brand:assets` |
+| Generación reproducible | `npm --prefix projects/frontend run brand:assets` y `brand:poses` |
 | Tests de frontend | `npm run test:frontend` |
 | Build | `npm run build` |
 | Tests de backend | `npm run test:backend` (requiere MongoDB; conservation exige replica set en 27018) |
 | E2E identidad | `npm run e2e -- e2e/identidad.spec.ts e2e/brand.spec.ts e2e/guia.spec.ts` → 9/9 aprobadas (2026-11-26) |
 | E2E check-in | `npm run e2e -- e2e/coro-aventura.spec.ts` → 6/6 aprobadas, incluida la celebración y la ausencia de modal en duplicados (2026-11-26) |
 | E2E navegación y carga | `npm run e2e -- e2e/navigation.spec.ts e2e/loading.spec.ts e2e/registro.spec.ts` → 8/8 aprobadas (2026-11-26) |
-| E2E catálogo enriquecido | `npm run e2e -- e2e/lugares.spec.ts` → 4/4 aprobadas: búsqueda, filtros, galería, compartir y móvil (2026-11-26) |
+| E2E catálogo enriquecido | `npm run e2e -- e2e/lugares.spec.ts` → 4/4 aprobadas: 23 insignias cargadas, búsqueda, filtros, galería, compartir y móvil (2026-11-27) |
+| Tests frontend con insignias | `npm run test:frontend` → 121/121 aprobadas (2026-11-27) |
+| Build con insignias | `npm run build` → correcto (2026-11-27) |
+| E2E celebración | `npm run e2e -- e2e/coro-aventura.spec.ts e2e/perfil.spec.ts` → 9/9 aprobadas; foco, fases y PNG por POI verificados (2026-11-27) |
+| Movimiento de celebración | Playwright ad hoc en Edge → entrada de 360 ms asentada, idle de 3,2 s y pop de 320 ms; sin desborde a 390 px (2026-11-27) |
+| Sonido de celebración | Playwright ad hoc en Edge → reproducción tras gesto a volumen 0,26; el botón pausa el audio y conserva la preferencia (2026-11-27) |
 | Verificación completa | `npm run verify` → backend 190, frontend 111, build y 42 E2E aprobadas + 6 omitidas por corpus RAG (2026-11-26) |
 | E2E con corpus RAG | `npm run e2e:rag` → 47 aprobadas + 1 omitida esperada; incluye los 23 lugares (2026-11-26) |
 
@@ -193,7 +252,7 @@ suite E2E.
 ## 9. Pendientes
 
 - Registrar autoría, licencia y permiso de publicación de las tres imágenes aportadas.
-- Revisar el recorte de la pose de celebración en pantallas muy pequeñas.
+- Validar el balido y el control de silencio en Safari/iOS y en lectores de pantalla reales.
 - Si se exige una imagen persistida por insignia, añadir un backfill no destructivo; hoy el
   medallón de categoría es un respaldo de presentación.
 - Un LLM conversacional o WebSocket requeriría una decisión y un ADR nuevos.

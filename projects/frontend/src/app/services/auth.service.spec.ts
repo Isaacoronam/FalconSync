@@ -44,9 +44,11 @@ describe('AuthService', () => {
   it('inicia sesión, conserva el token en memoria y expone el usuario', () => {
     let received: AuthUser | undefined;
 
-    service.login({ email: 'ana@example.com', password: 'UsuarioSegura123' }).subscribe((result) => {
-      received = result;
-    });
+    service
+      .login({ email: 'ana@example.com', password: 'UsuarioSegura123' })
+      .subscribe((result) => {
+        received = result;
+      });
 
     const request = httpMock.expectOne('/api/auth/login');
     expect(request.request.method).toBe('POST');
@@ -57,6 +59,26 @@ describe('AuthService', () => {
     expect(service.accessToken()).toBe('access-token');
     expect(service.isAuthenticated()).toBe(true);
     expect(service.isAdmin()).toBe(false);
+    expect(service.canCreateReport()).toBe(false);
+    expect(service.canReadOwnReports()).toBe(false);
+    expect(service.canContributeEvidence()).toBe(true);
+    expect(service.canUploadEvidence()).toBe(false);
+  });
+
+  it('separa la consulta de reportes del aporte ciudadano de evidencia', () => {
+    service.login({ email: 'inspector@example.com', password: 'UsuarioSegura123' }).subscribe();
+
+    httpMock.expectOne('/api/auth/login').flush({
+      data: {
+        user: { ...user, role: 'inspector' },
+        accessToken: 'inspector-token',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+      },
+    });
+
+    expect(service.canReadOwnReports()).toBe(true);
+    expect(service.canContributeEvidence()).toBe(false);
   });
 
   it('reutiliza una sola petición de refresh mientras está en curso', () => {
@@ -88,7 +110,9 @@ describe('AuthService', () => {
   });
 
   it('actualiza el usuario y el token al cambiar la contraseña', () => {
-    service.changePassword({ currentPassword: 'UsuarioSegura123', newPassword: 'NuevaSegura456' }).subscribe();
+    service
+      .changePassword({ currentPassword: 'UsuarioSegura123', newPassword: 'NuevaSegura456' })
+      .subscribe();
 
     const request = httpMock.expectOne('/api/auth/change-password');
     expect(request.request.withCredentials).toBe(true);
@@ -122,6 +146,32 @@ describe('AuthService', () => {
     );
 
     expect(failed).toBe(true);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.currentUser()).toBeNull();
+  });
+
+  it('elimina la cuenta y limpia la sesión', () => {
+    service.login({ email: 'ana@example.com', password: 'UsuarioSegura123' }).subscribe();
+    httpMock.expectOne('/api/auth/login').flush(session);
+
+    let completed = false;
+    service
+      .deleteAccount({ password: 'UsuarioSegura123', confirmation: 'ELIMINAR' })
+      .subscribe(() => {
+        completed = true;
+      });
+
+    const request = httpMock.expectOne('/api/auth/delete-account');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.body).toEqual({
+      password: 'UsuarioSegura123',
+      confirmation: 'ELIMINAR',
+    });
+
+    request.flush({ data: { deleted: true, deletedAt: '2026-11-27T00:00:00.000Z' } });
+
+    expect(completed).toBe(true);
     expect(service.isAuthenticated()).toBe(false);
     expect(service.currentUser()).toBeNull();
   });

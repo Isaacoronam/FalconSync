@@ -339,6 +339,23 @@
           </div>
         </form>
       </section>
+
+      <section class="perfil__panel perfil__panel--peligro" aria-labelledby="perfil-eliminar-cuenta">
+        <h2 id="perfil-eliminar-cuenta">Eliminar cuenta</h2>
+        <p class="perfil__peligro-texto">
+          Si eliminas tu cuenta, se borrarán tu perfil, tus visitas, tus fotos y tus insignias.
+          La evidencia de consentimiento se conserva durante el plazo legal indicado en la
+          Política de Privacidad.
+        </p>
+        @if (canDeleteAccount()) {
+          <a class="button button--danger" routerLink="/eliminar-cuenta">Eliminar mi cuenta</a>
+        } @else {
+          <p class="form-field__help">
+            Las cuentas administrativas o institucionales deben ser gestionadas por un
+            administrador.
+          </p>
+        }
+      </section>
     </div>
 
     <section class="perfil__panel perfil__galeria" aria-labelledby="perfil-galeria">

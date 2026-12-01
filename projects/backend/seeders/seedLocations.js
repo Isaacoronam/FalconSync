@@ -932,6 +932,31 @@ const editorialContent = {
   },
 };
 
+// Imágenes sin autoría y licencia verificadas. No se publican: el seeder las
+// excluye y `audit:images` falla si alguna reaparece en un POI publicado.
+// El inventario completo vive en
+// projects/frontend/src/assets/images/locations/manifest.json.
+const PENDING_RIGHTS_IMAGES = new Set([
+  "catedral-de-coro.jpg",
+  "casa-de-las-ventanas-de-hierro.jpg",
+  "casa-del-sol.jpg",
+  "arco-de-la-federacion.jpg",
+  "medanos-de-coro.jpg",
+  "plaza-bolivar-de-coro.jpg",
+  "Gelateria-el-sol.jpeg",
+  "parque-nacional-medanos-de-coro.jpg",
+  "Casa-Museo-Locos-de-la-Vela.jpg",
+  "ciudad-deportiva-coro.jpg",
+  "mirador-ali-primera.jpg",
+  "monumento-de-las-madres-coro.jpg",
+  "museo-alberto-herique-coro.jpg",
+  "museo-diocesano-de-coro.jpg",
+  "museo-guadalupano.jpg",
+  "paseo-independencia-coro.jpg",
+  "plaza-antillana-coro.jpg",
+  "teatro-armonia.jpg",
+]);
+
 const researchImages = {
   "catedral-de-coro": [
     {
@@ -1126,6 +1151,15 @@ for (const location of locations) {
       });
     }
   }
+
+  location.images = location.images.filter((url) => {
+    const filename = url.split("/").pop();
+
+    return !PENDING_RIGHTS_IMAGES.has(filename);
+  });
+  location.imageCredits = location.imageCredits.filter((credit) =>
+    location.images.includes(credit.url),
+  );
 }
 
 const SYNC_FIELDS = [

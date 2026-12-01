@@ -1,0 +1,125 @@
+<section class="conservation-page" aria-labelledby="evidence-contribute-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Colaboración ciudadana</p>
+      <h1 id="evidence-contribute-title" class="conservation-title">Aportar evidencia</h1>
+      <p class="conservation-lead">
+        Adjunta una fotografía o un documento que ayude al equipo de conservación a documentar
+        el daño reportado. La evidencia se asocia directamente al reporte y solo el personal
+        autorizado puede consultarla.
+      </p>
+    </div>
+
+    <div class="conservation-actions">
+      <a class="button button--ghost" routerLink="/evidencias">Volver a reportes abiertos</a>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <app-page-skeleton variant="detail" label="Cargando el reporte…" [rows]="4" />
+  } @else if (error()) {
+    <div class="conservation-alert" role="alert">
+      <p>{{ error() }}</p>
+      <div class="conservation-actions">
+        <button class="button button--ghost button--small" type="button" (click)="load()">
+          Reintentar
+        </button>
+        <a class="button button--ghost button--small" routerLink="/evidencias">
+          Reportes abiertos
+        </a>
+      </div>
+    </div>
+  } @else if (item(); as report) {
+    <div class="conservation-grid conservation-grid--detail">
+      <section class="conservation-panel" aria-labelledby="evidence-report-title">
+        <div class="conservation-panel__header">
+          <div>
+            <h2 id="evidence-report-title">{{ targetLabel() }}</h2>
+            <p class="conservation-panel__hint">
+              {{ categoryLabels[report.category] }} ·
+              {{ report.capturedAt | date: 'dd/MM/yyyy HH:mm' }}
+            </p>
+          </div>
+          <span [class]="stateClass(report.state)">{{ stateLabels[report.state] }}</span>
+        </div>
+
+        <p class="conservation-card__body">{{ report.description }}</p>
+
+        <p class="conservation-meta">
+          <span>
+            <strong>Evidencia aportada:</strong>
+            {{ report.evidenceCount }} de {{ maxEvidence }}
+          </span>
+          <span><strong>Publicado:</strong> {{ report.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+        </p>
+
+        <p class="conservation-panel__hint">
+          Este resumen no incluye la identidad del reportante ni datos internos del reporte.
+        </p>
+      </section>
+
+      <section class="conservation-panel" aria-labelledby="evidence-form-title">
+        <div class="conservation-panel__header">
+          <div>
+            <h2 id="evidence-form-title">Adjuntar evidencia</h2>
+            <p class="conservation-panel__hint">
+              La evidencia queda disponible después del análisis de seguridad, sin aprobación
+              previa.
+            </p>
+          </div>
+        </div>
+
+        @if (notice()) {
+          <p class="conservation-success" role="status">{{ notice() }}</p>
+        }
+
+        @if (formError()) {
+          <div class="conservation-alert" role="alert">
+            <p>{{ formError() }}</p>
+          </div>
+        }
+
+        @if (!canUpload()) {
+          <div class="conservation-empty">
+            <p>Este reporte ya alcanzó el máximo de {{ maxEvidence }} evidencias.</p>
+            <a class="button button--ghost button--small" routerLink="/evidencias">
+              Elegir otro reporte
+            </a>
+          </div>
+        } @else {
+          <form class="conservation-form" [formGroup]="form" (ngSubmit)="upload()" novalidate>
+            <div class="conservation-field">
+              <label for="evidence-purpose">Motivo de la evidencia</label>
+              <textarea
+                id="evidence-purpose"
+                formControlName="purpose"
+                rows="3"
+                maxlength="300"
+                placeholder="Ejemplo: fotografía de la humedad observada hoy en la fachada norte."
+              ></textarea>
+              <small>Entre 3 y 300 caracteres.</small>
+            </div>
+
+            <div class="conservation-field">
+              <label for="evidence-file">Archivo (JPEG, PNG, WebP o PDF)</label>
+              <input
+                #fileInput
+                id="evidence-file"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                (change)="onFileSelected($event)"
+              />
+              <small>Máximo 10 MB. La imagen se procesa y se eliminan sus metadatos EXIF.</small>
+            </div>
+
+            <div class="conservation-actions">
+              <button class="button button--primary" type="submit" [disabled]="uploading()">
+                {{ uploading() ? 'Adjuntando…' : 'Adjuntar evidencia' }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+    </div>
+  }
+</section>

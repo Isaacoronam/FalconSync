@@ -21,6 +21,7 @@ process.env.UPLOAD_DIR = path.join(
 
 const { default: app } = await import('../index.js');
 const { connectDB, disconnectDB } = await import('../databases/db.js');
+const { registerVerifiedUser } = await import('./helpers/registerUser.js');
 const { config } = await import('../helpers/env.js');
 const { default: Adventure } = await import('../databases/models/Adventure.js');
 const { default: AdventureStop } = await import(
@@ -123,15 +124,14 @@ describe('Administración de POI', () => {
 
     adminToken = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
 
-    const registered = await request(app).post('/api/auth/register').send({
+    const registered = await registerVerifiedUser(app, {
       name: 'Usuario',
       surname: 'Pruebas',
       email: 'usuario@admin-test.local',
       password: USER_PASSWORD,
     });
 
-    assert.equal(registered.status, 201);
-    userToken = registered.body.data.accessToken;
+    userToken = registered.accessToken;
   });
 
   beforeEach(async () => {

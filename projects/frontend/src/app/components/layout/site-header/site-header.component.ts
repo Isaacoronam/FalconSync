@@ -67,8 +67,6 @@ export class SiteHeaderComponent {
         return 'Historiador';
       case 'inspector':
         return 'Inspector';
-      case 'moderator':
-        return 'Moderador (legacy)';
       default:
         return 'Turista';
     }
@@ -76,7 +74,7 @@ export class SiteHeaderComponent {
   protected readonly areaLinks = computed<HeaderLink[]>(() => {
     const links: HeaderLink[] = [];
 
-    if (this.auth.canCreateReport()) {
+    if (this.auth.canReadOwnReports()) {
       links.push({ label: 'Reportes', path: '/reportes' });
     }
 

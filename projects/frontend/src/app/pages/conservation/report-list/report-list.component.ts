@@ -97,6 +97,11 @@ export class ReportListComponent implements OnInit {
   }
 
   protected submit(): void {
+    if (!this.auth.canCreateReport()) {
+      this.formError.set('Tu cuenta no tiene permiso para crear reportes.');
+      return;
+    }
+
     const values = this.form.getRawValue();
 
     if (this.form.invalid) {

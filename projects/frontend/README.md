@@ -65,8 +65,12 @@ projects/frontend/
 - `src/environments/environment.ts`: URL base de la API.
 - `proxy.conf.json`: proxy de desarrollo hacia el backend.
 - `src/assets/images/locations/`: imágenes de los POI, referenciadas por el campo `images` de la API.
-- `src/assets/images/badges/`: medallones SVG por categoría para insignias sin imagen persistida.
-- `src/assets/brand/`: logo circular (512 y 128 px), variante de cabeza, avatar y poses de Chivito.
+- `src/assets/images/badges/pois/`: 23 parches PNG con transparencia, uno por POI.
+- `src/assets/images/badges/`: medallones SVG por categoría como respaldo de las insignias.
+- `src/app/models/poi-badge.model.ts`: mapeo explícito `slug -> parche` para la UI.
+- `src/assets/brand/`: logo circular (512 y 128 px), variante de cabeza, avatar y las cuatro
+  poses transparentes de celebración de Chivito (1128–1170 px de ancho).
+- `src/assets/audio/`: balido corto de Chivito para la celebración, reproducido a volumen bajo.
 - `design/source/`: maestros locales del logo, la hoja de Chivito y el fondo; no se publican.
 - `src/assets/favicon.ico`: favicon de FalconSync usado por `src/index.html`.
 - `e2e/`: suite Playwright de mapa, autenticación, administración de POI, aventuras, perfil y flujo de conservación con denegaciones/IDOR.
@@ -115,7 +119,12 @@ El icono de los marcadores se genera con `L.divIcon`, por lo que no depende de l
 
 - `npm run brand:assets` (dentro de `projects/frontend`) regenera logo circular, marca de
   cabeza, favicons, `apple-touch-icon`, avatar y poses de Chivito, y el fondo de Médanos.
+- `npm run brand:poses` regenera los cuatro recortes transparentes de la celebración a partir
+  de la hoja de Chivito, con matte suave, decontaminación del borde y reescalado nítido.
 - Los maestros se leen de `design/source/`; los derivados se escriben en `src/assets/`.
+- El balido de la celebración vive en `src/assets/audio/chivito-bleat.wav` y se reproduce a
+  volumen 0,26; el diálogo permite silenciarlo. Proviene de Mixkit («Little goat bleat»,
+  id. 319) y se usa bajo la Mixkit Sound Effects Free License.
 - El logo se enmascara a círculo para eliminar el damero incrustado del PNG original.
 - El fondo se aplica en `.app-shell::before` con overlay en `.app-shell::after`; en móvil se
   muestra como banda inferior.

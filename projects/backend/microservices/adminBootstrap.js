@@ -2,6 +2,7 @@ import User from '../databases/models/User.js';
 import { hashPassword } from './authService.js';
 import { generateUniqueUsername } from './usernameService.js';
 import { HttpError } from '../helpers/HttpError.js';
+import { config, isPlaceholderSecret } from '../helpers/env.js';
 import {
   normalizeEmail,
   validateEmail,
@@ -23,6 +24,31 @@ export async function ensureAdmin({ email, password, name }) {
       'VALIDATION_ERROR',
       'Los datos del administrador no son válidos',
       issues,
+    );
+  }
+
+  if (config.nodeEnv === 'production' && isPlaceholderSecret(password)) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'La contraseña del administrador no es válida',
+      [
+        'ADMIN_PASSWORD conserva un valor de ejemplo. Define una contraseña propia antes de crear el administrador.',
+      ],
+    );
+  }
+
+  if (
+    config.nodeEnv === 'production' &&
+    /@example\.(com|org|net)$/i.test(normalizedEmail)
+  ) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'El correo del administrador no es válido',
+      [
+        'ADMIN_EMAIL no puede usar un dominio reservado para ejemplos en producción.',
+      ],
     );
   }
 

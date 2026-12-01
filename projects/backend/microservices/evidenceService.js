@@ -7,6 +7,7 @@ import EvidenceAccessLog from '../databases/models/EvidenceAccessLog.js';
 import Inspection from '../databases/models/Inspection.js';
 import Intervention from '../databases/models/Intervention.js';
 import Report from '../databases/models/Report.js';
+import User from '../databases/models/User.js';
 import { storageAdapter } from './storage/index.js';
 import { hasCapability } from './authorizationService.js';
 import { HttpError } from '../helpers/HttpError.js';
@@ -14,6 +15,16 @@ import { processEvidenceContent } from './evidence/evidenceContent.js';
 
 const OWNER_TYPES = new Set(['Report', 'Inspection', 'Intervention']);
 const PURPOSE_MAX = 300;
+const MAX_REPORT_EVIDENCE = 10;
+// Reportes del personal que admiten evidencia ciudadana. Se excluyen los
+// estados rechazado y cerrado, y cualquier reporte creado por un turista.
+const CONTRIBUTABLE_REPORT_STATES = new Set([
+  'received',
+  'triaged',
+  'accepted',
+  'converted',
+]);
+const CONTRIBUTABLE_REPORTER_ROLES = new Set(['historian', 'inspector']);
 
 function fail(status, code, message, details) {
   throw new HttpError(status, code, message, details);
@@ -153,12 +164,25 @@ async function loadOwner(ownerType, ownerId, actor, { forUpload, findingId, sess
     const report = await scoped(Report.findById(ownerId));
     const isOwner = report && idOf(report.reporterId) === idOf(actor._id);
     const canRead = isOwner || hasCapability(actor, 'report.read.all');
+    const canContribute = hasCapability(actor, 'report.evidence.contribute');
+    const ownerCanUpload =
+      isOwner && hasCapability(actor, 'evidence.upload');
+    let contributorCanUpload = false;
 
-    if (!report || (!isOwner && !canRead)) {
+    if (canContribute && report) {
+      const reporter = await scoped(
+        User.findById(report.reporterId).select('role'),
+      );
+      contributorCanUpload =
+        CONTRIBUTABLE_REPORTER_ROLES.has(reporter?.role) &&
+        CONTRIBUTABLE_REPORT_STATES.has(report.state);
+    }
+
+    if (!report || (!isOwner && !canRead && !contributorCanUpload)) {
       fail(404, 'NOT_FOUND', 'No se encontró el reporte');
     }
 
-    if (forUpload && !isOwner) {
+    if (forUpload && !ownerCanUpload && !contributorCanUpload) {
       fail(404, 'NOT_FOUND', 'No se encontró el reporte');
     }
 
@@ -251,11 +275,28 @@ async function loadOwner(ownerType, ownerId, actor, { forUpload, findingId, sess
 
 async function attachEvidence(ownerType, ownerId, evidenceId, findingId, session) {
   if (ownerType === 'Report') {
-    await Report.updateOne(
-      { _id: ownerId },
+    const result = await Report.updateOne(
+      {
+        _id: ownerId,
+        $expr: {
+          $lt: [
+            { $size: { $ifNull: ['$evidenceIds', []] } },
+            MAX_REPORT_EVIDENCE,
+          ],
+        },
+      },
       { $push: { evidenceIds: evidenceId }, $inc: { version: 1 } },
       { session },
     );
+
+    if (result.matchedCount === 0) {
+      fail(
+        409,
+        'EVIDENCE_LIMIT_REACHED',
+        'El reporte ya alcanzó el máximo de 10 evidencias',
+      );
+    }
+
     return;
   }
 

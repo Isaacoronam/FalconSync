@@ -27,8 +27,48 @@
 }
 
 .lugar-article__header {
-  max-width: 50rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
   margin-bottom: 1.7rem;
+}
+
+.lugar-article__header-copy {
+  max-width: 50rem;
+  min-width: 0;
+}
+
+.lugar-article__badge {
+  width: 9.5rem;
+  flex: 0 0 auto;
+  margin: 0;
+  text-align: center;
+}
+
+.lugar-article__badge img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 18px rgba(43, 26, 19, 0.18));
+}
+
+.lugar-article__badge figcaption {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .lugar-article__header {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .lugar-article__badge {
+    width: 7.5rem;
+  }
 }
 
 .lugar-article__eyebrow {

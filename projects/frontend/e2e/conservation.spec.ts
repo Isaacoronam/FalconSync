@@ -1,7 +1,9 @@
 import { APIRequestContext, Locator, Page, expect, test } from '@playwright/test';
+import { registerVerifiedUser } from './helpers/registration';
 
 const INSPECTOR1_EMAIL = 'inspector1@e2e.local';
 const INSPECTOR2_EMAIL = 'inspector2@e2e.local';
+const INSPECTOR3_EMAIL = 'inspector3@e2e.local';
 const INSPECTOR1_NAME = 'Inspector Uno E2E';
 const INSPECTOR2_NAME = 'Inspector Dos E2E';
 const INSPECTOR_PASSWORD = 'InspectorE2E123';
@@ -63,10 +65,8 @@ function bearer(token: string): { Authorization: string } {
 test.describe('conservación', () => {
   test.setTimeout(180_000);
 
-  test('recorre reporte, triaje, inspección, intervención y cierre', async ({ page, request }) => {
+  test('recorre reporte, triaje, inspección, intervención y cierre', async ({ page }) => {
     const stamp = Date.now();
-    const reporterEmail = `reportante-${stamp}@example.com`;
-    const reporterName = 'Reportante Local';
     const description = `Humedad y fisuras detectadas por E2E ${stamp}`;
     const assetCode = `E2E-${String(stamp).slice(-8)}`;
     const assetName = `Casa E2E ${stamp}`;
@@ -75,18 +75,8 @@ test.describe('conservación', () => {
     const reviewNotes = 'Severidad confirmada en sitio por el revisor.';
     const interventionDescription = 'Consolidación de fisuras y reposición del revoque afectado.';
 
-    const registered = await request.post('/api/auth/register', {
-      data: {
-        name: reporterName,
-        surname: 'Prueba',
-        email: reporterEmail,
-        password: USER_PASSWORD,
-      },
-    });
-    expect(registered.status()).toBe(201);
-
-    // La persona reporta el daño y adjunta evidencia privada.
-    await login(page, reporterEmail, USER_PASSWORD);
+    // El personal autorizado reporta el daño y adjunta evidencia privada.
+    await login(page, INSPECTOR3_EMAIL, INSPECTOR_PASSWORD);
     await openArea(page, 'Reportes');
     await expect(page).toHaveURL(/\/reportes$/);
 
@@ -251,23 +241,17 @@ test.describe('conservación', () => {
 
   test('deniega inspecciones y recursos ajenos', async ({ page, request }) => {
     const stamp = Date.now();
-    const ownerEmail = `dueno-${stamp}@example.com`;
     const intruderEmail = `intruso-${stamp}@example.com`;
     const description = `Reporte privado E2E ${stamp}`;
 
-    for (const email of [ownerEmail, intruderEmail]) {
-      const registered = await request.post('/api/auth/register', {
-        data: {
-          name: 'Cuenta',
-          surname: 'Prueba',
-          email,
-          password: USER_PASSWORD,
-        },
-      });
-      expect(registered.status()).toBe(201);
-    }
+    await registerVerifiedUser(request, {
+      name: 'Cuenta',
+      surname: 'Prueba',
+      email: intruderEmail,
+      password: USER_PASSWORD,
+    });
 
-    const ownerToken = await apiLogin(request, ownerEmail, USER_PASSWORD);
+    const ownerToken = await apiLogin(request, INSPECTOR3_EMAIL, INSPECTOR_PASSWORD);
     const intruderToken = await apiLogin(request, intruderEmail, USER_PASSWORD);
 
     const locations = await request.get('/api/locations?limit=1');
@@ -284,7 +268,7 @@ test.describe('conservación', () => {
     const foreignReport = await request.get(`/api/reports/${reportId}`, {
       headers: bearer(intruderToken),
     });
-    expect(foreignReport.status()).toBe(404);
+    expect(foreignReport.status()).toBe(403);
 
     const queue = await request.get('/api/reports/queue', {
       headers: bearer(intruderToken),
@@ -299,15 +283,115 @@ test.describe('conservación', () => {
     const evidence = await request.get(`/api/evidence?ownerType=Report&ownerId=${reportId}`, {
       headers: bearer(intruderToken),
     });
-    expect(evidence.status()).toBe(404);
+    expect(evidence.status()).toBe(403);
 
-    // En la interfaz, la denegación se explica sin revelar el recurso.
+    // El turista no conserva el historial propio ni el detalle de reportes.
+    const ownReports = await request.get('/api/reports/mine', {
+      headers: bearer(intruderToken),
+    });
+    expect(ownReports.status()).toBe(403);
+
     await login(page, intruderEmail, USER_PASSWORD);
     await page.goto(`/reportes/${reportId}`);
-    await expect(page.locator('.conservation-alert')).toContainText('No se encontró el reporte');
+    await expect(page).toHaveURL(/\/acceso-denegado$/);
+    await expect(page.locator('#forbidden-title')).toContainText('Acceso denegado');
 
     await page.goto('/inspecciones');
     await expect(page).toHaveURL(/\/acceso-denegado$/);
     await expect(page.locator('#forbidden-title')).toContainText('Acceso denegado');
+  });
+
+  test('un turista aporta evidencia a un reporte del personal y no accede a Mis reportes', async ({
+    page,
+    request,
+  }) => {
+    const stamp = Date.now();
+    const email = `turista-${stamp}@example.com`;
+    const description = `Reporte del personal para aporte ciudadano E2E ${stamp}`;
+    const purpose = 'Fotografía ciudadana de la humedad observada';
+
+    await registerVerifiedUser(request, {
+      name: 'Turista',
+      surname: 'Colaborador',
+      email,
+      password: USER_PASSWORD,
+    });
+
+    const ownerToken = await apiLogin(request, INSPECTOR3_EMAIL, INSPECTOR_PASSWORD);
+    const touristToken = await apiLogin(request, email, USER_PASSWORD);
+    const locations = await request.get('/api/locations?limit=1');
+    expect(locations.ok()).toBeTruthy();
+    const locationId = ((await locations.json()) as { data: { id: string }[] }).data[0].id;
+
+    const created = await request.post('/api/reports', {
+      headers: bearer(ownerToken),
+      data: { locationId, category: 'moisture', description },
+    });
+    expect(created.status()).toBe(201);
+    const staffReportId = ((await created.json()) as { data: { id: string } }).data.id;
+
+    const queue = await request.get('/api/reports/evidence-queue', {
+      headers: bearer(touristToken),
+    });
+    expect(queue.status()).toBe(200);
+    const queueBody = (await queue.json()) as {
+      data: Record<string, unknown>[];
+    };
+    const queueItem = queueBody.data.find((item) => item.id === staffReportId);
+    expect(queueItem).toBeTruthy();
+    expect(queueItem?.reporterId).toBeUndefined();
+    expect(queueItem?.gps).toBeUndefined();
+
+    const ownReports = await request.get('/api/reports/mine', {
+      headers: bearer(touristToken),
+    });
+    expect(ownReports.status()).toBe(403);
+
+    const foreignEvidence = await request.get(
+      `/api/evidence?ownerType=Report&ownerId=${staffReportId}`,
+      { headers: bearer(touristToken) },
+    );
+    expect(foreignEvidence.status()).toBe(403);
+
+    await login(page, email, USER_PASSWORD);
+    await expect(page.getByRole('button', { name: 'Áreas', exact: true })).toHaveCount(0);
+    const contributionLink = page
+      .locator('.site-nav__link')
+      .filter({ hasText: 'Aportar evidencia' });
+    await expect(contributionLink).toBeVisible();
+    await contributionLink.click();
+    await expect(page).toHaveURL(/\/evidencias$/);
+
+    const card = page.locator('.conservation-card').filter({ hasText: description });
+    await expect(card).toHaveCount(1);
+    await card.getByRole('link', { name: 'Aportar evidencia' }).click();
+    await expect(page).toHaveURL(new RegExp(`/evidencias/${staffReportId}$`));
+
+    await page.locator('#evidence-purpose').fill(purpose);
+    await page
+      .locator('#evidence-file')
+      .setInputFiles({ name: 'aporte-ciudadano.png', mimeType: 'image/png', buffer: PNG });
+    await page.getByRole('button', { name: 'Adjuntar evidencia' }).click();
+    await expect(
+      page.getByText('Evidencia adjuntada. El equipo de conservación podrá consultarla.'),
+    ).toBeVisible();
+    await expect(page.locator('.conservation-evidence-card')).toHaveCount(0);
+
+    await page.goto('/reportes');
+    await expect(page).toHaveURL(/\/acceso-denegado$/);
+
+    await logout(page);
+    await login(page, INSPECTOR3_EMAIL, INSPECTOR_PASSWORD);
+    await openArea(page, 'Reportes');
+
+    const staffCard = page.locator('.conservation-card').filter({ hasText: description });
+    await expect(staffCard).toHaveCount(1);
+    await staffCard.getByRole('link', { name: 'Ver detalle' }).click();
+
+    const reportEvidence = page
+      .locator('app-evidence-panel')
+      .filter({ hasText: 'Evidencia del reporte' });
+    await expect(reportEvidence.locator('.conservation-evidence-card')).toHaveCount(1);
+    await expect(reportEvidence).toContainText(purpose);
   });
 });

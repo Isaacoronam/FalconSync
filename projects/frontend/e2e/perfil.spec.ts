@@ -1,4 +1,5 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
+import { registerVerifiedUser } from './helpers/registration';
 
 const ADMIN_EMAIL = 'admin@e2e.local';
 const ADMIN_PASSWORD = 'AdminE2E12345';
@@ -39,10 +40,7 @@ async function registrarUsuario(
   request: APIRequestContext,
   usuario: { email: string; password: string; name: string; surname: string },
 ): Promise<void> {
-  const registro = await request.post(`${BACKEND_URL}/api/auth/register`, {
-    data: usuario,
-  });
-  expect(registro.ok(), 'registrar usuario E2E').toBeTruthy();
+  await registerVerifiedUser(request, usuario);
 }
 
 async function iniciarSesion(
@@ -183,9 +181,19 @@ test('perfil privado: edita datos, sube avatar, registra check-in con foto e ins
 
   await expect(page.locator('.checkin-exito')).toBeVisible();
   await expect(page.locator('.form-message--success').first()).toContainText('Visita confirmada');
-  await expect(
-    page.locator('.checkin-logro').filter({ hasText: 'Catedral de Coro' }),
-  ).toBeVisible();
+
+  const celebration = page.getByRole('dialog', { name: /Felicidades/i });
+  await expect(celebration).toBeVisible();
+  await page.getByRole('button', { name: 'Saltar animación' }).click();
+  await page.getByRole('button', { name: 'Seguir explorando' }).click();
+  await expect(celebration).toBeHidden();
+
+  const earnedBadge = page.locator('.checkin-logro').filter({ hasText: 'Catedral de Coro' });
+  await expect(earnedBadge).toBeVisible();
+  await expect(earnedBadge.locator('.checkin-logro__icono')).toHaveAttribute(
+    'src',
+    /images\/badges\/pois\/catedral-de-coro\.png$/,
+  );
   await expect(page.locator('.checkin-foto-gestion__estado--ok')).toContainText('Foto guardada');
   await expect(page.locator('.checkin-exito__foto')).toBeVisible();
 
@@ -194,9 +202,12 @@ test('perfil privado: edita datos, sube avatar, registra check-in con foto e ins
   const visita = page.locator('.perfil__visita').filter({ hasText: 'Catedral de Coro' });
   await expect(visita).toBeVisible();
   await expect(visita.locator('.perfil__foto-boton img')).toBeVisible();
-  await expect(
-    page.locator('.perfil__insignia').filter({ hasText: 'Catedral de Coro' }),
-  ).toBeVisible();
+  const profileBadge = page.locator('.perfil__insignia').filter({ hasText: 'Catedral de Coro' });
+  await expect(profileBadge).toBeVisible();
+  await expect(profileBadge.locator('.perfil__insignia-icono img')).toHaveAttribute(
+    'src',
+    /images\/badges\/pois\/catedral-de-coro\.png$/,
+  );
   await expect(page.locator('.perfil__stat').filter({ hasText: 'Check-in' })).toContainText('1');
   await expect(page.locator('.perfil__stat').filter({ hasText: 'Insignias' })).toContainText('1');
 

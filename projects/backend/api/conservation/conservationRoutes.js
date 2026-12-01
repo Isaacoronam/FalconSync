@@ -6,9 +6,11 @@ import {
   createHeritageAssetController,
   createInspectionController,
   createReportController,
+  getEvidenceQueueItemController,
   getInspectionController,
   getReportController,
   listActiveInspectorsController,
+  listEvidenceQueueController,
   listInspectionsController,
   listOwnReportsController,
   listPublicHeritageAssets,
@@ -53,6 +55,18 @@ router.get(
   authenticate,
   requireAnyCapability('report.triage', 'report.read.all'),
   listReportsForTriageController,
+);
+router.get(
+  '/reports/evidence-queue',
+  authenticate,
+  requireAnyCapability('report.evidence.contribute'),
+  listEvidenceQueueController,
+);
+router.get(
+  '/reports/evidence-queue/:id',
+  authenticate,
+  requireAnyCapability('report.evidence.contribute'),
+  getEvidenceQueueItemController,
 );
 router.get(
   '/reports/:id',

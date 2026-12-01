@@ -29,7 +29,11 @@ flowchart LR
 - Catálogo público de lugares y puntos de interés (POI)
 - Mapa interactivo con filtro por categoría
 - Autenticación con JWT y cookies de refresco
-- Roles de usuario, historiador, inspector y administrador (`moderator` legacy en migración)
+- Verificación de correo antes de activar la cuenta
+- Términos, Privacidad, Cookies y Reembolsos versionados, con aceptación separada
+- Evidencia de consentimiento con hash, IP, agente, ancla diaria de Merkle y exportación administrativa
+- Minimización de datos: sin RIF, cédula, teléfono ni domicilio; check-in redondeado y EXIF eliminado
+- Roles de usuario, historiador, inspector y administrador
 - Gestión administrativa de POI, estados y validaciones
 - Flujo de conservación: reportes, inspecciones, hallazgos, intervenciones y cierre
 - Evidencia privada con hash, autorización por recurso y acceso auditado
@@ -129,6 +133,12 @@ BCRYPT_COST=12
 REFRESH_COOKIE_NAME=falconsync_refresh
 COOKIE_SECURE=false
 
+# Enlace de verificación y correo de desarrollo.
+PUBLIC_WEB_URL=http://localhost:4200
+MAIL_TRANSPORT=outbox
+MAIL_FROM="FalconSync <falconsyncgroup@gmail.com>"
+MAIL_REPLY_TO=falconsyncgroup@gmail.com
+
 UPLOAD_DIR=./uploads/images
 UPLOAD_PRIVATE_DIR=./uploads/documents
 UPLOAD_MAX_IMAGE_BYTES=5242880
@@ -213,6 +223,10 @@ npm run seed:sync
 npm run publish:pois
 npm run qr:generate
 npm run seed:adventures
+npm run seed:legal
+npm run legal:anchor
+npm run legal:purge
+npm run audit:images
 ```
 
 ## Documentación del proyecto
@@ -234,6 +248,9 @@ La documentación del sistema se encuentra organizada en:
 - [docs/ADR/README.md](docs/ADR/README.md) — registro de decisiones arquitectónicas
 - [docs/FALCONSYNC.md](docs/FALCONSYNC.md) — estado general del proyecto y alcance
 - [docs/AUTENTICACION.md](docs/AUTENTICACION.md) — autenticación, sesiones y seguridad
+- [docs/LEGAL.md](docs/LEGAL.md) — documentos legales, consentimiento, evidencia, cookies y retención
+- [docs/ASSETS-RIGHTS.md](docs/ASSETS-RIGHTS.md) — derechos de imágenes, créditos y auditoría de publicación
+- [docs/CHIVITO-BRAND.md](docs/CHIVITO-BRAND.md) — evidencia, originalidad, versión humana y registro de Chivito
 - [docs/ADMINISTRACION.md](docs/ADMINISTRACION.md) — panel administrativo, POI y auditoría
 - [docs/POI.md](docs/POI.md) — catálogo, editorial, publicaciones y fuentes
 - [docs/AVENTURAS.md](docs/AVENTURAS.md) — compatibilidad heredada y recorridos

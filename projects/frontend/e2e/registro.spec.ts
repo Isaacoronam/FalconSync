@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { completeRegistration } from './helpers/registration';
 
-test('valida nombre y apellido y crea la cuenta con nombre completo', async ({ page }) => {
+test('valida nombre y apellido y crea la cuenta con nombre completo', async ({
+  page,
+  request,
+}) => {
   const email = `registro-${Date.now()}@example.com`;
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -26,6 +30,15 @@ test('valida nombre y apellido y crea la cuenta con nombre completo', async ({ p
   await page.locator('#register-name').fill('María José');
   await page.locator('#register-surname').fill("O'Brien-Pérez");
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+  await expect(page.locator('#register-title')).toContainText('Revisa tu correo');
+  await expect(page.locator('.auth-card')).toContainText(email);
+
+  await completeRegistration(request, email);
+  await page.goto('/login');
+  await page.locator('#login-email').fill(email);
+  await page.locator('#login-password').fill('Registro12345');
+  await page.getByRole('button', { name: 'Entrar' }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('.site-nav__user')).toContainText("María José O'Brien-Pérez");

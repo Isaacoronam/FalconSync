@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.0-draft |
-| Fecha | 2026-11-13 |
+| Versión | 1.1-draft |
+| Fecha | 2026-11-28 |
 | Estado | Diseño de Fase 1; **propuesto, no implementado**. Los wireframes son de baja fidelidad. |
 | Autoridad | [`PLAN-IMPLEMENTACION.md`](./PLAN-IMPLEMENTACION.md), [`REQUISITOS.md`](./REQUISITOS.md), [`RBAC.md`](./RBAC.md) |
 | Documentos relacionados | [`CASOS-USO.md`](./CASOS-USO.md), [`MODELO-DATOS.md`](./MODELO-DATOS.md), [`EVENTOS-TIEMPO-REAL.md`](./EVENTOS-TIEMPO-REAL.md), [`360.md`](./360.md), [`openapi.yaml`](./openapi.yaml) |
@@ -43,9 +43,10 @@
 | `/asistente` | Guía turística con citas | Público con rate limit | Propuesta |
 | `/login`, `/registro` | Autenticación | Visitante | Existente |
 | `/perfil` | Perfil y check-ins | `user` autenticado | Existente |
-| `/reportes/nuevo` | Crear reporte | `report.create` | Propuesta |
-| `/reportes` | Mis reportes | `report.read.own` | Propuesta |
-| `/reportes/:id` | Detalle de mi reporte | Dueño o inspector | Propuesta |
+| `/reportes` | Mis reportes del personal y creación | `report.read.own` | Implementada |
+| `/reportes/:id` | Detalle del reporte propio | Dueño o inspector | Implementada |
+| `/evidencias` | Reportes abiertos del personal para aportar evidencia | `report.evidence.contribute` | Implementada |
+| `/evidencias/:id` | Resumen seguro y formulario de aporte | `report.evidence.contribute` | Implementada |
 | `/notificaciones` | Centro de notificaciones | `notification.read.own` | Propuesta |
 | `/acceso-denegado` | Sin permiso | Autenticado | Existente |
 
@@ -81,8 +82,7 @@ Visitante
 
 Turista (user)
   ├── Todo lo público
-  ├── Reportar daño
-  ├── Mis reportes
+  ├── Aportar evidencia
   ├── Notificaciones
   └── Perfil / Check-ins
 
@@ -115,7 +115,7 @@ Administrador
 | Componente | Uso | Reglas |
 |---|---|---|
 | `AppHeader` | Navegación pública | Barra flotante sticky, marca centrada, áreas por rol y menú de cuenta. Enlace activo con `aria-current`; hoja móvil con foco atrapado, Escape y retorno de foco. |
-| `RoleBadge` | Rol visible | Texto, no solo color; `moderator` se muestra como “Moderador (legacy)”. |
+| `RoleBadge` | Rol visible | Texto, no solo color; usa la etiqueta visible del rol. |
 | `ConservationBadge` | Estado público | “Buen estado”, “Estado regular”, “Estado deficiente” o “Sin inspección verificada”; incluye fecha. |
 | `StatePanel` | Carga, vacío, error | Skeleton con `aria-busy` y estado textual oculto para carga; `role="alert"` para error; acción de reintento. |
 | `ConfirmDialog` | Acciones críticas | `<dialog>` nativo, foco atrapado, Escape, motivo obligatorio cuando aplique. |
@@ -236,7 +236,7 @@ Reglas:
   conserva el fallback.
 - La fecha de revisión se formatea en UTC para no desplazarse un día según la zona horaria.
 
-### W-03 — Crear reporte (turista autenticado)
+### W-03 — Crear reporte (personal autorizado)
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -278,7 +278,7 @@ Estados:
 | Sin conexión | Conserva el borrador local; no promete envío. |
 | Evidencia rechazada | Explica el motivo (tipo, tamaño, cuarentena) sin borrar el resto del formulario. |
 
-### W-04 — Mis reportes
+### W-04 — Mis reportes del personal
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -296,10 +296,53 @@ Estados:
 
 Reglas:
 
+- Solo el personal autorizado accede; el turista se redirige a `/acceso-denegado`.
 - Solo aparecen reportes propios; la API filtra por `reporterId`.
 - El estado se muestra con texto e icono, no solo color.
 - Un reporte rechazado muestra el motivo de forma comprensible.
 - El detalle conserva el historial y la evidencia autorizada.
+
+### W-04b — Aportar evidencia (turista)
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Aportar evidencia                                            │
+│ Colabora con el equipo de conservación.                      │
+├──────────────────────────────────────────────────────────────┤
+│ Reportes abiertos del equipo                                 │
+│ ┌──────────────────────────────────────────────────────────┐ │
+│ │ Casa de la fachada norte          [Recibido]             │ │
+│ │ Humedad · 28/11/2026 · 2 de 10 evidencias                │ │
+│ │ Humedad ascendente en la fachada norte.                  │ │
+│ │                              [Aportar evidencia]          │ │
+│ └──────────────────────────────────────────────────────────┘ │
+│ ...                                                          │
+└──────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────┐
+│ Reporte del equipo · Casa de la fachada norte   [Recibido]   │
+│ Humedad · 28/11/2026 · Evidencia aportada: 2 de 10           │
+│ Descripción del daño reportado.                              │
+│ Sin identidad del reportante, GPS ni notas internas.         │
+├──────────────────────────────────────────────────────────────┤
+│ Adjuntar evidencia                                           │
+│ Motivo: [________________________________________]           │
+│ Archivo: [Seleccionar archivo] JPEG, PNG, WebP o PDF · 10 MB │
+│                                  [Adjuntar evidencia]         │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Reglas:
+
+- El enlace “Aportar evidencia” es directo en la cabecera y en el menú móvil; no vive
+  dentro de “Áreas”.
+- Solo se listan reportes `received`, `triaged`, `accepted` o `converted` de historiadores e
+  inspectores activos.
+- El turista nunca ve la identidad del reportante, el GPS exacto, las notas de triaje ni la
+  evidencia existente.
+- Tras el escaneo de seguridad, la evidencia se asocia directamente al reporte.
+- Si el reporte alcanza 10 evidencias, el botón de aporte se deshabilita y la API responde
+  `409 EVIDENCE_LIMIT_REACHED`.
 
 ### W-05 — Bandeja del inspector
 
@@ -620,31 +663,44 @@ Reglas:
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│                    (fondo oscuro translúcido)                │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │              [Chivito con brazos levantados]           │  │
-│  │      Chivito · Guía turístico de FalconSync            │  │
-│  │           ¡Felicidades! ¡Lo lograste!                  │  │
-│  │      ¡Un lugar más descubierto en nuestro Falcón!      │  │
-│  │  ┌──────────────────────────────────────────────────┐  │  │
-│  │  │ [insignia]  NUEVA INSIGNIA                       │  │  │
-│  │  │             Catedral de Coro                     │  │  │
-│  │  │             Religioso                           │  │  │
-│  │  └──────────────────────────────────────────────────┘  │  │
-│  │      Lugar visitado: Catedral de Coro                  │  │
-│  │      [Ver mis insignias] [Seguir explorando]           │  │
-│  └────────────────────────────────────────────────────────┘  │
+│                 (check-in atenuado detrás)                   │
+│  [altavoz] [Saltar animación]                                 │
+│                                                              │
+│   [Chivito recortado]        ┌────────────────────────────┐  │
+│   brazos levantados          │ Chivito · Guía turístico   │  │
+│                              │ ¡Felicidades! ¡Lo lograste!│  │
+│                              │ ¡Un lugar más descubierto  │  │
+│                              │ en nuestro hermoso Falcón! │  │
+│                              └────────────────────────────┘  │
+│                                                              │
+│   (Chivito sale y vuelve a entrar)                           │
+│                              ┌────────────────────────────┐  │
+│                              │ ¡Has ganado una insignia!  │  │
+│                              │ [parche del POI] Catedral  │  │
+│                              │ Religioso                  │  │
+│                              │ Lugar visitado: Catedral   │  │
+│                              │ [Ver insignias][Seguir]    │  │
+│                              └────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 Reglas:
 
 - Solo se abre con `201` y al menos una insignia nueva.
-- El nombre, la categoría y la descripción salen de la respuesta del backend.
-- El botón «Seguir explorando» recibe el foco inicial; Escape y el fondo cierran.
-- Al cerrar, el foco vuelve a la confirmación inline del check-in.
+- La celebración tiene dos fases: felicitación y revelación de la insignia propia del POI.
+  Chivito sube desde abajo en 360 ms con un asentamiento de ~1,6 %, mantiene un idle de 3,2 s
+  y alterna la pareja de poses entre celebraciones para no repetir siempre la misma reacción.
+  Cada aparición reproduce un balido suave (volumen 0,26) y el bocadillo hace un pop de 320 ms
+  desde su cola.
+- El botón del altavoz silencia o reactiva el sonido, muestra el estado con `aria-pressed` y
+  guarda la preferencia en `localStorage`. «Saltar animación», Escape y cerrar detienen el
+  audio; con `prefers-reduced-motion` no hay animación ni sonido.
+- El nombre, la categoría y el lugar salen de la respuesta del backend; la imagen se resuelve
+  por `sourceSlug` en `poi-badge.model.ts`.
+- «Saltar animación» lleva al estado final; «Seguir explorando» recibe el foco al terminar.
+  Escape y el fondo cierran; al cerrar, el foco vuelve a la confirmación inline.
 - No se abre en errores, duplicados, QR inválido o fuera de geocerca.
-- `prefers-reduced-motion` desactiva la entrada y el confeti.
+- `prefers-reduced-motion` muestra el estado final estático, sin entrada, salida, idle ni confeti.
 
 ## 5. Estados obligatorios por pantalla
 
@@ -652,8 +708,9 @@ Reglas:
 |---|---|---|---|---|---|
 | Mapa | Esqueleto del mapa | “No hay lugares con estos filtros” | “No se pudo cargar el mapa” | No aplica | Marcador y tarjetas en caché si existen |
 | Ficha | Esqueleto | No aplica | “No se pudo cargar este lugar” | No aplica | Contenido previo si existe |
-| Crear reporte | Envío con `aria-busy` | No aplica | Errores por campo + resumen | Redirige a login | Borrador local; no promete envío |
-| Mis reportes | Filas esqueleto | “Aún no has reportado daños” | “No se pudieron cargar tus reportes” | No aplica | Última lista si existe |
+| Crear reporte | Envío con `aria-busy` | No aplica | Errores por campo + resumen | Redirige a login o aviso de solo lectura | Borrador local; no promete envío |
+| Mis reportes | Filas esqueleto | “Aún no tienes reportes” | “No se pudieron cargar tus reportes” | Solo personal autorizado; el turista va a `/acceso-denegado` | Última lista si existe |
+| Aportar evidencia | Tarjetas esqueleto | “No hay reportes abiertos para aportar evidencia” | “No se pudieron cargar los reportes abiertos” | Reporte lleno o no elegible | Confirmación de aporte |
 | Bandeja inspector | Filas esqueleto | “No hay tareas pendientes” | “No se pudo cargar la bandeja” | “No tienes capacidad de inspección” | Última lista; aviso |
 | Detalle inspección | Esqueleto | “Sin hallazgos todavía” | “No se pudo cargar la inspección” | 404 si no está asignada | Solo lectura; aviso |
 | Revisión | Esqueleto | No aplica | Errores de regla de cierre | 403 | No permitir cierre sin conexión |

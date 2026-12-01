@@ -765,6 +765,18 @@ a {
   background: var(--cream);
 }
 
+.button--danger {
+  border-color: #7d2418;
+  color: #fff;
+  background: #7d2418;
+}
+
+.button--danger:hover:not(:disabled) {
+  border-color: #651b11;
+  background: #651b11;
+  box-shadow: 0 10px 24px rgba(125, 36, 24, 0.2);
+}
+
 .button--block {
   width: 100%;
 }

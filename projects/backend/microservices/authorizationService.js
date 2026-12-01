@@ -4,6 +4,7 @@ export const CAPABILITIES = Object.freeze([
   'report.create',
   'report.read.own',
   'report.read.all',
+  'report.evidence.contribute',
   'report.triage',
   'inspection.create',
   'inspection.read.assigned',
@@ -39,10 +40,7 @@ const knownCapabilities = new Set(CAPABILITIES);
 
 const capabilitiesByRole = Object.freeze({
   user: Object.freeze([
-    'report.create',
-    'report.read.own',
-    'evidence.upload',
-    'evidence.read.assigned',
+    'report.evidence.contribute',
     'asset.read',
     'notification.read.own',
     'realtime.connect',
@@ -51,6 +49,7 @@ const capabilitiesByRole = Object.freeze({
   historian: Object.freeze([
     'report.create',
     'report.read.own',
+    'evidence.read.assigned',
     'asset.read',
     'content.edit',
     'content.review',

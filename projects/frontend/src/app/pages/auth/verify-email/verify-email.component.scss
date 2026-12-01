@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.auth-card--wide {
+  width: min(46rem, 100%);
+}
+
+.verify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.auth-card__legal-note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}

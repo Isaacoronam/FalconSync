@@ -6,14 +6,15 @@ controladores y validadores son la referencia para payloads, errores y permisos.
 | Prefijo | Uso | Rutas principales |
 |---|---|---|
 | `/api/health` | Estado de API y conexión a base de datos | `GET /` |
-| `/api/auth` | Registro, inicio/cierre de sesión, refresh y cambio de contraseña | `POST /register`, `/login`, `/refresh`, `/logout`, `/change-password`; `GET /me` |
+| `/api/auth` | Registro con verificación, inicio/cierre de sesión, refresh, cambio de contraseña y eliminación de cuenta | `POST /register`, `/resend-verification`, `/verify-email`, `/consent`, `/login`, `/refresh`, `/logout`, `/change-password`, `/delete-account`; `GET /me` |
+| `/api/legal` | Documentos legales versionados y consentimiento | `GET /documents`, `/documents/:slug`, `/status`; `POST /accept` |
 | `/api/locations` | Catálogo público | `GET /`, `/near`, `/:slug` |
 | `/api/check-ins` | Registrar una visita | `POST /` |
 | `/api/profile` | Perfil, avatar, check-ins y fotos privadas | `GET/PATCH /me`, rutas `/avatar` y `/check-ins` |
-| `/api/admin` | Administración de POI, usuarios, QR y auditoría | Restringido a administradores |
+| `/api/admin` | Administración de POI, usuarios, QR, auditoría y evidencia de consentimiento | Restringido a administradores |
 | `/api/adventures` | API heredada de recorridos | `GET /`, `/:slug` y `/:slug/progress` |
 | `/api/heritage-assets` | Activos patrimoniales | `GET /` público; `POST /` con `asset.manage` |
-| `/api/reports` | Reportes ciudadanos de conservación | `POST /`; `GET /mine`, `/queue`, `/:id`; `PATCH /:id/triage`; `POST /:id/convert` |
+| `/api/reports` | Reportes de conservación | `POST /`; `GET /mine`, `/queue`, `/evidence-queue`, `/evidence-queue/:id`, `/:id`; `PATCH /:id/triage`; `POST /:id/convert` |
 | `/api/inspections` | Inspecciones de campo | `GET /`, `/inspectors`, `/:id`; `POST /`, `/:id/start`, `/resume`, `/findings`, `/submit`, `/review`, `/close`, `/:id/interventions` |
 | `/api/interventions` | Transiciones de intervenciones | `PATCH /:id` |
 | `/api/evidence` | Evidencia privada con autorización por recurso | `POST /`, `GET /`, `GET /:id` |
@@ -23,8 +24,13 @@ controladores y validadores son la referencia para payloads, errores y permisos.
 
 Las rutas de detalle son:
 
-- Auth: `POST /register`, `/login`, `/refresh`, `/logout`, `/change-password`;
-  `GET /me`.
+- Auth: `POST /register` (crea la cuenta en `pending_email` y no abre sesión),
+  `/resend-verification`, `/verify-email`, `/consent`, `/login`, `/refresh`, `/logout`,
+  `/change-password`, `/delete-account`; `GET /me`.
+- Legal: `GET /legal/documents`, `GET /legal/documents/:slug`, `GET /legal/status`
+  (autenticado) y `POST /legal/accept` (re-consentimiento autenticado). Los documentos se
+  publican por versión inmutable y el consentimiento se registra por separado para Términos y
+  Privacidad. Ver [`docs/LEGAL.md`](../docs/LEGAL.md).
 - POI: `GET /`, `/near`, `/:slug`.
 - Check-in: `POST /`.
 - Perfil (autenticado): `GET/PATCH /me`, `GET/POST/DELETE /avatar`,
@@ -32,15 +38,25 @@ Las rutas de detalle son:
 - Administración (admin): `GET /summary`, `/users`, `/locations`, `/audit`; `PATCH
   /users/:id/role`, `PATCH /users/:id/status` y `POST /users/:id/revoke-sessions` con
   reautenticación; CRUD y restauración de `/locations`; carga/borrado de imágenes y rotación
-  de QR; administración heredada de `/adventures`.
-- Conservación (autenticado, según capacidad): `POST /reports`; `GET /reports/mine`,
-  `/reports/queue`, `/reports/:id`; `PATCH /reports/:id/triage`; `POST /reports/:id/convert`;
+  de QR; administración heredada de `/adventures`; `/admin/legal/consent-records` (lista y
+  exportación), `/admin/legal/consent-records/:id/certificate` y `/admin/legal/anchors`
+  (crear y verificar).
+- Conservación (autenticado, según capacidad): `POST /reports` solo con `report.create`;
+  `GET /reports/mine`, `/reports/queue`, `/reports/:id` (el turista ya no tiene
+  `report.read.own`); `PATCH /reports/:id/triage`; `POST /reports/:id/convert`;
   `GET /inspections`, `/inspectors`, `/inspections/:id`; `POST /inspections`,
   `/inspections/:id/start`, `/resume`, `/findings`, `/submit`, `/review`, `/close`,
   `/inspections/:id/interventions`; `PATCH /interventions/:id`.
-- Evidencia (autenticado y autorizado por recurso): `POST /evidence`, `GET /evidence`,
-  `GET /evidence/:id`. La evidencia se guarda en `uploads/documents/` y no se sirve por
-  `/api/uploads`.
+- Aporte ciudadano (solo `report.evidence.contribute`): `GET /reports/evidence-queue` y
+  `GET /reports/evidence-queue/:id` devuelven una proyección segura y paginada de reportes
+  abiertos (`received`, `triaged`, `accepted`, `converted`) creados por `historian` o
+  `inspector`. No exponen `reporterId`, GPS, triaje ni notas internas. Los reportes de
+  `admin`, turistas, rechazados o cerrados responden `404`.
+- Evidencia (autenticado y autorizado por recurso): `POST /evidence` con `evidence.upload` o
+  `report.evidence.contribute`; `GET /evidence` y `GET /evidence/:id` solo con
+  `evidence.read.assigned` o `evidence.read.audit`. El turista aporta al reporte pero no lista
+  ni descarga evidencia. La evidencia se guarda en `uploads/documents/` y no se sirve por
+  `/api/uploads`. El máximo es de 10 evidencias por reporte (`409 EVIDENCE_LIMIT_REACHED`).
 - Administración de evidencia: `GET /admin/evidence/:id/access-log`.
 - Asistente: `GET /assistant/status`; `POST /assistant/tourist/query` (público con rate
   limit) y `POST /assistant/inspection/query` (con `assistant.inspection`). La consulta
@@ -55,6 +71,11 @@ Las rutas de detalle son:
 
 El check-in y la foto pueden guardarse en fases separadas. Los tokens de QR no deben
 guardarse ni registrarse en claro fuera del flujo de rotación.
+
+Los tokens de verificación de correo y de consentimiento son de un solo uso, se guardan
+hasheados y nunca deben aparecer en logs ni en la URL después de consumidos. El registro no
+crea sesión: la sesión se emite únicamente en `POST /auth/consent` tras verificar el correo y
+aceptar Términos y Privacidad por separado.
 
 Las rutas de conservación están implementadas. El contrato OpenAPI conserva diferencias
 conocidas con el código (por ejemplo, `/reports/queue`, `/inspectors` y

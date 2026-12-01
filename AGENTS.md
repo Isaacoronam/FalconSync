@@ -116,7 +116,7 @@ skills pertinentes; cualquier otra skill debe quedar denegada para ese agente.
 - Plan: `brainstorming`, `writing-plans`, `skill-authoring`.
 - Build: `writing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`.
 - Análisis: `brainstorming`, `writing-plans`.
-- Diseño: `brainstorming`, `web-design-guidelines`.
+- Diseño: `brainstorming`, `web-design-guidelines`, `frontend-design`.
 - Arquitectura: `brainstorming`, `threat-modeling`; `vercel-react-best-practices` solo en proyectos React/Next.js.
 - Modelado: `documentation-as-code`.
 - Desarrollo: `test-driven-development`, `systematic-debugging`, `verification-before-completion`.

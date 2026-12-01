@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { config } from './helpers/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { globalLimiter } from './middlewares/rateLimiters.js';
 import adminRoutes from './api/admin/adminRoutes.js';
 import adminPanoramaRoutes from './api/admin/adminPanoramaRoutes.js';
 import adventureRoutes from './api/adventures/adventureRoutes.js';
@@ -19,6 +20,8 @@ import panoramaRoutes from './api/panoramas/panoramaRoutes.js';
 import sourceRoutes from './api/sources/sourceRoutes.js';
 import uploadsRoutes from './api/uploads/uploadsRoutes.js';
 import profileRoutes from './api/users/profileRoutes.js';
+import legalRoutes from './api/legal/legalRoutes.js';
+import adminLegalRoutes from './api/admin/adminLegalRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -36,6 +39,7 @@ export function createApp() {
       credentials: true,
     }),
   );
+  app.use('/api', globalLimiter);
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
 
@@ -51,6 +55,8 @@ export function createApp() {
   app.use(config.uploads.publicPrefix, uploadsRoutes);
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/legal', legalRoutes);
+  app.use('/api/admin/legal', adminLegalRoutes);
   app.use('/api/admin/panoramas', adminPanoramaRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/adventures', adventureRoutes);

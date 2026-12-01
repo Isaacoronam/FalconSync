@@ -271,9 +271,10 @@ y se sirve en `/images/locations/manifest.json`.
 
 Las imágenes acreditadas se tomaron de Wikimedia Commons y sus autores, licencia, enlace a
 la licencia y página de origen están registrados en `imageCredits` y se muestran en la ficha
-y el popup del mapa. Las imágenes sin crédito fueron suministradas por el responsable del
-proyecto y **no tienen autoría ni licencia verificadas**; deben confirmarse antes de publicar
-el sitio.
+y el popup del mapa. Desde el 2026-11-27, las imágenes sin crédito **no se publican**: el
+seeder las excluye y `npm --prefix projects/backend run audit:images` falla si reaparecen en
+un POI o aventura publicada. El inventario y los pendientes están en
+[`ASSETS-RIGHTS.md`](./ASSETS-RIGHTS.md).
 
 ### Ampliación visual del 2026-11-26
 
@@ -298,6 +299,13 @@ Las licencias son CC BY-SA 3.0 o 4.0 según el archivo. No se descargaron imáge
 Pinterest, Getty, prensa sin permiso ni búsquedas de Google. La galería de la ficha muestra
 solo imágenes locales; si una imagen falla, se oculta y queda el fallback de la portada.
 
+Para aplicar el filtro de derechos en una base existente:
+
+```bash
+npm --prefix projects/backend run seed:sync
+npm --prefix projects/backend run audit:images
+```
+
 ## Mapa público y clustering
 
 - El mapa consume `/api/locations?includeProvisional=true` y recibe 23 POI publicados.
@@ -314,13 +322,13 @@ solo imágenes locales; si una imagen falla, se oculta y queda el fallback de la
 
 ## Verificación ejecutada en la sesión actual
 
-| Comprobación | Comando | Resultado real (2026-11-26) |
+| Comprobación | Comando | Resultado real (2026-11-27) |
 |---|---|---|
-| Pruebas backend | `npm run test:backend` | 190/190 aprobadas |
-| Pruebas frontend | `npm run test:frontend` | 111/111 aprobadas |
+| Pruebas backend | `npm run test:backend` | 205/205 aprobadas |
+| Pruebas frontend | `npm run test:frontend` | 121/121 aprobadas |
 | Build de producción | `npm run build` | Correcto |
-| E2E Chromium local (modo rápido) | `npm run e2e` | 42 aprobadas, 6 omitidas (48 totales) |
-| E2E con corpus RAG | `npm run e2e:rag` | 47 aprobadas, 1 omitida esperada (48 totales) |
+| E2E Chromium local (modo rápido) | `npm run e2e` | 47 aprobadas, 6 omitidas (53 totales) |
+| E2E con corpus RAG | `npm run e2e:rag` | No ejecutado en esta validación |
 | E2E remoto (GitHub Actions) | Workflow CI | Pendiente de ejecución remota autorizada |
 | Idempotencia del seed | `test/seedLocations.test.js` | 24 insertados la primera vez, 0 la segunda; 23 publicados y 1 borrador |
 | Imágenes locales | `test/seedLocations.test.js` | 43 archivos existentes; portadas y galerías cargan en E2E |

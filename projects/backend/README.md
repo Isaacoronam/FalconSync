@@ -78,6 +78,7 @@ npm run seed:sync    # actualiza fichas, verificación y radios; conserva estado
 npm run seed:verify  # comprueba existencia, publicación y desviación de coordenadas
 npm run seed:adventures        # crea o actualiza la Ruta del Casco Histórico
 npm run seed:adventures:verify # verifica publicación, orden y paradas disponibles
+npm run seed:demo-profile      # requiere DEMO_PROFILE_EMAIL y DEMO_PROFILE_PASSWORD; --apply lo crea
 npm run backfill:usernames     # asigna username a cuentas anteriores al perfil
 npm run publish:pois # publica los POI del seed que sigan en borrador; usa --apply para guardar
 npm run qr:generate  # rota QR de POI publicados sin token y guarda SVG en assets/qr-codes/; usa --apply
@@ -101,12 +102,33 @@ Lectura pública:
 
 Autenticación:
 
-- `POST /api/auth/register`
+- `POST /api/auth/register` (crea cuenta pendiente; no inicia sesión)
+- `POST /api/auth/resend-verification`
+- `POST /api/auth/verify-email`
+- `POST /api/auth/consent`
 - `POST /api/auth/login`
 - `POST /api/auth/refresh`
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
 - `POST /api/auth/change-password`
+- `POST /api/auth/delete-account` (contraseña actual y confirmación `ELIMINAR`)
+
+Documentos legales y consentimiento:
+
+- `GET /api/legal/documents`
+- `GET /api/legal/documents/:slug`
+- `GET /api/legal/status` (autenticado)
+- `POST /api/legal/accept` (autenticado, re-consentimiento)
+- `GET /api/admin/legal/consent-records` y `/export` (admin)
+- `GET /api/admin/legal/consent-records/:id/certificate` (admin)
+- `POST /api/admin/legal/anchors` y `GET /api/admin/legal/anchors/:id/verify` (admin)
+
+Correo transaccional:
+
+- `npm run mail:assets` (genera el emblema y el panorama de correo desde las fuentes de marca)
+- `npm run mail:preview` (genera `logs/email-preview.html` y `.txt` con datos falsos)
+- Plantilla: `microservices/email/verificationEmail.js`; el sistema visual está en
+  [`../../docs/DISENO-UX.md`](../../docs/DISENO-UX.md).
 
 Aventuras y check-in (autenticado):
 
@@ -180,7 +202,15 @@ El perfil privado, avatar, fotos y seed de aventura están en
 - Refresh con rotación y hash persistido en `RefreshSession`.
 - `tokenVersion` por usuario para revocar sesiones al cambiar la contraseña.
 - `bcryptjs` con coste 12.
-- Rate limit en registro, login, refresh y cambio de contraseña.
+- Rate limit en registro, verificación, consentimiento, login, refresh y cambio de contraseña.
+- Verificación de correo antes de activar la cuenta y consentimiento separado de Términos y
+  Privacidad, con evidencia append-only y anclas diarias. Ver
+  [`../../docs/LEGAL.md`](../../docs/LEGAL.md).
+- Las imágenes de avatar, POI y check-in se re-codifican con `sharp` para eliminar EXIF/GPS. El
+  check-in guarda la ubicación redondeada, no la posición exacta.
+- La eliminación de cuenta exige la contraseña actual y `ELIMINAR`, anonimiza la cuenta y borra
+  el contenido personal. La evidencia de consentimiento se conserva por el plazo legal. Los
+  roles administrativos o institucionales no pueden autodestruirse.
 - `CORS` con credenciales y comprobación de origen en endpoints con cookie.
 - El administrador creado por bootstrap debe cambiar la contraseña en el primer acceso.
 - El CRUD administrativo exige rol `admin`; la lista y el detalle normal devuelven los 23

@@ -11,35 +11,51 @@
   <article class="lugar-article">
     <a class="lugar-article__back" routerLink="/lugares">← Explorar otros lugares</a>
     <header class="lugar-article__header">
-      <p class="lugar-article__eyebrow">
-        {{ locationLabel(place) }}
-        @if (place.historicalPeriod) {
-          · {{ place.historicalPeriod }}
+      <div class="lugar-article__header-copy">
+        <p class="lugar-article__eyebrow">
+          {{ locationLabel(place) }}
+          @if (place.historicalPeriod) {
+            · {{ place.historicalPeriod }}
+          }
+        </p>
+        <h1>{{ place.title }}</h1>
+        <p class="lugar-article__summary">{{ place.description }}</p>
+        @if (place.address) {
+          <p class="lugar-article__address">{{ place.address }}</p>
         }
-      </p>
-      <h1>{{ place.title }}</h1>
-      <p class="lugar-article__summary">{{ place.description }}</p>
-      @if (place.address) {
-        <p class="lugar-article__address">{{ place.address }}</p>
-      }
-      <div class="lugar-article__actions">
-        <button class="button button--primary button--small" type="button" (click)="share(place)">
-          Compartir este lugar
-        </button>
-        <a
-          class="button button--ghost button--small"
-          [href]="mapUrl(place)"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Ver ubicación en el mapa
-        </a>
+        <div class="lugar-article__actions">
+          <button class="button button--primary button--small" type="button" (click)="share(place)">
+            Compartir este lugar
+          </button>
+          <a
+            class="button button--ghost button--small"
+            [href]="mapUrl(place)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver ubicación en el mapa
+          </a>
+        </div>
+        @if (shareStatus()) {
+          <p class="lugar-article__share-status" role="status">{{ shareStatus() }}</p>
+        }
+        @if (shareError()) {
+          <p class="form-error" role="alert">{{ shareError() }}</p>
+        }
       </div>
-      @if (shareStatus()) {
-        <p class="lugar-article__share-status" role="status">{{ shareStatus() }}</p>
-      }
-      @if (shareError()) {
-        <p class="form-error" role="alert">{{ shareError() }}</p>
+
+      @if (poiBadgeAsset(place.slug); as badge) {
+        <figure class="lugar-article__badge">
+          <img
+            [src]="badge"
+            [alt]="'Insignia de ' + place.title"
+            width="152"
+            height="152"
+            decoding="async"
+            (error)="onBadgeError($event)"
+          />
+          <figcaption>Insignia del lugar</figcaption>
+        </figure>
       }
     </header>
 

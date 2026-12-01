@@ -29,7 +29,7 @@ Fecha de verificación: 2026-11-08. Actualizado con la identidad Chivito el 2026
 - Access token de 15 minutos en memoria; refresh de 7 días en cookie `httpOnly`,
   `SameSite=Strict` y `Path=/api/auth`.
 - Hash `bcryptjs` con coste 12, rate limit en endpoints sensibles y comprobación de origen.
-- Roles `user`, `moderator` (legacy temporal), `historian`, `inspector` y `admin`.
+- Roles `user`, `historian`, `inspector` y `admin`.
 - Bootstrap de administrador idempotente con `scripts/createAdmin.js`.
 - Cambio obligatorio de contraseña en el primer acceso del admin creado por bootstrap.
 - Frontend: login, registro, cambio de contraseña, guards, interceptor, header con sesión,
@@ -107,7 +107,8 @@ La referencia histórica está en [`docs/AVENTURAS.md`](./AVENTURAS.md).
   manual; el token vive solo en memoria y nunca se añade a la URL.
 - Check-in por POI con geolocalización del navegador (`/checkin/:locationId`), Chivito y
   una insignia persistente por lugar. La celebración con Chivito se abre solo tras `201` e
-  insignia nueva; nunca en errores, duplicados o QR inválido.
+  insignia nueva; alterna poses en dos fases, incluye un balido suave silenciable y nunca
+  aparece en errores, duplicados o QR inválido.
 - Generación, impresión y descarga de QR de check-in (`/admin/locations/:id/qr`).
 - Suite E2E con Playwright y geolocalización simulada para catálogo, QR, check-in, insignias
   y redirección de URL heredadas.
@@ -152,6 +153,9 @@ El detalle está en [`docs/PERFIL.md`](./PERFIL.md).
 - UI `/reportes`, `/reportes/:id`, `/inspecciones` e `/inspecciones/:id` con triaje,
   conversión, hallazgos, evidencia, intervenciones, revisión y cierre. Las acciones se
   bloquean durante la recarga silenciosa para evitar conflictos de versión.
+- UI `/evidencias` y `/evidencias/:id` para que el turista aporte evidencia a reportes
+  abiertos de historiadores e inspectores. El turista no accede a `/reportes` ni a su
+  historial; la proyección excluye identidad, GPS y notas internas.
 - Conservación y evidencia usan transacciones sobre el replica set de `127.0.0.1:27018`;
   el standalone de `127.0.0.1:27017` no es suficiente.
 - E2E `e2e/conservation.spec.ts`: recorrido completo, denegaciones e IDOR. La suite total
@@ -277,6 +281,7 @@ npm run seed:sync      # sincroniza fichas y elimina Mirador del Pueblo
 npm run seed:verify    # comprueba existencia, publicación, coordenadas y retiro del Mirador
 npm run seed:adventures        # crea o actualiza la Ruta del Casco Histórico
 npm run seed:adventures:verify # verifica publicación, orden y paradas disponibles
+npm run seed:demo-profile      # requiere DEMO_PROFILE_EMAIL y DEMO_PROFILE_PASSWORD; --apply lo crea
 npm run backfill:usernames     # asigna username a cuentas anteriores al Corte 5
 npm run backfill:achievements  # simula la reconstrucción de insignias; --apply escribe
 npm run create-admin   # requiere ADMIN_* en .env
@@ -545,10 +550,13 @@ preguntado y conector «y quién» reconocido), verificada con la batería compl
 El canal de Telegram se implementó el 2026-11-25 con `grammY` y un servidor MCP propio por
 stdio. El bot (`bin/telegramBot.js`) reutiliza la guía RAG, el catálogo de POI y el flujo de
 conservación; no accede a MongoDB directamente. La guía y los recorridos son públicos; los
-reportes exigen vincular la cuenta con un código de un solo uso generado en `/perfil`.
+reportes exigen vincular una cuenta con `report.create` mediante un código de un solo uso
+generado en `/perfil`. El rol `user` no crea incidencias ni consulta `/misreportes`; su
+colaboración de conservación es el aporte de evidencia por la web en `/evidencias`.
 
 - Herramientas MCP: guía, búsqueda de lugares, lugares cercanos, rutas, estado de vínculo,
-  vincular/desvincular, crear incidencia, consultar incidencias propias y ver su detalle.
+  vincular/desvincular, crear incidencia y consultar incidencias propias. La consulta del
+  historial exige `report.read.own`; el turista recibe `403`.
 - `/misreportes` pagina de cinco en cinco y permite abrir el detalle; `/cerca` usa la
   ubicación compartida para listar POI a menos de 2 km.
 - El chat de `/guia` enlaza al bot en una franja al pie; el perfil ofrece el deep link
@@ -610,16 +618,18 @@ reportes exigen vincular la cuenta con un código de un solo uso generado en `/p
   (`src/assets/brand/falconsync-logo.png`, `falconsync-logo-128.png`,
   `npm run brand:assets`).
 - El límite del mapa es rectangular y operativo, no el polígono oficial de Falcón.
-- No hay verificación de correo, recuperación de contraseña, MFA ni autogestión de sesiones
-  por el usuario; un administrador puede revocar sesiones ajenas desde el panel.
-- La migración de `moderator` a `historian` aún no se ejecutó y no existe exportación de
-  datos de usuario. La UI no permite asignar `moderator`, solo reemplazarlo por un rol
-  vigente.
+- No hay recuperación de contraseña, MFA ni autogestión de sesiones por el usuario; un
+  administrador puede revocar sesiones ajenas desde el panel. La verificación de correo, el
+  consentimiento legal y la eliminación de cuenta con contraseña sí están implementados para
+  cuentas nuevas.
+- Faltan la revisión de un abogado venezolano, la confirmación escrita de la UNEFA, el
+  re-consentimiento de usuarios legados y el registro de Chivito.
+- No existe exportación autoservicio de datos de usuario. La eliminación autoservicio está
+  limitada al rol `user`.
 - El slug de un POI archivado no se reutiliza automáticamente; debe elegirse otro.
-- Las imágenes de POI no generan miniaturas ni eliminan metadatos EXIF, no pasan por
-  antivirus y no están replicadas. La evidencia de conservación sí elimina EXIF, pero tampoco
-  pasa por un antivirus real: sin escáner, producción bloquea la carga. Todo el
-  almacenamiento local debe incluirse en el respaldo.
+- Las imágenes de POI se re-codifican y eliminan EXIF/GPS, pero no generan miniaturas ni están
+  replicadas. La evidencia de conservación también elimina EXIF; sin escáner, producción
+  bloquea su carga. Todo el almacenamiento local debe incluirse en el respaldo.
 - El perfil privado no tiene directorio público por decisión de alcance. Si se agrega, exige
   revisar privacidad, moderación y consentimiento.
 - La galería privada está paginada (9 por página) y solo muestra las visitas del usuario. No

@@ -25,12 +25,13 @@ export async function getAdminSummary(_request, response) {
     publishedAdventures,
     draftAdventures,
   ] = await Promise.all([
-    User.countDocuments({}),
+    User.countDocuments({ accountStatus: { $ne: 'deleted' } }),
     Location.countDocuments({}),
     Location.countDocuments({ status: 'published', deletedAt: null }),
     Location.countDocuments({ status: 'draft', deletedAt: null }),
     Location.countDocuments({ status: 'archived' }),
     User.aggregate([
+      { $match: { accountStatus: { $ne: 'deleted' } } },
       { $group: { _id: '$role', total: { $sum: 1 } } },
     ]),
     AuditLog.find({}).sort({ createdAt: -1 }).limit(6),
@@ -125,7 +126,6 @@ export async function getAdminSummary(_request, response) {
       },
       byRole: {
         admin: roleTotals.admin ?? 0,
-        moderator: roleTotals.moderator ?? 0,
         historian: roleTotals.historian ?? 0,
         inspector: roleTotals.inspector ?? 0,
         user: roleTotals.user ?? 0,

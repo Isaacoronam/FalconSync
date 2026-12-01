@@ -14,7 +14,7 @@ const router = Router();
 router.post(
   '/',
   authenticate,
-  requireAnyCapability('evidence.upload'),
+  requireAnyCapability('evidence.upload', 'report.evidence.contribute'),
   uploadLimiter,
   uploadEvidenceFile,
   uploadEvidenceController,

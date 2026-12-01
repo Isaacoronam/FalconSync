@@ -15,7 +15,8 @@ El canal de Telegram permite:
 - consultar la guía patrimonial con las mismas citas y abstenciones del sitio web;
 - buscar lugares publicados, ver los cercanos y consultar la «Ruta del Casco Histórico de Coro»;
 - vincular una cuenta de FalconSync con un código de un solo uso o con un enlace directo;
-- crear reportes de conservación con texto y ubicación;
+- crear reportes de conservación con texto y ubicación para cuentas con `report.create`
+  (`historian`, `inspector` o `admin`);
 - consultar, paginar y abrir el detalle de las incidencias propias;
 - recibir un aviso cuando cambia el estado de una incidencia creada por Telegram.
 
@@ -98,7 +99,7 @@ No se debe pegar el token en el chat ni en el repositorio.
 ## 5. Ejecución
 
 ```powershell
-# Desde projects/backend
+# Desde la raíz del repositorio o desde projects/backend
 npm run telegram:start
 
 # Registrar comandos visibles en Telegram
@@ -109,11 +110,18 @@ npm run telegram:webhook:set
 npm run telegram:webhook:delete
 ```
 
+El bot es un proceso independiente: `npm run dev` levanta solo la API y no inicia el
+bot. En desarrollo debe quedar una terminal dedicada abierta; si se cierra, el bot se
+detiene y hay que volver a ejecutar `npm run telegram:start`.
+
 En polling debe existir una sola instancia del bot. Si hay un webhook activo,
-`getUpdates` falla; el arranque en polling intenta eliminarlo.
+`getUpdates` falla; el arranque en polling intenta eliminarlo. Un error `409 Conflict`
+significa que ya hay otra instancia haciendo `getUpdates` o que quedó un webhook.
 
 En producción, `ecosystem.config.cjs` incluye la aplicación `falconsync-telegram` con
-`autorestart`, límite de memoria y logs propios:
+`autorestart`, límite de memoria y logs propios. PM2 no se instala con el repositorio:
+si el entorno no lo tiene, usa el proceso de terminal o el gestor de servicios que
+corresponda.
 
 ```powershell
 pm2 start ecosystem.config.cjs
@@ -148,7 +156,10 @@ Telegram activos.
 
 ## 8. Flujo de incidencia
 
-1. `/reportar` exige vínculo y abre una sesión de 15 minutos.
+1. `/reportar` exige vínculo y una cuenta con `report.create`; abre una sesión de 15 minutos.
+   El rol `user` (Turista) no crea incidencias ni consulta `/misreportes`: el historial exige
+   `report.read.own` y quedó reservado al personal. El aporte ciudadano de evidencia es solo
+   web, en `/evidencias`.
 2. Se busca el lugar por nombre o por ubicación compartida (máximo 2 km).
 3. Se elige una categoría de daño.
 4. Se escribe una descripción de 10 a 2000 caracteres.
@@ -165,19 +176,21 @@ antimalware; el bot lo explica.
 
 ## 9. Consulta de incidencias, lugares cercanos y avisos
 
-- `/misreportes` lista cinco incidencias por página. Cada una tiene un botón
-  «Detalle N» y, si hay más, «Ver más»; también se puede consultar una incidencia
-  concreta con `consultar_incidencia` desde el MCP.
+- `/misreportes` exige `report.read.own` y lista cinco incidencias por página. Cada una
+  tiene un botón «Detalle N» y, si hay más, «Ver más»; también se puede consultar una
+  incidencia concreta con `consultar_incidencia` desde el MCP. El turista recibe `403` y un
+  mensaje que lo remite a la web.
 - El detalle incluye lugar, categoría, estado, fecha, descripción, GPS, motivo de
   rechazo o cierre y un enlace a `/reportes/:id`.
 - `/cerca` pide la ubicación y devuelve hasta cinco POI publicados a menos de 2 km,
   con distancia y enlace a `/lugares/:slug`. Compartir una ubicación fuera de un
   reporte también activa esta búsqueda.
 - Cuando el triaje acepta, rechaza o cierra una incidencia creada por Telegram, y
-  cuando se convierte en inspección, el autor vinculado recibe un mensaje con el
-  nuevo estado y el enlace al detalle. El aviso es best-effort: si Telegram falla,
-  la transición de conservación no se revierte.
-- El canal de origen se muestra en «Mis reportes», en el detalle y en la cola de
+  cuando se convierte en inspección, el autor vinculado con `report.read.own` recibe un
+  mensaje con el nuevo estado y el enlace al detalle. El aviso es best-effort: si Telegram
+  falla, la transición de conservación no se revierte. Un turista no recibe estos avisos
+  porque ya no puede consultar el historial de sus reportes.
+- El canal de origen se muestra en el historial del personal, en el detalle y en la cola de
   triaje (`Web` o `Telegram`).
 
 ## 10. Rutas

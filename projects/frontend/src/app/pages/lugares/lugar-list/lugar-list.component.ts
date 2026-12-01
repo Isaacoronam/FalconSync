@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PageSkeletonComponent } from '../../../components/ui/page-skeleton/page-skeleton.component';
 import { FalconLocation, LocationCategory, LocationCircuit } from '../../../models/location.model';
+import { poiBadgeAsset } from '../../../models/poi-badge.model';
 import { LocationApiService } from '../../../services/location-api.service';
 import {
   LOCATION_CATEGORY_FILTER_OPTIONS,
@@ -125,7 +126,13 @@ export class LugarListComponent implements OnInit {
     return LOCATION_CIRCUIT_LABELS[circuit];
   }
 
+  protected readonly poiBadgeAsset = poiBadgeAsset;
+
   protected onImageError(event: Event): void {
+    (event.target as HTMLImageElement).hidden = true;
+  }
+
+  protected onBadgeError(event: Event): void {
     (event.target as HTMLImageElement).hidden = true;
   }
 }

@@ -1,4 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
+import { registerVerifiedUser } from './helpers/registration';
 
 const ADMIN_EMAIL = 'admin@e2e.local';
 const ADMIN_PASSWORD = 'AdminE2E12345';
@@ -26,11 +27,12 @@ test('cambia rol, estado y revoca sesiones de una cuenta', async ({
   const surname = 'Prueba';
   const displayName = 'Cuenta Prueba';
 
-  const registered = await request.post('/api/auth/register', {
-    data: { name, surname, email, password: USER_PASSWORD },
+  await registerVerifiedUser(request, {
+    name,
+    surname,
+    email,
+    password: USER_PASSWORD,
   });
-
-  expect(registered.ok()).toBeTruthy();
 
   await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
   await page.getByRole('link', { name: 'Admin', exact: true }).click();

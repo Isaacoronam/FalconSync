@@ -7,10 +7,12 @@ import {
   createInspection,
   createReport,
   expectedVersionFromHeader,
+  getEvidenceQueueItem,
   getInspection,
   getReport,
   listActiveHeritageAssets,
   listActiveInspectors,
+  listEvidenceQueue,
   listInspections,
   listOwnReports,
   listReportsForTriage,
@@ -113,6 +115,16 @@ export async function listOwnReportsController(request, response) {
 export async function listReportsForTriageController(request, response) {
   const result = await listReportsForTriage(request.query);
   response.json(result);
+}
+
+export async function listEvidenceQueueController(request, response) {
+  const result = await listEvidenceQueue(request.query);
+  response.json(result);
+}
+
+export async function getEvidenceQueueItemController(request, response) {
+  const report = await getEvidenceQueueItem(request.params.id);
+  response.json({ data: report });
 }
 
 export async function listActiveInspectorsController(_request, response) {

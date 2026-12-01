@@ -105,6 +105,40 @@ function publicReport(report) {
   return result;
 }
 
+const EVIDENCE_QUEUE_STATES = Object.freeze([
+  'received',
+  'triaged',
+  'accepted',
+  'converted',
+]);
+const EVIDENCE_QUEUE_REPORTER_ROLES = Object.freeze(['historian', 'inspector']);
+
+function publicEvidenceQueueReport(report) {
+  return {
+    id: idOf(report._id),
+    heritageAssetId: idOf(report.heritageAssetId),
+    locationId: idOf(report.locationId),
+    category: report.category,
+    description: report.description,
+    capturedAt: report.capturedAt,
+    state: report.state,
+    evidenceCount: report.evidenceIds?.length ?? 0,
+    createdAt: report.createdAt,
+    updatedAt: report.updatedAt,
+  };
+}
+
+async function evidenceQueueReporterIds() {
+  const reporters = await User.find({
+    role: { $in: EVIDENCE_QUEUE_REPORTER_ROLES },
+    isActive: true,
+  })
+    .select('_id')
+    .lean();
+
+  return reporters.map((reporter) => reporter._id);
+}
+
 function auditReport(report) {
   const result = report.toJSON();
   return {
@@ -342,6 +376,52 @@ export async function listReportsForTriage(
       hasMore: safePage * safeLimit < total,
     },
   };
+}
+
+export async function listEvidenceQueue({ page = 1, limit = 20 } = {}) {
+  const safePage = Math.max(1, Math.min(Number(page) || 1, 100000));
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
+  const reporterIds = await evidenceQueueReporterIds();
+  const filter = {
+    reporterId: { $in: reporterIds },
+    state: { $in: EVIDENCE_QUEUE_STATES },
+  };
+  const [reports, total] = await Promise.all([
+    Report.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit),
+    Report.countDocuments(filter),
+  ]);
+
+  return {
+    data: reports.map(publicEvidenceQueueReport),
+    meta: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      hasMore: safePage * safeLimit < total,
+    },
+  };
+}
+
+export async function getEvidenceQueueItem(reportId) {
+  if (!mongoose.isValidObjectId(reportId)) {
+    fail(404, 'NOT_FOUND', 'No se encontró el reporte');
+  }
+
+  const reporterIds = await evidenceQueueReporterIds();
+  const report = await Report.findOne({
+    _id: reportId,
+    reporterId: { $in: reporterIds },
+    state: { $in: EVIDENCE_QUEUE_STATES },
+  });
+
+  if (!report) {
+    fail(404, 'NOT_FOUND', 'No se encontró el reporte');
+  }
+
+  return publicEvidenceQueueReport(report);
 }
 
 export async function listActiveInspectors() {
