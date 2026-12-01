@@ -39,8 +39,8 @@
     "telegram:commands:set": "node scripts/telegramWebhook.js commands",
     "verify:roles": "node scripts/verifyRoles.js",
     "create-admin": "node scripts/createAdmin.js",
-    "test": "node --test --test-concurrency=1",
-    "test:watch": "node --test --watch --test-concurrency=1"
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:watch": "node --test --watch --test-concurrency=1 test/*.test.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
