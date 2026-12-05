@@ -1,0 +1,134 @@
+<section class="auth-page" aria-labelledby="delete-account-title">
+  <div class="auth-card">
+    <app-auth-brand />
+    <p class="auth-card__eyebrow">Seguridad de la cuenta</p>
+
+    @if (completed()) {
+      <h1 id="delete-account-title">Cuenta eliminada</h1>
+      <p class="form-success" role="status">
+        Tu cuenta y su contenido personal fueron eliminados. La evidencia de consentimiento se
+        conserva durante el plazo legal indicado en la Política de Privacidad.
+      </p>
+      <a class="button button--primary button--block" routerLink="/">Volver al inicio</a>
+    } @else {
+      <h1 id="delete-account-title">Eliminar mi cuenta</h1>
+
+      @if (!canDelete()) {
+        <p class="form-error" role="alert">
+          Las cuentas con funciones administrativas o institucionales deben ser gestionadas por un
+          administrador antes de eliminarse.
+        </p>
+        <a class="button button--ghost button--block" routerLink="/perfil">
+          Volver al perfil
+        </a>
+      } @else {
+        <p class="auth-card__lead">
+          Esta acción es permanente. Para confirmarla, escribe tu contraseña actual y la palabra
+          <strong>ELIMINAR</strong>.
+        </p>
+
+        <div class="delete-warning">
+          <p><strong>Se eliminarán de forma inmediata:</strong></p>
+          <ul>
+            <li>Tu perfil, avatar y datos personales.</li>
+            <li>Tus visitas, fotos privadas e insignias.</li>
+            <li>Tu vinculación con Telegram y tus conversaciones con el asistente.</li>
+            <li>Todas tus sesiones activas.</li>
+          </ul>
+          <p>
+            Se conservarán los registros de consentimiento y seguridad exigidos por la ley, sin tu
+            nombre ni tu correo visible en la aplicación. Las copias de respaldo se eliminan en el
+            plazo máximo indicado en la Política de Privacidad.
+          </p>
+        </div>
+
+        <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() }}</p>
+          }
+
+          <div class="form-field">
+            <label for="delete-account-password">Contraseña actual</label>
+            <input
+              id="delete-account-password"
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+              [attr.aria-invalid]="passwordError() ? 'true' : null"
+              [attr.aria-describedby]="
+                passwordError() ? 'delete-account-password-error' : null
+              "
+            />
+            @if (passwordError()) {
+              <p id="delete-account-password-error" class="form-field__error">
+                {{ passwordError() }}
+              </p>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="delete-account-confirmation">Escribe ELIMINAR</label>
+            <input
+              id="delete-account-confirmation"
+              type="text"
+              formControlName="confirmation"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              [attr.aria-invalid]="confirmationError() ? 'true' : null"
+              [attr.aria-describedby]="
+                confirmationError() ? 'delete-account-confirmation-error' : null
+              "
+            />
+            @if (confirmationError()) {
+              <p id="delete-account-confirmation-error" class="form-field__error">
+                {{ confirmationError() }}
+              </p>
+            }
+          </div>
+
+          <div class="delete-checkbox">
+            <input
+              id="delete-account-understand"
+              type="checkbox"
+              formControlName="understands"
+              [attr.aria-invalid]="understandsError() ? 'true' : null"
+              [attr.aria-describedby]="
+                understandsError() ? 'delete-account-understand-error' : null
+              "
+            />
+            <label for="delete-account-understand">
+              Entiendo que esta acción es irreversible y que perderé mis visitas, fotos e
+              insignias.
+            </label>
+          </div>
+          @if (understandsError()) {
+            <p id="delete-account-understand-error" class="form-field__error">
+              {{ understandsError() }}
+            </p>
+          }
+
+          <button
+            class="button button--danger button--block button--cta"
+            type="submit"
+            [disabled]="submitting()"
+            [attr.aria-busy]="submitting() ? 'true' : null"
+          >
+            @if (submitting()) {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            <span>{{ submitting() ? 'Eliminando…' : 'Eliminar mi cuenta' }}</span>
+            @if (!submitting()) {
+              <span class="button__arrow" aria-hidden="true">→</span>
+            }
+          </button>
+        </form>
+
+        <div class="auth-card__footer">
+          <p><a routerLink="/perfil">Cancelar y volver al perfil</a></p>
+          <p><a routerLink="/">Volver al mapa</a></p>
+        </div>
+      }
+    }
+  </div>
+</section>

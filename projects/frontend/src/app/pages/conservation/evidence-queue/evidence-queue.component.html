@@ -1,0 +1,88 @@
+<section class="conservation-page" aria-labelledby="evidence-queue-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Colaboración ciudadana</p>
+      <h1 id="evidence-queue-title" class="conservation-title">Aportar evidencia</h1>
+      <p class="conservation-lead">
+        Colabora con el equipo de conservación adjuntando fotografías o documentos a sus
+        reportes abiertos. Tu archivo queda asociado al reporte y solo el personal autorizado
+        puede consultarlo.
+      </p>
+    </div>
+  </header>
+
+  <section class="conservation-panel" aria-labelledby="evidence-queue-list-title">
+    <div class="conservation-panel__header">
+      <div>
+        <h2 id="evidence-queue-list-title">Reportes abiertos del equipo</h2>
+        <p class="conservation-panel__hint">
+          Reportes de historiadores e inspectores que todavía admiten evidencia.
+        </p>
+      </div>
+      <span class="conservation-counter" [attr.aria-label]="items().length + ' reportes'">
+        {{ items().length }}
+      </span>
+    </div>
+
+    @if (error()) {
+      <div class="conservation-alert" role="alert">
+        <p>{{ error() }}</p>
+        <button class="button button--ghost button--small" type="button" (click)="load(1)">
+          Reintentar
+        </button>
+      </div>
+    }
+
+    @if (loading() && items().length === 0) {
+      <app-page-skeleton variant="cards" label="Cargando reportes abiertos…" [rows]="4" />
+    } @else if (items().length === 0) {
+      <div class="conservation-empty">
+        <p>No hay reportes abiertos para aportar evidencia.</p>
+      </div>
+    } @else {
+      <ul class="conservation-card-list">
+        @for (item of items(); track item.id) {
+          <li class="conservation-card">
+            <div class="conservation-card__header">
+              <div>
+                <h3 class="conservation-card__title">{{ targetLabel(item) }}</h3>
+                <p class="conservation-card__meta">
+                  {{ categoryLabels[item.category] }} ·
+                  {{ item.capturedAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                  {{ item.evidenceCount }} de {{ maxEvidence }} evidencia(s)
+                </p>
+              </div>
+              <span [class]="stateClass(item.state)">{{ stateLabels[item.state] }}</span>
+            </div>
+            <p class="conservation-card__body">{{ item.description }}</p>
+            <div class="conservation-actions">
+              @if (canContribute(item)) {
+                <a
+                  class="button button--primary button--small"
+                  [routerLink]="['/evidencias', item.id]"
+                >
+                  Aportar evidencia
+                </a>
+              } @else {
+                <p class="conservation-panel__hint">
+                  Este reporte ya alcanzó el máximo de {{ maxEvidence }} evidencias.
+                </p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (hasMore()) {
+        <button
+          class="button button--ghost conservation-load-more"
+          type="button"
+          [disabled]="loading()"
+          (click)="load(page() + 1)"
+        >
+          {{ loading() ? 'Cargando…' : 'Cargar más' }}
+        </button>
+      }
+    }
+  </section>
+</section>

@@ -1,0 +1,42 @@
+<section class="auth-page" aria-labelledby="verify-title">
+  <div class="auth-card auth-card--wide">
+    <app-auth-brand />
+    <p class="auth-card__eyebrow">Verificación de correo</p>
+
+    @if (loading()) {
+      <h1 id="verify-title">Verificando tu correo…</h1>
+      <p class="auth-card__lead" role="status">
+        Estamos comprobando el enlace. No cierres esta página.
+      </p>
+    } @else if (error()) {
+      <h1 id="verify-title">No pudimos verificar el correo</h1>
+      <p class="form-error" role="alert">{{ error() }}</p>
+      <p class="auth-card__lead">
+        Vuelve a iniciar sesión para solicitar un enlace nuevo o crea la cuenta otra vez con el
+        mismo correo si aún no está registrada.
+      </p>
+      <div class="verify-actions">
+        <a class="button button--primary" routerLink="/login">Iniciar sesión</a>
+        <a class="button button--ghost" routerLink="/registro">Ir al registro</a>
+      </div>
+    } @else if (pending(); as pending) {
+      <h1 id="verify-title">Correo verificado: un último paso</h1>
+      <p class="auth-card__lead">
+        Confirmamos que <strong>{{ pending.email }}</strong> te pertenece. Ahora acepta por
+        separado los Términos y la Política de Privacidad para activar tu cuenta.
+      </p>
+
+      <app-legal-consent-form
+        [documents]="pending.documents"
+        [submitting]="submitting()"
+        [error]="consentError()"
+        (consent)="consent($event)"
+      />
+
+      <p class="auth-card__legal-note">
+        Si cierras esta página sin aceptar, la cuenta quedará pendiente y podrás retomarla al
+        iniciar sesión.
+      </p>
+    }
+  </div>
+</section>

@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.legal-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem clamp(1rem, 4vw, 3rem);
+  color: #5a2b16;
+  background: #f8e4cf;
+  border-bottom: 1px solid #e3bd9c;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.legal-banner p {
+  margin: 0;
+}
+
+.legal-banner__link {
+  flex: 0 0 auto;
+  color: #7a2f14;
+  font-weight: 700;
+  text-underline-offset: 0.18em;
+}

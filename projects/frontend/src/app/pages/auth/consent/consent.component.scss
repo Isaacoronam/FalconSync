@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+.auth-card--wide {
+  width: min(46rem, 100%);
+}
+
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}

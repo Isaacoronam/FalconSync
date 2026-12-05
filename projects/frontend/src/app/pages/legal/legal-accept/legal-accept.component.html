@@ -1,0 +1,47 @@
+<section class="auth-page" aria-labelledby="legal-accept-title">
+  <div class="auth-card auth-card--wide">
+    <app-auth-brand />
+    <p class="auth-card__eyebrow">Actualización legal</p>
+
+    @if (loading()) {
+      <h1 id="legal-accept-title">Revisando tus consentimientos…</h1>
+      <p class="auth-card__lead" role="status">Un momento, por favor.</p>
+    } @else if (success()) {
+      <h1 id="legal-accept-title">Consentimiento actualizado</h1>
+      <p class="auth-card__lead" role="status">
+        Registramos tu aceptación con la versión y el hash vigentes. Ya puedes seguir usando
+        FalconSync.
+      </p>
+      <div class="legal-accept-actions">
+        <a class="button button--primary" routerLink="/">Ir al mapa</a>
+        <a class="button button--ghost" routerLink="/perfil">Mi perfil</a>
+      </div>
+    } @else if (reconsentRequired()) {
+      <h1 id="legal-accept-title">Necesitamos tu aceptación otra vez</h1>
+      <p class="auth-card__lead">
+        Cambiamos la versión de los documentos legales. Para seguir usando las funciones que
+        requieren cuenta, acepta por separado los Términos y la Política de Privacidad vigentes.
+      </p>
+
+      <app-legal-consent-form
+        [documents]="documents()"
+        [submitting]="submitting()"
+        [error]="error()"
+        (consent)="accept($event)"
+      />
+    } @else {
+      <h1 id="legal-accept-title">Tus consentimientos están al día</h1>
+      <p class="auth-card__lead">
+        No hay documentos pendientes. Puedes consultar las versiones aceptadas en tu centro de
+        privacidad o volver al mapa.
+      </p>
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
+      <div class="legal-accept-actions">
+        <a class="button button--primary" routerLink="/">Ir al mapa</a>
+        <a class="button button--ghost" routerLink="/perfil">Mi perfil</a>
+      </div>
+    }
+  </div>
+</section>

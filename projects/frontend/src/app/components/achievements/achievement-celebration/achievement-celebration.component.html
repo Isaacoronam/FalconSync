@@ -1,0 +1,139 @@
+<div class="celebration-backdrop" (click)="onBackdrop($event)">
+  <section
+    [class]="celebrationClasses()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+  >
+    <h2 class="sr-only" [id]="titleId">¡Felicidades! ¡Lo lograste!</h2>
+
+    <audio
+      #bleat
+      class="celebration__audio"
+      [src]="chivitoBleat"
+      preload="auto"
+      aria-hidden="true"
+    ></audio>
+
+    <div class="celebration__controls">
+      <button
+        type="button"
+        class="celebration__sound"
+        [attr.aria-pressed]="soundEnabled()"
+        [attr.aria-label]="
+          soundEnabled() ? 'Silenciar el sonido de Chivito' : 'Activar el sonido de Chivito'
+        "
+        [attr.title]="
+          soundEnabled() ? 'Silenciar el sonido de Chivito' : 'Activar el sonido de Chivito'
+        "
+        (click)="toggleSound()"
+      >
+        @if (soundEnabled()) {
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9.5v5h3.2L12 18V6L7.2 9.5H4Z" />
+            <path d="M15.5 9a4.2 4.2 0 0 1 0 6" />
+            <path d="M18 6.8a7.4 7.4 0 0 1 0 10.4" />
+          </svg>
+        } @else {
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9.5v5h3.2L12 18V6L7.2 9.5H4Z" />
+            <path d="m16 9 5 6M21 9l-5 6" />
+          </svg>
+        }
+      </button>
+
+      @if (showSkip()) {
+        <button #skipButton type="button" class="celebration__skip" (click)="skipAnimation()">
+          Saltar animación
+        </button>
+      }
+    </div>
+
+    @if (confetti()) {
+      <div class="celebration__confetti" aria-hidden="true">
+        @for (piece of confettiPieces; track piece) {
+          <span></span>
+        }
+      </div>
+    }
+
+    <div class="celebration__scene">
+      <div class="celebration__chivito-wrap" aria-hidden="true">
+        <div class="celebration__glow"></div>
+        <img class="celebration__chivito" [src]="currentPose()" alt="" />
+      </div>
+
+      <div class="celebration__dialogue">
+        <article
+          class="celebration__bubble celebration__bubble--one"
+          [attr.aria-hidden]="firstBubbleVisible() ? null : 'true'"
+        >
+          <p class="celebration__eyebrow">Chivito · Guía turístico</p>
+          <h3>¡Felicidades! ¡Lo lograste!</h3>
+          <p class="celebration__lead">¡Un lugar más descubierto en nuestro hermoso Falcón!</p>
+        </article>
+
+        <article
+          class="celebration__bubble celebration__bubble--two"
+          [attr.aria-hidden]="secondBubbleVisible() ? null : 'true'"
+        >
+          <p class="celebration__eyebrow">Chivito · Guía turístico</p>
+
+          @if (reducedMotion()) {
+            <p class="celebration__reduced-title">¡Felicidades! ¡Lo lograste!</p>
+          }
+
+          <h3>¡Has ganado una insignia!</h3>
+
+          <div class="celebration__badge">
+            <img
+              class="celebration__badge-image"
+              [src]="badgeSrc()"
+              [alt]="'Insignia de ' + achievement().name"
+              width="96"
+              height="96"
+              (error)="onBadgeError()"
+            />
+            <div class="celebration__badge-copy">
+              <span class="celebration__badge-label">Nueva insignia</span>
+              <h4>{{ achievement().name }}</h4>
+              <p>{{ categoryLabel() }}</p>
+            </div>
+          </div>
+
+          <p class="celebration__place">
+            Lugar visitado:
+            <strong>{{ locationTitle() ?? 'este lugar' }}</strong>
+          </p>
+
+          <div class="celebration__actions" [class.is-visible]="showActions()">
+            <a class="button button--primary" routerLink="/perfil" (click)="close()">
+              Ver mis insignias
+            </a>
+            <button #safeAction type="button" class="button button--ghost" (click)="close()">
+              Seguir explorando
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <p class="sr-only" aria-live="polite">{{ liveMessage() }}</p>
+  </section>
+</div>

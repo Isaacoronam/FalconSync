@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "MEMORY.md",
+    "memory/README.md",
+    "projects/backend/AGENTS.md",
+    "projects/backend/memory/README.md",
+    "projects/frontend/AGENTS.md",
+    "projects/frontend/memory/README.md",
+    "projects/mobile/AGENTS.md",
+    "projects/mobile/memory/README.md"
+  ]
+}
