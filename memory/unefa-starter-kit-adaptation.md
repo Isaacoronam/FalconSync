@@ -40,5 +40,6 @@ no se incorporan como código de producción.
   profesor; su copia temporal se retiró después de revisar y adaptar su contenido, a
   solicitud del usuario.
 - Skills del proyecto: `.opencode/skills/`.
-- Estado funcional verificado: [contexto del sistema](./system_context.md),
-  [reglas de negocio](./business_rules.md) y [contratos API](./api_contracts.md).
+- Estado funcional verificado: [contexto del sistema](../context/system_context.md),
+  [reglas de negocio](../context/business_rules.md) y
+  [contratos API](../context/api_contracts.md).

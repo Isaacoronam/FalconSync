@@ -30,8 +30,8 @@ Responsabilidades:
 ## Marco de diseño obligatorio
 
 Antes de proponer una interfaz, un flujo o un correo, lee
-[`docs/DISENO-UX.md`](../../docs/DISENO-UX.md) y
-[`docs/IDENTIDAD.md`](../../docs/IDENTIDAD.md). Los quince principios son heurísticas de
+[`../../infra-docs/anexos/DISENO-UX.md`](../../infra-docs/anexos/DISENO-UX.md) y
+[`../../infra-docs/anexos/IDENTIDAD.md`](../../infra-docs/anexos/IDENTIDAD.md). Los quince principios son heurísticas de
 diseño de producto; no se atribuyen a la Unidad 2.
 
 1. **Ley de Tesler:** el sistema absorbe la complejidad; la persona solo decide lo importante.

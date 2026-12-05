@@ -118,6 +118,17 @@ Usa un formato como:
 - No hagas push directo a `main` o `develop`.
 - No mezcles cambios no relacionados en un mismo commit.
 - Mantén el historial limpio y legible.
+
+## 7. Memoria y documentación
+
+- Lee [`MEMORY.md`](MEMORY.md) antes de trabajar.
+- Las decisiones y los errores se registran en la memoria del ámbito
+  (`projects/*/memory/`) y se indexan con una línea en `memory/`.
+- La documentación activa vive en `infra-docs/`; los documentos canónicos son `SISTEMA.md`,
+  `REQUISITOS.md`, `ARQUITECTURA.md`, `PRODUCTO.md`, `OPERACION.md`, `SEGURIDAD.md` y `RAG.md`.
+- `infra-docs/anexos/` es detalle de apoyo; `infra-docs/archivo/` es histórico y no se cita
+  como estado vigente.
+- No escribas secretos, tokens ni valores de `.env` en la documentación ni en la memoria.
 - Revisa el diff antes de confirmar cambios.
 - Si haces cambios de infraestructura, documenta su impacto.
 

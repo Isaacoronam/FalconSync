@@ -1,0 +1,17 @@
+# Errores y soluciones — Frontend
+
+Registro oficial: [`../../../memory/error_solutions.md`](../../../memory/error_solutions.md).
+Cada entrada local tiene una línea en el índice global. No dupliques el texto completo allí.
+
+## E2E de scroll del mapa intermitente en Edge headless
+
+- **Síntoma:** `e2e/map.spec.ts` fallaba de forma intermitente al comprobar que la rueda
+  desplazaba la lista de POI; `scrollTop` se quedaba en 0 y el poll agotaba 5 s.
+- **Causa confirmada:** la rueda simulada con `page.mouse.wheel` no siempre llega al
+  contenedor con scroll en Edge headless. La lista sí tiene `overflow: auto` y desbordamiento
+  real; el fallo estaba en la simulación, no en la interfaz.
+- **Solución aplicada:** desplazar el panel con `element.scrollBy` dentro de `evaluate` y
+  comprobar que `window.scrollY` no cambia. Así se verifica el comportamiento del contenedor
+  sin depender del reparto de eventos de la rueda.
+- **Verificación:** `playwright test e2e/map.spec.ts --repeat-each=3` pasó 3/3 y
+  `npm run verify` terminó con 19/19 E2E el 2026-11-18.

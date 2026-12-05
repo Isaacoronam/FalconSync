@@ -30,7 +30,7 @@ Las rutas de detalle son:
 - Legal: `GET /legal/documents`, `GET /legal/documents/:slug`, `GET /legal/status`
   (autenticado) y `POST /legal/accept` (re-consentimiento autenticado). Los documentos se
   publican por versión inmutable y el consentimiento se registra por separado para Términos y
-  Privacidad. Ver [`docs/LEGAL.md`](../docs/LEGAL.md).
+  Privacidad. Ver [`../infra-docs/anexos/LEGAL.md`](../infra-docs/anexos/LEGAL.md).
 - POI: `GET /`, `/near`, `/:slug`.
 - Check-in: `POST /`.
 - Perfil (autenticado): `GET/PATCH /me`, `GET/POST/DELETE /avatar`,
@@ -64,13 +64,14 @@ Las rutas de detalle son:
   incluye `suggestions`, `options` y `poi`. Turismo mantiene hasta seis respuestas con
   sus citas durante 24 h desde la última interacción; `sourceTurnId` solicita las fuentes
   de una respuesta concreta y `showSources` indica si deben presentarse. Ver
-  [`docs/FUENTES-RAG.md`](../docs/FUENTES-RAG.md) §8 y ADR-011.
+  [`../infra-docs/RAG.md`](../infra-docs/RAG.md) y ADR-011.
 - Fuentes: `GET /sources` exige `source.read` y devuelve solo metadatos paginados, nunca
   fragmentos ni `storageKey`.
 - Canales: `GET /channels/telegram` consulta el vínculo, `POST /channels/telegram/link-code`
   genera un código de un solo uso y `DELETE /channels/telegram` revoca el vínculo. Todas
   exigen autenticación. El bot de Telegram consume el servidor MCP por stdio; no hay
-  endpoints públicos nuevos para MCP. Ver [`docs/INTEGRACION-TELEGRAM.md`](../docs/INTEGRACION-TELEGRAM.md).
+  endpoints públicos nuevos para MCP. Ver [`../infra-docs/PRODUCTO.md`](../infra-docs/PRODUCTO.md)
+  y el detalle en [`INTEGRACION-TELEGRAM.md`](../infra-docs/anexos/INTEGRACION-TELEGRAM.md).
 
 El check-in y la foto pueden guardarse en fases separadas. Los tokens de QR no deben
 guardarse ni registrarse en claro fuera del flujo de rotación.
@@ -81,13 +82,11 @@ crea sesión: la sesión se emite únicamente en `POST /auth/consent` tras verif
 aceptar Términos y Privacidad por separado.
 
 Las rutas de conservación están implementadas. El contrato OpenAPI conserva diferencias
-conocidas con el código (por ejemplo, `/reports/queue`, `/inspectors` y
-`/inspections/:id/resume` no están documentadas, y las rutas de intervenciones no coinciden);
-se alinearán en la Fase 1. Hasta entonces, la fuente de verdad de las rutas es
-`projects/backend/api/`.
+conocidas con el código; se alinearán en una tarea de documentación pendiente. Hasta
+entonces, la fuente de verdad de las rutas es `projects/backend/api/`.
 
 Notificaciones y tiempo real (Socket.IO) siguen planificados; sus contratos en
-[`docs/openapi.yaml`](../docs/openapi.yaml) llevan `x-falconsync-status: planned` y no deben
+[`../infra-docs/openapi.yaml`](../infra-docs/openapi.yaml) llevan `x-falconsync-status: planned` y no deben
 tratarse como contratos vigentes. El asistente RAG y la visita 360° sí están implementados
 y sus rutas llevan `x-falconsync-status: implemented`.
 
@@ -95,5 +94,6 @@ y sus rutas llevan `x-falconsync-status: implemented`.
 
 - Rutas: `projects/backend/api/`
 - Contratos del frontend: `projects/frontend/src/app/models/`
-- Documentación funcional: [POI](../docs/POI.md), [autenticación](../docs/AUTENTICACION.md)
-  y [check-in](../docs/AVENTURAS.md).
+- Documentación funcional: [producto](../infra-docs/PRODUCTO.md); detalle en
+  [POI](../infra-docs/anexos/POI.md), [autenticación](../infra-docs/anexos/AUTENTICACION.md) y
+  [check-in](../infra-docs/anexos/AVENTURAS.md).

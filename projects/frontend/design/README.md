@@ -18,4 +18,4 @@ npm --prefix projects/frontend run brand:assets
 
 Pendiente: registrar autoría, licencia y autorización de publicación de las tres imágenes antes
 de una difusión abierta. El detalle de la integración está en
-[`../../docs/IDENTIDAD.md`](../../docs/IDENTIDAD.md).
+[`../../../../../infra-docs/anexos/IDENTIDAD.md`](../../../infra-docs/anexos/IDENTIDAD.md).

@@ -51,6 +51,6 @@ decisiones aprobadas.
 ## Referencias
 
 - [README del proyecto](../README.md)
-- [Estado y alcance documentados](../docs/FALCONSYNC.md)
-- [Catálogo y verificación de POI](../docs/POI.md)
+- [Estado y alcance documentados](../infra-docs/SISTEMA.md)
+- [Catálogo y verificación de POI](../infra-docs/PRODUCTO.md)
 - [Cómo se adaptó el starter kit académico](../memory/unefa-starter-kit-adaptation.md)

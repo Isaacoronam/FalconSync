@@ -1,7 +1,7 @@
 # Skills locales
 
 Las skills ejecutables se conservan en
-[`.opencode/skills/`](../.opencode/skills/) porque esa es la ubicación que descubre
+[`.opencode/skills/`](./) porque esa es la ubicación que descubre
 OpenCode. Este directorio es el punto de entrada de la estructura del repositorio; no
 duplicar aquí los archivos `SKILL.md`.
 
