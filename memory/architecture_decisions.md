@@ -62,5 +62,6 @@ Criterios:
 | Fecha | Decisión | Detalle |
 |---|---|---|
 | 2026-12-04 | Configuración PM2 canónica en `infra-docs` | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

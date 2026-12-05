@@ -45,7 +45,6 @@ una duda de alcance.
 - Reservas, pagos, ventas o inventario turístico.
 - Scraping de redes sociales.
 - Diagnósticos automáticos o acciones de escritura ejecutadas por la IA.
-- Actualización de Angular 22 dentro de este alcance.
 
 ### Condicional
 
@@ -323,7 +322,7 @@ una duda de alcance.
 | RNF-13 | Observabilidad | Health, métricas, logs con `correlationId` y alertas de SLO | Revisión en staging |
 | RNF-14 | Backups | 3-2-1; restauración probada antes del lanzamiento y tras cambios de esquema | Acta de simulacro |
 | RNF-15 | Escalabilidad | Una instancia documentada; clúster con Redis y sesiones pegajosas | Prueba de carga |
-| RNF-16 | Compatibilidad | Angular 21.2.26, Node 26.13, MongoDB 9, Express 5, ESM | Build y pruebas |
+| RNF-16 | Compatibilidad | Angular 22.3.2, TypeScript 6.0.3, Node 26.13, MongoDB 9, Express 5, ESM | Build y pruebas |
 | RNF-17 | Mantenibilidad | OpenAPI, ADR, documentación como código y changelog | Revisión de release |
 | RNF-18 | Pruebas | Cada transición y cada permiso nuevo tiene caso permitido y denegado | Matriz de pruebas |
 | RNF-19 | Internacionalización | Español primero; multilingüe solo si se confirma | Revisión de alcance |

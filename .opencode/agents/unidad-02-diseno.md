@@ -52,7 +52,7 @@ diseño de producto; no se atribuyen a la Unidad 2.
 
 ## Contexto FalconSync
 
-- SPA Angular 21, API Express 5 y MongoDB; Coro, Falcón, Venezuela.
+- SPA Angular 22, API Express 5 y MongoDB; Coro, Falcón, Venezuela.
 - Demostración académica, no servicio oficial de turismo, patrimonio ni de la UNEFA.
 - Público: turistas, estudiantes, ciudadanos y personal de conservación; mayores de 18 años.
 - Tono cálido, directo, patrimonial y sin burocracia.

@@ -1,6 +1,6 @@
 ---
 name: angular-spa
-description: Implementa o revisa páginas, componentes, servicios, formularios y mapas en la SPA Angular 21 de FalconSync.
+description: Implementa o revisa páginas, componentes, servicios, formularios y mapas en la SPA Angular 22 de FalconSync.
 ---
 
 # Frontend Angular de FalconSync
@@ -13,7 +13,7 @@ accesibilidad, pruebas de componentes y mapa Leaflet.
 ## Procedimiento
 
 1. Confirma la versión y los scripts en `projects/frontend/package.json`; el proyecto usa
-   Angular 21. No presupongas Angular 22 ni actualices versiones por una plantilla.
+   Angular 22 con TypeScript 6. No actualices versiones por una plantilla.
 2. Revisa componentes y servicios del feature existente. Conserva la arquitectura standalone,
    `inject()`, Signals donde ya se usan, `ChangeDetectionStrategy.OnPush` y las convenciones
    del componente.

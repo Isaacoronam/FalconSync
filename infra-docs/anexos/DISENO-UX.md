@@ -37,7 +37,7 @@ se atribuyen a una unidad académica. La identidad visual concreta vive en
 
 ## 2. Contexto de producto
 
-- **Producto:** FalconSync, SPA Angular 21 + API Express 5 + MongoDB.
+- **Producto:** FalconSync, SPA Angular 22 + API Express 5 + MongoDB.
 - **Lugar:** Santa Ana de Coro, Falcón, Venezuela.
 - **Naturaleza:** demostración académica. No es un servicio oficial de turismo, patrimonio ni
   de la UNEFA.

@@ -51,7 +51,7 @@ flowchart LR
 
 | Componente | Tecnología |
 |---|---|
-| Frontend | Angular 21 |
+| Frontend | Angular 22 |
 | Mapa | Leaflet 1.9.4 |
 | Backend | Node.js + Express 5 |
 | Base de datos | MongoDB 9 |

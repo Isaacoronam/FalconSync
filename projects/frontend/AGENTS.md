@@ -13,13 +13,13 @@ dentro de `projects/frontend/`.
 
 ## Stack y estructura
 
-- Angular 21 con componentes Standalone y Signals. No se usa NgModule.
+- Angular 22 con componentes Standalone y Signals. No se usa NgModule.
 - `src/app/pages/` contiene vistas enrutadas; `components/`, `services/` y `models/` siguen
   la separación existente. Los recursos estáticos viven en `src/assets/`.
 - La identidad visual se genera desde `design/source/`; los derivados publicados están en
   `src/assets/brand/` e `src/assets/images/badges/`. No editar dos veces el mismo logo.
-- El estándar del profesor pide Angular 22. La actualización está pendiente y debe hacerse
-  en una tarea separada, con pruebas y build.
+- El proyecto usa Angular 22.3.2 y TypeScript 6.0.3, alineado con el estándar del profesor.
+  La actualización se validó con pruebas unitarias, build y E2E.
 
 ## Comandos
 

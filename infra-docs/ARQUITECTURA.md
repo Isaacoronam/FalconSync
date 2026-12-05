@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TB
     subgraph Cliente
-        SPA[Angular 21 SPA]
+        SPA[Angular 22 SPA]
     end
     subgraph Servidor
         NG[Nginx: TLS, estáticos, proxy]
@@ -64,7 +64,7 @@ Capas transversales:
 
 ## 3. Frontend
 
-- SPA Angular 21 con Standalone y Signals; sin NgModule.
+- SPA Angular 22 con Standalone y Signals; sin NgModule.
 - `pages/` contiene las vistas enrutadas; `components/`, `services/` y `models/` mantienen la
   separación existente.
 - Leaflet para el mapa, limitado al rectángulo de Falcón.
@@ -179,7 +179,6 @@ al código son:
 - Socket.IO y notificaciones persistentes: no implementados.
 - Antimalware, cuarentena y retención de evidencia: pendientes.
 - Hosting, TLS, backups y monitoreo de producción: no provisionados.
-- Angular 21.2.26 frente al estándar Angular 22.
 - App Android: solo esqueleto.
 - CI remoto: no verificado.
 - OpenAPI no cubre auth, POI, perfil, check-in ni administración.

@@ -1,6 +1,6 @@
 # FalconSync Frontend
 
-Aplicación Angular 21 (core 21.2.26, CLI 21.2.29) para el mapa patrimonial de Santa Ana de Coro.
+Aplicación Angular 22 (core y compiler 22.3.2, CLI y build 22.3.0, TypeScript 6.0.3) para el mapa patrimonial de Santa Ana de Coro.
 
 ## Requisitos
 

@@ -30,7 +30,7 @@ Estas son las reglas del `AGENTS.pdf` §6.1. Son obligatorias para cada proyecto
 | # | Regla | Estado en FalconSync |
 |---|---|---|
 | 1 | Backend Node.js 26 ESM, Express 5, MongoDB y Zod. | Cumple. Node 26.13, Express 5, Mongoose y Zod 4. |
-| 2 | Frontend Angular 22 Standalone + Signals; prohibido NgModule. | Parcial. Angular 21.2.26 con Standalone y Signals; falta actualizar a 22. |
+| 2 | Frontend Angular 22 Standalone + Signals; prohibido NgModule. | Cumple. Angular 22.3.2 con Standalone y Signals; TypeScript 6.0.3. |
 | 3 | Móvil Kotlin nativo con MVVM, Retrofit y GPS. | No implementado. `projects/mobile/` es un esqueleto no compilable. |
 | 4 | Preservación quirúrgica: no sobrescribir controladores funcionales al corregir un bug. | Vigente. Los cambios se hacen por edición dirigida. |
 | 5 | Memoria obligatoria: todo error superado se registra antes de cerrar el sprint. | Implementada con este sistema de memoria federada. |

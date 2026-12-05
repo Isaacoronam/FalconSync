@@ -81,10 +81,21 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
 - El backend se ejecuta con `npm start` para evitar los reinicios del watcher sobre
   `node_modules`; el frontend queda con `ng serve`.
 
+## 2026-12-04 — Angular 22 validado
+
+- Se actualizó la SPA a Angular 22.3.2, CLI/build 22.3.0 y TypeScript 6.0.3 con las
+  migraciones oficiales, sin NgModule y sin `zone.js`.
+- Verificación: 131/131 pruebas unitarias, build de producción correcto y 51 E2E aprobadas
+  más 6 omitidas por diseño.
+- Se corrigió el historial de conservación para exponer `eventId`; desapareció la advertencia
+  NG0955 en los detalles de reporte e inspección.
+- Detalle: [`projects/frontend/memory/architecture_decisions.md`](../projects/frontend/memory/architecture_decisions.md)
+  y [`projects/backend/memory/error_solutions.md`](../projects/backend/memory/error_solutions.md).
+
 ## Pendientes abiertos
 
 - Aprobación del profesor para `db_prj14_falconsync` y `falconsync.atd-latam.com`.
 - Confirmación de las 5 reglas de gobernanza del monorepo.
-- Actualización de Angular 21 a Angular 22.
+- Socket.IO y notificaciones en tiempo real: diseño aprobado, implementación pendiente.
 - App Android Kotlin: solo esqueleto, sin compilación.
 - Contenido 360° real y cierre del flujo completo de conservación.

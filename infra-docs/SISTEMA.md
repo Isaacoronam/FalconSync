@@ -62,7 +62,7 @@ consulta la memoria del proyecto.
 
 | Componente | Tecnología |
 |---|---|
-| Frontend | Angular 21.2.26, Standalone y Signals; Leaflet 1.9.4 |
+| Frontend | Angular 22.3.2, Standalone y Signals; TypeScript 6.0.3; Leaflet 1.9.4 |
 | Backend | Node.js 26.13, Express 5, ESM, Zod 4 |
 | Base de datos | MongoDB 9, Mongoose |
 | Autenticación | JWT de acceso + refresh en cookie HttpOnly |
@@ -71,8 +71,8 @@ consulta la memoria del proyecto.
 | Pruebas | `node:test` + Supertest; Vitest/Angular; Playwright |
 | Despliegue | Nginx + PM2 + `deploy.sh` (configuración incluida, validación en servidor pendiente) |
 
-El estándar del profesor pide Angular 22. El proyecto usa Angular 21.2.26; la actualización
-es una desviación consciente y una tarea pendiente.
+El proyecto usa Angular 22.3.2 con las migraciones oficiales del CLI y TypeScript 6.0.3;
+la actualización se validó con pruebas unitarias, build y E2E.
 
 ## 5. Arquitectura de alto nivel
 
