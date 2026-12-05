@@ -43,7 +43,9 @@ a una unidad académica.
 
 ## Roles y matriz RBAC
 
-Detalle completo, reglas por recurso y migración en [`docs/RBAC.md`](../docs/RBAC.md) (versión 1.4). La autorización se aplica en el servidor; los guards de Angular solo mejoran la experiencia.
+Detalle completo, reglas por recurso y migración en
+[`../infra-docs/anexos/RBAC.md`](../infra-docs/anexos/RBAC.md) (versión 1.5). La autorización
+se aplica en el servidor; los guards de Angular solo mejoran la experiencia.
 
 | Rol de sistema | Etiqueta visible | Propósito | Estado |
 |---|---|---|---|
@@ -52,7 +54,7 @@ Detalle completo, reglas por recurso y migración en [`docs/RBAC.md`](../docs/RB
 | `inspector` | Inspector | Triaje, inspección, hallazgos e intervenciones. | Rol asignable; permisos aplicados por capacidad y asignación del recurso |
 | `admin` | Administrador | Cuentas, roles, configuración no secreta y auditoría. | Vigente |
 
-Matriz rol × capacidad (política objetivo; el estado de implementación está en `docs/RBAC.md` §6):
+Matriz rol × capacidad (política objetivo; el estado de implementación está en `../infra-docs/anexos/RBAC.md` §6):
 
 | Capacidad | Visitante | `user` | `historian` | `inspector` | `admin` |
 |---|---:|---:|---:|---:|---:|
@@ -133,8 +135,11 @@ El turista no conserva historial de reportes ni lee evidencia de terceros. Su ú
 
 ## Referencias de detalle
 
-- [Reglas editoriales y publicación de POI](../docs/POI.md)
-- [Autenticación y sesiones](../docs/AUTENTICACION.md)
-- [Check-in y QR](../docs/AVENTURAS.md)
+- [Reglas editoriales y publicación de POI](../infra-docs/PRODUCTO.md)
+- [Autenticación, sesiones y perfil](../infra-docs/PRODUCTO.md)
+- [Check-in, QR e insignias](../infra-docs/PRODUCTO.md)
+- Detalle técnico: [`POI.md`](../infra-docs/anexos/POI.md),
+  [`AUTENTICACION.md`](../infra-docs/anexos/AUTENTICACION.md) y
+  [`AVENTURAS.md`](../infra-docs/anexos/AVENTURAS.md).
 - Implementación de permisos: `projects/backend/api/admin/adminRoutes.js` y
   `projects/backend/middlewares/auth.js`.

@@ -9,19 +9,33 @@ La estructura es obligatoria. Su justificación y sus excepciones están en `mem
 ```text
 /
 ├── AGENTS.md                 # Normas de ejecución y organización
+├── MEMORY.md                 # Índice maestro de identidad, reglas y memoria
+├── opencode.json             # Configuración de OpenCode e instrucciones de memoria
 ├── context/                  # Contexto del sistema, reglas de negocio (con matriz RBAC) y contratos HTTP
-├── memory/                   # Decisiones arquitectónicas y soluciones verificadas
+├── memory/                   # Registro oficial: decisiones, errores y bitácora del proyecto
+├── infra-docs/               # Documentación canónica, anexos, evidencia, archivo e infraestructura
+│   ├── SISTEMA.md ... RAG.md # Documentos canónicos
+│   ├── ADR/                  # Decisiones arquitectónicas formales
+│   ├── anexos/               # Detalle técnico de apoyo
+│   ├── evidencia/            # Evaluaciones, pentesting y reportes
+│   ├── archivo/              # Documentos históricos o reemplazados
+│   ├── infra/                # Nginx, PM2, despliegue y entorno
+│   ├── manuales/             # Manuales PDF
+│   └── logos/                # Copias de distribución de la marca
+├── rag-context/              # Índice del contexto RAG; no duplica context/
 ├── skills/                   # Índice de skills; las ejecutables permanecen en .opencode/skills/
 └── projects/
-    ├── backend/              # API Express y MongoDB
-    ├── frontend/             # SPA Angular
+    ├── backend/              # API Express y MongoDB; AGENTS.md y memory/ propios
+    ├── frontend/             # SPA Angular; AGENTS.md y memory/ propios
     └── mobile/               # Esqueleto de la futura app Android de campo; no compilable
 ```
 
-- `projects/backend/`: `api/<módulo>/` agrupa rutas y controladores HTTP; `microservices/` contiene la capa de servicios; `databases/` contiene la conexión y los modelos Mongoose. Además: `middlewares/`, `helpers/`, `seeders/`, `scripts/`, `bin/server.js` (arranque), `index.js` (aplicación Express), `uploads/`, `assets/`, `logs/` y `public/`. Los datos de ejecución (`uploads/`, `assets/qr-codes/`, `logs/`) no se versionan.
+- `projects/backend/`: `api/<módulo>/` agrupa rutas y controladores HTTP; `microservices/` contiene la capa de servicios; `databases/` contiene la conexión y los modelos Mongoose. Además: `middlewares/`, `helpers/`, `seeders/`, `scripts/`, `bin/server.js` (arranque), `index.js` (aplicación Express), `uploads/`, `assets/`, `logs/` y `public/`. Los datos de ejecución (`uploads/`, `assets/qr-codes/`, `logs/`) no se versionan. La configuración de PM2 vive en `infra-docs/infra/pm2/`.
 - `projects/frontend/src/app/`: `pages/` (vistas enrutadas), `components/` (componentes reutilizables), `services/` (clientes HTTP, guards, interceptores, validadores y utilidades) y `models/` (contratos TypeScript). Los recursos estáticos viven en `src/assets/`.
 - `projects/mobile/src/`: `screens/`, `components/`, `services/` y `models/`.
-- `docs/`: documentación técnica y funcional ampliada.
+- `infra-docs/`: documentación técnica y funcional ampliada, más la casa de máquinas (Nginx, PM2, `deploy.sh`, entorno, manuales y logos). Los documentos canónicos son `SISTEMA.md`, `REQUISITOS.md`, `ARQUITECTURA.md`, `PRODUCTO.md`, `OPERACION.md`, `SEGURIDAD.md`, `RAG.md` y `README.md`; el resto son anexos, evidencia o archivo.
+- `MEMORY.md` y `memory/`: identidad del proyecto, cinco reglas contractuales, protocolo de memoria, bitácora `prj14-FalconSync.md` y registro oficial de decisiones y errores.
+- `rag-context/`: índice que apunta a `context/`, `infra-docs/openapi.yaml`, `infra-docs/anexos/MODELO-DATOS.md` y `infra-docs/RAG.md`; no duplica archivos.
 
 ## 1. Contexto académico y alcance
 
@@ -125,3 +139,31 @@ skills pertinentes; cualquier otra skill debe quedar denegada para ese agente.
 - Despliegue: `deployment-readiness`, `verification-before-completion`.
 - Soporte y Seguridad: `threat-modeling`, `systematic-debugging`, `deployment-readiness`.
 - Auditor: `requesting-code-review`, `verification-before-completion`, `threat-modeling`.
+
+## 7. Memoria federada
+
+La memoria tiene dos niveles y no se duplica:
+
+- `MEMORY.md` es el índice maestro y siempre se lee primero.
+- `memory/architecture_decisions.md` y `memory/error_solutions.md` son el registro oficial
+  que exige el profesor.
+- `memory/prj14-FalconSync.md` es la bitácora cronológica del proyecto 14.
+- `projects/backend/memory/`, `projects/frontend/memory/` y `projects/mobile/memory/`
+  guardan el detalle técnico de cada ámbito.
+- Cada decisión o error local se registra completo en su ámbito y se indexa con una línea
+  y un enlace en el archivo global correspondiente.
+- Todo error superado se registra antes de cerrar el sprint, según la regla 5 del
+  `AGENTS.pdf`.
+- No se escriben secretos, tokens ni valores de `.env` en la memoria.
+
+## 8. Documentación e infraestructura
+
+- Un tema tiene un solo documento canónico en `infra-docs/`.
+- `context/` es la fuente de reglas de negocio y contratos HTTP.
+- `infra-docs/ADR/` es la fuente formal de decisiones arquitectónicas.
+- `infra-docs/anexos/` contiene detalle técnico de apoyo; no compite con los canónicos.
+- `infra-docs/archivo/` conserva documentos históricos con una nota de reemplazo.
+- Nginx, PM2, `deploy.sh` y el entorno de producción viven en `infra-docs/infra/`.
+- Los manuales PDF y los logos de distribución viven en `infra-docs/manuales/` y
+  `infra-docs/logos/`; sus fuentes canónicas siguen en los proyectos.
+- Todo documento nuevo debe justificar por qué no cabe en uno existente.

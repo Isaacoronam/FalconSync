@@ -11,7 +11,7 @@ con QR y administración de POI.
 
 - Backend: Node.js ESM, Express 5, MongoDB y Mongoose. Rutas y controladores en
   `projects/backend/api/<módulo>/`, servicios en `microservices/` y modelos en `databases/`.
-- Web: Angular 21 y Leaflet; vistas en `projects/frontend/src/app/pages/`.
+- Web: Angular 22 y Leaflet; vistas en `projects/frontend/src/app/pages/`.
 - Catálogo: 25 POI con fichas, fuentes editoriales y estado de conservación `unknown`; incluye
   Plaza Bicentenario (antes Paseo Independencia), Piedra de San Martín y Virgen de Santa Ana de Coro
   mientras no exista una inspección cerrada y revisada con evidencia.
@@ -51,6 +51,6 @@ decisiones aprobadas.
 ## Referencias
 
 - [README del proyecto](../README.md)
-- [Estado y alcance documentados](../docs/FALCONSYNC.md)
-- [Catálogo y verificación de POI](../docs/POI.md)
+- [Estado y alcance documentados](../infra-docs/SISTEMA.md)
+- [Catálogo y verificación de POI](../infra-docs/PRODUCTO.md)
 - [Cómo se adaptó el starter kit académico](../memory/unefa-starter-kit-adaptation.md)

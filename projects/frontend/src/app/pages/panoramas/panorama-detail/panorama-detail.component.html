@@ -84,7 +84,10 @@
           comunícalo al equipo de conservación desde la ficha del lugar.
         </p>
         @if (scene.location?.slug) {
-          <a class="button button--ghost button--block" [routerLink]="['/lugares', scene.location?.slug]">
+          <a
+            class="button button--ghost button--block"
+            [routerLink]="['/lugares', $safeNavigationMigration(scene.location?.slug)]"
+          >
             Ver la ficha del lugar
           </a>
         }

@@ -3,7 +3,11 @@
     <div>
       <p class="conservation-eyebrow">Conservación · Reporte</p>
       <h1 id="report-detail-title" class="conservation-title">
-        {{ report() ? 'Reporte ' + shortId(report()?.id) : 'Detalle del reporte' }}
+        {{
+          report()
+            ? 'Reporte ' + shortId($safeNavigationMigration(report()?.id))
+            : 'Detalle del reporte'
+        }}
       </h1>
       <p class="conservation-lead">
         Consulta el daño reportado, su triaje, la evidencia adjunta y el estado de la inspección

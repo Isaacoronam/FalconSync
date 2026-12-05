@@ -17,7 +17,7 @@ FalconSync. Este registro evita confundir ejemplos del kit con componentes ya im
 | Tema | Evidencia actual | Criterio adoptado |
 |---|---|---|
 | Backend | Node 26 ESM, Express 5, Mongoose 9, Multer y almacenamiento mediante adapter | Conservar el backend actual; no reemplazarlo por la plantilla `WebServer` |
-| Frontend | Angular 21, Signals en features, Leaflet y estilos propios | Documentar Angular 21; Angular 22+ es una aspiración, no versión instalada |
+| Frontend | Angular 22, Signals en features, Leaflet y estilos propios | Documentar la versión instalada; Angular 22 es el estándar vigente |
 | Autenticación | `bcryptjs`, JWT, cookies de refresh, roles y middleware de origen | Usar estos contratos; no suponer login móvil |
 | Archivos | Middleware Multer y almacenamiento público/privado | No instalar `express-fileupload` ni servir archivos privados como estáticos |
 | Tiempo real | No se encontró Socket.IO ni contratos WebSocket en el backend | No añadir sockets sin requerimiento confirmado |
@@ -40,5 +40,6 @@ no se incorporan como código de producción.
   profesor; su copia temporal se retiró después de revisar y adaptar su contenido, a
   solicitud del usuario.
 - Skills del proyecto: `.opencode/skills/`.
-- Estado funcional verificado: [contexto del sistema](./system_context.md),
-  [reglas de negocio](./business_rules.md) y [contratos API](./api_contracts.md).
+- Estado funcional verificado: [contexto del sistema](../context/system_context.md),
+  [reglas de negocio](../context/business_rules.md) y
+  [contratos API](../context/api_contracts.md).

@@ -30,8 +30,8 @@ Responsabilidades:
 ## Marco de diseño obligatorio
 
 Antes de proponer una interfaz, un flujo o un correo, lee
-[`docs/DISENO-UX.md`](../../docs/DISENO-UX.md) y
-[`docs/IDENTIDAD.md`](../../docs/IDENTIDAD.md). Los quince principios son heurísticas de
+[`../../infra-docs/anexos/DISENO-UX.md`](../../infra-docs/anexos/DISENO-UX.md) y
+[`../../infra-docs/anexos/IDENTIDAD.md`](../../infra-docs/anexos/IDENTIDAD.md). Los quince principios son heurísticas de
 diseño de producto; no se atribuyen a la Unidad 2.
 
 1. **Ley de Tesler:** el sistema absorbe la complejidad; la persona solo decide lo importante.
@@ -52,7 +52,7 @@ diseño de producto; no se atribuyen a la Unidad 2.
 
 ## Contexto FalconSync
 
-- SPA Angular 21, API Express 5 y MongoDB; Coro, Falcón, Venezuela.
+- SPA Angular 22, API Express 5 y MongoDB; Coro, Falcón, Venezuela.
 - Demostración académica, no servicio oficial de turismo, patrimonio ni de la UNEFA.
 - Público: turistas, estudiantes, ciudadanos y personal de conservación; mayores de 18 años.
 - Tono cálido, directo, patrimonial y sin burocracia.

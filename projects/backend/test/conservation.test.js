@@ -168,6 +168,10 @@ describe('Flujo de conservación', () => {
       .get(`/api/reports/${reportId}`)
       .set('Authorization', reporterAuthorization);
     assert.equal(ownReport.status, 200);
+    assert.ok(
+      ownReport.body.data.history[0].eventId,
+      'El historial del reporte debe exponer eventId para deduplicar en la UI',
+    );
 
     const otherReport = await request(app)
       .get(`/api/reports/${reportId}`)
@@ -192,6 +196,7 @@ describe('Flujo de conservación', () => {
     assert.equal(adminReport.status, 200);
     assert.equal(adminReport.body.data.description, undefined);
     assert.equal(adminReport.body.data.reporterId, undefined);
+    assert.ok(adminReport.body.data.history[0].eventId);
 
     const triaged = await request(app)
       .patch(`/api/reports/${reportId}/triage`)
@@ -261,6 +266,7 @@ describe('Flujo de conservación', () => {
     assert.equal(adminInspection.body.data.scope, undefined);
     assert.equal(adminInspection.body.data.findings, undefined);
     assert.equal(adminInspection.body.data.history[0].reason, undefined);
+    assert.ok(adminInspection.body.data.history[0].eventId);
 
     const adminInspections = await request(app)
       .get('/api/inspections')

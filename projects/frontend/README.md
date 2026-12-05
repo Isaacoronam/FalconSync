@@ -1,6 +1,6 @@
 # FalconSync Frontend
 
-Aplicación Angular 21 (core 21.2.26, CLI 21.2.29) para el mapa patrimonial de Santa Ana de Coro.
+Aplicación Angular 22 (core y compiler 22.3.2, CLI y build 22.3.0, TypeScript 6.0.3) para el mapa patrimonial de Santa Ana de Coro.
 
 ## Requisitos
 
@@ -106,8 +106,8 @@ guardan en el almacenamiento privado y se solicitan como `Blob` autenticado; el 
 guarda archivos localmente.
 
 El detalle funcional y de seguridad está en
-[`../../docs/ADMINISTRACION.md`](../../docs/ADMINISTRACION.md) y
-[`../../docs/PERFIL.md`](../../docs/PERFIL.md).
+[`../../../../infra-docs/anexos/ADMINISTRACION.md`](../../infra-docs/anexos/ADMINISTRACION.md) y
+[`../../../../infra-docs/anexos/PERFIL.md`](../../infra-docs/anexos/PERFIL.md).
 
 ## Cartografía
 
@@ -128,7 +128,7 @@ El icono de los marcadores se genera con `L.divIcon`, por lo que no depende de l
 - El logo se enmascara a círculo para eliminar el damero incrustado del PNG original.
 - El fondo se aplica en `.app-shell::before` con overlay en `.app-shell::after`; en móvil se
   muestra como banda inferior.
-- La guía se documenta en [`../../docs/IDENTIDAD.md`](../../docs/IDENTIDAD.md).
+- La guía se documenta en [`../../../../infra-docs/anexos/IDENTIDAD.md`](../../infra-docs/anexos/IDENTIDAD.md).
 
 ## Imágenes y favicon
 

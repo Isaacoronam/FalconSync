@@ -33,20 +33,21 @@ projects/backend/
 ├── helpers/                  # Configuración (env.js, falcon.js), geografía, validación y HttpError
 ├── seeders/                  # Carga idempotente de POI y aventuras
 ├── scripts/                  # Utilidades de línea de comandos: administrador, QR, roles y backfills
-├── test/                     # Pruebas node:test (fuera de la especificación; ver memory/architecture_decisions.md)
+├── test/                     # Pruebas node:test (ver ../../memory/architecture_decisions.md y memory/README.md)
 ├── uploads/                  # Archivos subidos en ejecución; no versionados
 │   ├── images/               # Público: imágenes de POI (UPLOAD_DIR)
 │   ├── documents/            # Privado: avatares, fotos de check-in y evidencia (UPLOAD_PRIVATE_DIR)
 │   └── apks/                 # Reservado para la distribución de la app de campo
 ├── assets/qr-codes/          # QR de check-in generados; contienen tokens y no se versionan
-├── logs/                     # Registros de PM2 (ecosystem.config.cjs); no versionados
+├── logs/                     # Registros de PM2; no versionados
 ├── public/                   # Activos estáticos públicos de la API (vacío por ahora)
-├── ecosystem.config.cjs      # Configuración de PM2 para producción
 ├── .env.example              # Variables de entorno de referencia
 └── package.json
 ```
 
-Las rutas por defecto de `uploads/` se calculan desde la raíz del backend, no desde el directorio de arranque.
+Las rutas por defecto de `uploads/` se calculan desde la raíz del backend, no desde el
+directorio de arranque. La configuración de PM2 para producción vive en
+`infra-docs/infra/pm2/ecosystem.config.cjs`; el backend no mantiene una copia canónica.
 
 ## Puesta en marcha
 
@@ -84,7 +85,7 @@ npm run publish:pois # publica los POI del seed que sigan en borrador; usa --app
 npm run qr:generate  # rota QR de POI publicados sin token y guarda SVG en assets/qr-codes/; usa --apply
 npm run create-admin # bootstrap idempotente del administrador
 npm test             # suite de backend
-pm2 start ecosystem.config.cjs # producción con PM2 (opcional; requiere PM2 instalado; logs en logs/)
+pm2 start ../../infra-docs/infra/pm2/ecosystem.config.cjs # producción (opcional; logs en logs/)
 ```
 
 ## Endpoints
@@ -128,7 +129,7 @@ Correo transaccional:
 - `npm run mail:assets` (genera el emblema y el panorama de correo desde las fuentes de marca)
 - `npm run mail:preview` (genera `logs/email-preview.html` y `.txt` con datos falsos)
 - Plantilla: `microservices/email/verificationEmail.js`; el sistema visual está en
-  [`../../docs/DISENO-UX.md`](../../docs/DISENO-UX.md).
+  [`../../infra-docs/anexos/DISENO-UX.md`](../../infra-docs/anexos/DISENO-UX.md).
 
 Aventuras y check-in (autenticado):
 
@@ -188,12 +189,14 @@ Las imágenes públicas de POI se sirven desde `/api/uploads/...`. Los avatares 
 check-in se guardan en `uploads/documents/` y solo se sirven por los endpoints autenticados de
 perfil.
 
+El resumen de producto está en [`../../infra-docs/PRODUCTO.md`](../../infra-docs/PRODUCTO.md).
 El detalle de cookies, rotación de refresh, roles y límites está en
-[`../../docs/AUTENTICACION.md`](../../docs/AUTENTICACION.md). El CRUD de POI, imágenes y auditoría
-está documentado en [`../../docs/ADMINISTRACION.md`](../../docs/ADMINISTRACION.md). El diseño de
-aventuras, QR, geocercas y check-in está en [`../../docs/AVENTURAS.md`](../../docs/AVENTURAS.md).
-El perfil privado, avatar, fotos y seed de aventura están en
-[`../../docs/PERFIL.md`](../../docs/PERFIL.md).
+[`../../infra-docs/anexos/AUTENTICACION.md`](../../infra-docs/anexos/AUTENTICACION.md). El CRUD de
+POI, imágenes y auditoría está en
+[`../../infra-docs/anexos/ADMINISTRACION.md`](../../infra-docs/anexos/ADMINISTRACION.md). El
+diseño de aventuras, QR, geocercas y check-in está en
+[`../../infra-docs/anexos/AVENTURAS.md`](../../infra-docs/anexos/AVENTURAS.md). El perfil privado,
+avatar y fotos están en [`../../infra-docs/anexos/PERFIL.md`](../../infra-docs/anexos/PERFIL.md).
 
 ## Seguridad
 
@@ -205,7 +208,7 @@ El perfil privado, avatar, fotos y seed de aventura están en
 - Rate limit en registro, verificación, consentimiento, login, refresh y cambio de contraseña.
 - Verificación de correo antes de activar la cuenta y consentimiento separado de Términos y
   Privacidad, con evidencia append-only y anclas diarias. Ver
-  [`../../docs/LEGAL.md`](../../docs/LEGAL.md).
+  [`../../infra-docs/anexos/LEGAL.md`](../../infra-docs/anexos/LEGAL.md).
 - Las imágenes de avatar, POI y check-in se re-codifican con `sharp` para eliminar EXIF/GPS. El
   check-in guarda la ubicación redondeada, no la posición exacta.
 - La eliminación de cuenta exige la contraseña actual y `ELIMINAR`, anonimiza la cuenta y borra

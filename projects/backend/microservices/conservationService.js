@@ -184,13 +184,16 @@ function auditInspection(inspection) {
 }
 
 function auditHistory(history) {
-  return history.map(({ eventType, actorId, occurredAt, fromState, toState }) => ({
-    eventType,
-    actorId,
-    occurredAt,
-    fromState,
-    toState,
-  }));
+  return history.map(
+    ({ eventId, eventType, actorId, occurredAt, fromState, toState }) => ({
+      eventId,
+      eventType,
+      actorId,
+      occurredAt,
+      fromState,
+      toState,
+    }),
+  );
 }
 
 export function expectedVersionFromHeader(header) {
@@ -450,7 +453,7 @@ export async function getReport(reportId, actor) {
     aggregateId: report._id,
   })
     .sort({ occurredAt: 1 })
-    .select('eventType actorId occurredAt fromState toState reason');
+    .select('eventId eventType actorId occurredAt fromState toState reason');
 
   const history = events.map((event) => event.toJSON());
   if (!isOwner && !canReadAll) {
@@ -817,7 +820,7 @@ export async function getInspection(inspectionId, actor) {
     aggregateId: inspection._id,
   })
     .sort({ occurredAt: 1 })
-    .select('eventType actorId occurredAt fromState toState reason');
+    .select('eventId eventType actorId occurredAt fromState toState reason');
   const history = events.map((event) => event.toJSON());
 
   if (canAudit && !canReadAssigned) {

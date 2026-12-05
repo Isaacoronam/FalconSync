@@ -51,7 +51,7 @@ flowchart LR
 
 | Componente | Tecnología |
 |---|---|
-| Frontend | Angular 21 |
+| Frontend | Angular 22 |
 | Mapa | Leaflet 1.9.4 |
 | Backend | Node.js + Express 5 |
 | Base de datos | MongoDB 9 |
@@ -62,27 +62,39 @@ flowchart LR
 
 ## Estructura del repositorio
 
-La estructura obligatoria está descrita en [`AGENTS.md`](AGENTS.md) y registrada como decisión en [`memory/architecture_decisions.md`](memory/architecture_decisions.md).
+La estructura obligatoria está descrita en [`AGENTS.md`](AGENTS.md) y registrada como decisión en [`memory/architecture_decisions.md`](./memory/architecture_decisions.md).
 
 ```text
-FalconSync/
+prj14-FalconSync/
 ├── AGENTS.md                 # Normas de ejecución y organización
-├── context/                  # Contexto del sistema, reglas de negocio (con RBAC) y contratos HTTP
-├── memory/                   # Decisiones arquitectónicas y soluciones verificadas
-├── skills/                   # Índice de skills locales (las ejecutables están en .opencode/skills/)
+├── MEMORY.md                 # Identidad, reglas y mapa de memoria
+├── opencode.json             # Configuración de OpenCode
+├── context/                  # Reglas de negocio y contratos HTTP
+├── memory/                   # Registro oficial, bitácora y protocolo
+├── infra-docs/               # Documentación canónica e infraestructura
+│   ├── README.md
+│   ├── SISTEMA.md ... RAG.md # Documentos canónicos
+│   ├── ADR/                  # Decisiones arquitectónicas
+│   ├── anexos/               # Detalle técnico de apoyo
+│   ├── evidencia/            # Evaluaciones y pentesting
+│   ├── archivo/              # Documentos históricos
+│   ├── infra/                # Nginx, PM2, deploy y env
+│   ├── manuales/             # Manuales PDF
+│   └── logos/                # Copias de distribución
+├── rag-context/              # Índice del contexto RAG
+├── skills/                   # Índice de skills locales
 ├── projects/
-│   ├── backend/              # API Express y MongoDB (ver projects/backend/README.md)
-│   ├── frontend/             # SPA Angular (ver projects/frontend/README.md)
+│   ├── backend/              # API Express y MongoDB
+│   ├── frontend/             # SPA Angular
 │   └── mobile/               # Esqueleto de la app de campo; no compilable
-├── docs/                     # Documentación técnica y funcional ampliada
 ├── .github/workflows/        # CI de validación
 ├── .opencode/                # Agentes, skills y conocimiento de OpenCode
-├── README.md                 # Documento principal
-├── CONTRIBUTING.md           # Guía de colaboración
-└── package.json              # Scripts del repositorio raíz
+├── README.md
+├── CONTRIBUTING.md
+└── package.json
 ```
 
-Las excepciones a la estructura (documentación ampliada, herramientas y pruebas) están listadas en `memory/architecture_decisions.md`.
+Las excepciones y la justificación de la estructura están en `memory/architecture_decisions.md`.
 
 ## Requisitos previos
 
@@ -110,7 +122,7 @@ mongosh "mongodb://127.0.0.1:27018/?directConnection=true" --quiet `
 ```
 
 El standalone de `27017` se reserva para pruebas que no usan transacciones. Más detalles en
-[`memory/error_solutions.md`](memory/error_solutions.md).
+[`memory/error_solutions.md`](./memory/error_solutions.md).
 
 ## Instalación rápida
 
@@ -260,34 +272,29 @@ npm run legal:purge
 npm run audit:images
 ```
 
-## Documentación del proyecto
+## Documentación y memoria
 
-La documentación del sistema se encuentra organizada en:
+La documentación activa vive en [`infra-docs/`](infra-docs/README.md). Los documentos
+canónicos son:
 
-- [docs/PLAN-IMPLEMENTACION.md](docs/PLAN-IMPLEMENTACION.md) — plan ejecutable, fases, criterios y matriz de pruebas
-- [docs/MODELO-DATOS.md](docs/MODELO-DATOS.md) — modelo de dominio, ER, estados e invariantes (propuesta de Fase 1)
-- [docs/CASOS-USO.md](docs/CASOS-USO.md) — casos de uso, secuencias y errores (propuesta de Fase 1)
-- [docs/openapi.yaml](docs/openapi.yaml) — contrato HTTP del dominio planificado, con estado por operación
-- [docs/EVENTOS-TIEMPO-REAL.md](docs/EVENTOS-TIEMPO-REAL.md) — Socket.IO, ticket, salas y reconexión (propuesta de Fase 1)
-- [docs/WIREFRAMES.md](docs/WIREFRAMES.md) — rutas, pantallas, estados y accesibilidad (propuesta de Fase 1)
-- [docs/360.md](docs/360.md) — diseño de la visita 360° (propuesta de Fase 1)
-- [docs/REQUISITOS.md](docs/REQUISITOS.md) — SRS, reglas de negocio, historias y trazabilidad
-- [docs/RBAC.md](docs/RBAC.md) — roles, capacidades, autorización y migración
-- [docs/FUENTES-RAG.md](docs/FUENTES-RAG.md) — fuentes, ingesta, citas y asistentes
-- [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — modelo de amenazas y controles
-- [docs/OPERACION.md](docs/OPERACION.md) — SLO, RPO/RTO, backups y runbook
-- [docs/ADR/README.md](docs/ADR/README.md) — registro de decisiones arquitectónicas
-- [docs/FALCONSYNC.md](docs/FALCONSYNC.md) — estado general del proyecto y alcance
-- [docs/AUTENTICACION.md](docs/AUTENTICACION.md) — autenticación, sesiones y seguridad
-- [docs/LEGAL.md](docs/LEGAL.md) — documentos legales, consentimiento, evidencia, cookies y retención
-- [docs/ASSETS-RIGHTS.md](docs/ASSETS-RIGHTS.md) — derechos de imágenes, créditos y auditoría de publicación
-- [docs/CHIVITO-BRAND.md](docs/CHIVITO-BRAND.md) — evidencia, originalidad, versión humana y registro de Chivito
-- [docs/ADMINISTRACION.md](docs/ADMINISTRACION.md) — panel administrativo, POI y auditoría
-- [docs/POI.md](docs/POI.md) — catálogo, editorial, publicaciones y fuentes
-- [docs/AVENTURAS.md](docs/AVENTURAS.md) — compatibilidad heredada y recorridos
-- [docs/PERFIL.md](docs/PERFIL.md) — perfil privado, avatar y galería
-- [docs/INTEGRACION-TELEGRAM.md](docs/INTEGRACION-TELEGRAM.md) — bot de Telegram, MCP, vinculación y reportes
-- [CONTRIBUTING.md](CONTRIBUTING.md) — normas de contribución y flujo de trabajo
+- [`SISTEMA.md`](infra-docs/SISTEMA.md) — qué es, alcance, stack y estado actual.
+- [`REQUISITOS.md`](infra-docs/REQUISITOS.md) — reglas, actores, historias, RF y RNF.
+- [`ARQUITECTURA.md`](infra-docs/ARQUITECTURA.md) — componentes, datos, API y despliegue.
+- [`PRODUCTO.md`](infra-docs/PRODUCTO.md) — funcionalidad y UX.
+- [`OPERACION.md`](infra-docs/OPERACION.md) — entornos, SLO, backups y runbook.
+- [`SEGURIDAD.md`](infra-docs/SEGURIDAD.md) — amenazas, RBAC, legal y derechos.
+- [`RAG.md`](infra-docs/RAG.md) — asistentes, fuentes y evaluación.
+- [`ADR/`](infra-docs/ADR/README.md) — decisiones arquitectónicas.
+
+Otros puntos de entrada:
+
+- [`MEMORY.md`](MEMORY.md) — identidad, reglas contractuales y mapa de memoria.
+- [`memory/prj14-FalconSync.md`](memory/prj14-FalconSync.md) — bitácora del proyecto.
+- [`infra-docs/infra/`](infra-docs/infra/) — Nginx, PM2, despliegue y entorno.
+- [`infra-docs/openapi.yaml`](infra-docs/openapi.yaml) — contrato HTTP con estado por operación.
+- [`infra-docs/anexos/`](infra-docs/anexos/) — detalle técnico de apoyo.
+- [`infra-docs/archivo/`](infra-docs/archivo/) — documentos históricos con nota de reemplazo.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — normas de contribución y flujo de trabajo.
 
 ## Contribución
 

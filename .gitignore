@@ -14,6 +14,16 @@ blob-report/
 .env.*
 !.env.example
 !**/.env.example
+infra-docs/infra/env/*.env
+!infra-docs/infra/env/*.example
+
+# Certificados, llaves de firma y artefactos móviles pesados
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.apk
+*.aab
 
 # Medios subidos y documentos privados del backend (runtime; solo se versionan los .gitkeep)
 projects/backend/uploads/**
