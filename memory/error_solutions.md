@@ -18,6 +18,7 @@ el índice oficial; las entradas globales se conservan completas debajo.
 | 2026-11-26 | Backend | El RAG mezclaba «ciudad de Coro» con «Ciudad Deportiva» y respondía rutas con fragmentos tangenciales | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-11-27 | Backend | El bot de Telegram no inicia aunque `TELEGRAM_ENABLED=true` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-11-18 | Frontend | E2E de scroll del mapa intermitente en Edge headless | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
+| 2026-12-04 | Backend | El historial de conservación sin `eventId` provoca NG0955 en Angular 22 | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 
 ## Errores globales
 

@@ -198,3 +198,18 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
 - **Verificación:** `npm run telegram:start` desde la raíz mostró
   `Bot @Falconsync_bot en modo polling`; el MCP respondió `listar_rutas` (1 ruta) y
   `buscar_lugar_cercano` (Catedral a 3 m, Plaza Bolívar a 52 m).
+
+## El historial de conservación sin `eventId` provoca NG0955 en Angular 22
+
+- **Síntoma:** la consola de la SPA mostraba `NG0955` con claves vacías al abrir el detalle
+  de un reporte y de una inspección; los bucles `@for` recorrían el historial con
+  `track event.eventId` y todos los eventos compartían la clave `""`.
+- **Causa confirmada:** `getReport` y `getInspection` consultaban `DomainEvent` con un
+  `select` que omitía `eventId`. El campo existe en MongoDB, pero la respuesta HTTP no lo
+  incluía. El defecto era previo; Angular 22 lo hizo visible con la advertencia NG0955.
+- **Solución aplicada (2026-12-04):** agregar `eventId` al `select` de ambos historiales y
+  conservarlo también en `auditHistory` para el perfil de auditoría.
+- **Verificación:** suite backend 227/227; E2E de conservación 3/3 sin NG0955; build y
+  131 pruebas unitarias del frontend en verde.
+- **Prevención:** las pruebas de conservación ahora exigen `history[0].eventId` en la
+  respuesta del propietario, del inspector y del administrador.
