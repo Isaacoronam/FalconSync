@@ -96,6 +96,54 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
 
 - Aprobación del profesor para `db_prj14_falconsync` y `falconsync.atd-latam.com`.
 - Confirmación de las 5 reglas de gobernanza del monorepo.
-- Socket.IO y notificaciones en tiempo real: diseño aprobado, implementación pendiente.
+- Socket.IO y notificaciones en tiempo real: implementados para reportes; falta prueba de
+  carga y sala por inspección.
 - App Android Kotlin: solo esqueleto, sin compilación.
 - Contenido 360° real y cierre del flujo completo de conservación.
+
+## 2026-12-05 — Reportes moderados y tiempo real
+
+- Se clasificaron los 25 POI con `patrimonialStatus` y se sembraron 10 activos patrimoniales
+  enlazados a sus fichas (Catedral, casas, iglesias, plazas y Médanos).
+- El formulario web de reportes quedó con destino único, sin GPS y con adjuntos de imágenes o
+  PDF; el admin puede eliminar con motivo y restaurar desde la papelera.
+- Se implementaron notificaciones persistidas, ticket de 60 s, Socket.IO y correo best-effort
+  a inspectores y admins para reportes nuevos.
+- Chivito técnico queda disponible para admin, historiador e inspector; Telegram incorpora
+  `/tecnico` con validación de vínculo y capacidad.
+- Verificación ejecutada: `npm run verify` completo → 230/230 pruebas de backend,
+  131/131 de frontend, build de producción correcto y 51/51 E2E aprobadas (6 omitidas por
+  diseño). `npm audit --omit=dev` sin vulnerabilidades en backend ni frontend.
+- Pendientes: reportes histórico-documentales, corpus técnico aprobado, prueba de carga de
+  Socket.IO, sala por inspección y validación E2E del nuevo flujo de moderación.
+
+## 2026-12-05 — Curaduría 360° solo admin y catálogo patrimonial de solo lectura
+
+- Se retiró `panorama.publish` al historiador y la ruta `/curaduria/panoramas`; admin es el
+  único rol que crea, aprueba, publica y archiva panoramas 360°.
+- Se eliminó el formulario “Nuevo activo patrimonial” y `POST /api/heritage-assets`. El
+  catálogo de 10 activos se carga por seed oficial y queda de solo lectura.
+- Se retiró `asset.manage`; inspector y admin solo consultan activos. La designación
+  patrimonial no se declara desde la aplicación.
+- Decisión formal en [`ADR-012`](../infra-docs/ADR/ADR-012-curaduria-360-admin.md) y D-33.
+- Verificación ejecutada: `npm run verify` completo → 230/230 pruebas de backend, 131/131 de
+  frontend, build de producción correcto y 51/51 E2E aprobadas (6 omitidas por diseño).
+  El E2E de conservación se adaptó para usar la Catedral sembrada en lugar de crear un activo.
+- Pendiente de fase 2: bandeja de contenido del historiador, reportes histórico-documentales
+  y edición técnica auditada del catálogo.
+
+## 2026-12-06 — Mesa editorial del historiador
+
+- Se implementó `ContentProposal` y `/api/content`: propuestas sobre fichas publicadas con
+  snapshot, estados `draft`, `submitted`, `approved` y `rejected`, revisión por pares y
+  auditoría. El autor no puede aprobar su propia propuesta.
+- La aprobación aplica solo campos editoriales, actualiza `contentReviewedAt` y responde
+  `409 CONTENT_STALE` si la ficha cambió. Se ejecuta en una transacción con auditoría
+  obligatoria y notifica por Socket.IO/correo de forma best-effort.
+- La SPA incorpora `/contenido`, `/contenido/nuevo` y `/contenido/:id`, protegidas por
+  `historianGuard`; el header muestra «Contenido» solo al historiador.
+- Decisión formal en [`ADR-013`](../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md) y D-34.
+- Verificación ejecutada: `npm run verify` completo → 238/238 pruebas de backend, 135/135 de
+  frontend, build de producción correcto y 52/52 E2E aprobadas (6 omitidas por diseño).
+- Pendientes: reportes histórico-documentales, rebase automático de propuestas obsoletas,
+  edición técnica auditada del catálogo y prueba de concurrencia con dos revisores.

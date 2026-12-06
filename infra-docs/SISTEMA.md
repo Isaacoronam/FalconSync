@@ -22,9 +22,9 @@ Esa separación es la decisión de dominio que sostiene el resto del producto.
 |---|---|
 | Visitante | Descubrir Coro y Falcón, consultar lugares, recorrer 360° y preguntar a Chivito. |
 | Turista registrado (`user`) | Guardar perfil, hacer check-in, ganar insignias y aportar evidencia a reportes abiertos. |
-| Historiador (`historian`) | Mantener historia, fuentes y contenido editorial sin emitir diagnósticos técnicos. |
-| Inspector (`inspector`) | Triar reportes, inspeccionar, registrar hallazgos, proponer intervenciones y cerrar con evidencia. |
-| Administrador (`admin`) | Gestionar cuentas, roles, catálogo, fuentes, panoramas y auditoría sin inspeccionar por defecto. |
+| Historiador (`historian`) | Mantener historia, fuentes y contenido editorial sin emitir diagnósticos técnicos ni curar 360°. |
+| Inspector (`inspector`) | Triar reportes, inspeccionar activos existentes, registrar hallazgos, proponer intervenciones y cerrar con evidencia. |
+| Administrador (`admin`) | Gestionar cuentas, roles, catálogo oficial, fuentes, curaduría 360° y auditoría sin inspeccionar por defecto. |
 | Operador / soporte | Desplegar, respaldar, monitorear y recuperar el servicio. |
 
 ## 3. Alcance implementado
@@ -38,6 +38,7 @@ Esa separación es la decisión de dominio que sostiene el resto del producto.
 | 3 | Recorridos heredados, check-in por QR, geocerca e insignias por POI | Backend conservado; la UI de recorridos fue retirada |
 | 5 | Perfil privado, avatar, insignias y galería de fotos | Implementado |
 | 6 | Conservación, evidencia privada y UI de reportes/inspecciones | Implementado; antimalware y retención definitiva pendientes |
+| 6.5 | Mesa editorial del historiador en `/contenido` | Implementado; reportes histórico-documentales pendientes |
 | Extra | Telegram vía MCP, Chivito, 360°, consentimiento legal | Implementado con límites documentados |
 
 ### Estado actual verificable
@@ -48,9 +49,9 @@ Esa separación es la decisión de dominio que sostiene el resto del producto.
 - **RAG:** 21 fuentes y 594 fragmentos en la base local al 2026-11-30, etiqueta
   `2026-11-30.3`. El asistente turístico está disponible si el corpus existe; el técnico sigue
   cerrado.
-- **Último baseline completo registrado (2026-11-28):** 214/214 backend, 130/130 frontend,
-  build correcto y 50 E2E aprobadas + 6 omitidas por diseño. El 2026-11-30 se añadieron 25 POI
-  y 23 escenas, con suites parciales; no hay una cifra global nueva de backend.
+- **Último baseline completo registrado (2026-12-06):** 238/238 backend, 135/135 frontend,
+  build correcto y 52 E2E aprobadas + 6 omitidas por diseño. Incluye la mesa editorial del
+  historiador, conservación y la curaduría 360° de admin.
 - **CI remoto:** no se declara verde. El workflow está preparado y se reprodujo en local.
 - **Pentesting:** el procedimiento existe, pero no se ejecutó por falta de herramientas y
   autorización.
@@ -112,7 +113,8 @@ prj14-FalconSync/
 
 ## 7. Lo que no está implementado
 
-- Socket.IO y notificaciones en tiempo real: diseño aprobado, sin dependencia ni servidor.
+- Reportes histórico-documentales del historiador y notificaciones de inspección. La mesa
+  editorial de fichas ya está implementada y no cubre esos reportes.
 - App Android Kotlin: solo esqueleto de carpetas.
 - Recuperación de contraseña, MFA, exportación de datos y cambio de correo.
 - Antimalware para evidencia y retención definitiva.

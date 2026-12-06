@@ -23,15 +23,17 @@ projects/backend/
 │   ├── auth/                 # Registro, sesión y contraseña (/api/auth)
 │   ├── check-ins/            # Check-in por QR y geocerca (/api/check-ins)
 │   ├── conservation/         # Activos, reportes, inspecciones e intervenciones (/api)
+│   ├── content/              # Mesa editorial del historiador (/api/content)
 │   ├── evidence/             # Evidencia privada de conservación (/api/evidence)
 │   ├── locations/            # Catálogo público de POI (/api/locations)
+│   ├── realtime/             # Ticket Socket.IO y notificaciones propias (/api/realtime)
 │   ├── uploads/              # Imágenes públicas de POI (/api/uploads)
 │   └── users/                # Perfil privado, avatar y fotos de check-in (/api/profile)
-├── microservices/            # Capa de servicios de negocio e infraestructura (monolito modular, sin procesos separados)
+├── microservices/            # Servicios de negocio, evidencia, RAG, Telegram, MCP y tiempo real
 ├── databases/                # Conexión (db.js) y modelos Mongoose (models/)
 ├── middlewares/              # Autenticación, errores, origen, límites de peticiones y carga de archivos
 ├── helpers/                  # Configuración (env.js, falcon.js), geografía, validación y HttpError
-├── seeders/                  # Carga idempotente de POI y aventuras
+├── seeders/                  # Carga idempotente de POI, activos patrimoniales y aventuras
 ├── scripts/                  # Utilidades de línea de comandos: administrador, QR, roles y backfills
 ├── test/                     # Pruebas node:test (ver ../../memory/architecture_decisions.md y memory/README.md)
 ├── uploads/                  # Archivos subidos en ejecución; no versionados
@@ -74,7 +76,9 @@ arranque incluye el PID de la instancia que queda escuchando.
 ```bash
 npm run dev          # servidor con recarga
 npm start            # servidor normal
-npm run seed         # inserta los POI ausentes (23 publicados)
+npm run seed         # inserta los POI ausentes (25 publicados) y aplica patrimonialStatus
+npm run seed:assets  # crea los 10 activos patrimoniales enlazados a sus POI
+npm run seed:assets:verify # comprueba activos, geometría y enlace al POI
 npm run seed:sync    # actualiza fichas, verificación y radios; conserva estado e isProvisional
 npm run seed:verify  # comprueba existencia, publicación y desviación de coordenadas
 npm run seed:adventures        # crea o actualiza la Ruta del Casco Histórico
@@ -144,6 +148,15 @@ Perfil privado (autenticado):
 - `POST /api/profile/avatar` (`multipart/form-data`, campo `image`)
 - `DELETE /api/profile/avatar`
 - `GET /api/profile/check-ins/:checkInId/photo`
+
+Mesa editorial (solo `historian`; `content.edit` / `content.review`):
+
+- `GET /api/content?scope=mine|review&status=&page=&limit=`
+- `GET /api/content/targets?q=` y `GET /api/content/targets/:id`
+- `GET /api/content/:id`
+- `POST /api/content` (crea un borrador con snapshot)
+- `PATCH /api/content/:id`, `POST /api/content/:id/submit` y `POST /api/content/:id/review`
+  con `If-Match`; el autor no revisa su propia propuesta.
 
 Asistente técnico (capacidad `assistant.inspection`):
 

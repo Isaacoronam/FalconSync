@@ -15,3 +15,19 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
   sin depender del reparto de eventos de la rueda.
 - **Verificación:** `playwright test e2e/map.spec.ts --repeat-each=3` pasó 3/3 y
   `npm run verify` terminó con 19/19 E2E el 2026-11-18.
+
+## El envío de una propuesta nueva no era visible y el aviso se perdía al navegar
+
+- **Síntoma:** en `/contenido/nuevo` solo aparecía «Guardar borrador»; el botón «Guardar y
+  enviar a revisión» no se renderizaba. Después de corregirlo, el aviso «Propuesta enviada»
+  desaparecía al navegar a `/contenido/:id`.
+- **Causa confirmada:** `canSubmit()` exigía `proposal !== null`, pero en el modo nuevo la
+  propuesta todavía no existe. El aviso se guardaba solo en el estado del componente que la
+  navegación destruía.
+- **Solución aplicada:** `canSubmit()` se basa en `canEdit()` y admite el modo nuevo;
+  `saveDraft(false)` crea el borrador sin navegar, el envío se completa y luego se navega con
+  `?aviso=enviada`; `ngOnInit` lee el parámetro y muestra el aviso en el componente nuevo.
+- **Verificación:** `npm run e2e -- e2e/content.spec.ts` → 1/1; el flujo verifica el aviso, el
+  estado «En revisión», la aprobación por otro historiador y la ficha pública actualizada.
+- **Prevención:** el E2E recorre el alta, el envío, la revisión y la aplicación; la condición
+  de envío cubre explícitamente el modo nuevo.

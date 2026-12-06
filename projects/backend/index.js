@@ -15,6 +15,7 @@ import authRoutes from './api/auth/authRoutes.js';
 import checkInRoutes from './api/check-ins/checkInRoutes.js';
 import channelRoutes from './api/channels/telegramRoutes.js';
 import conservationRoutes from './api/conservation/conservationRoutes.js';
+import contentRoutes from './api/content/contentRoutes.js';
 import evidenceRoutes from './api/evidence/evidenceRoutes.js';
 import locationRoutes from './api/locations/locationRoutes.js';
 import panoramaRoutes from './api/panoramas/panoramaRoutes.js';
@@ -66,6 +67,7 @@ export function createApp() {
   app.use('/api/assistant', assistantRoutes);
   app.use('/api/check-ins', checkInRoutes);
   app.use('/api/channels', channelRoutes);
+  app.use('/api/content', contentRoutes);
   app.use('/api', conservationRoutes);
   app.use('/api/evidence', evidenceRoutes);
   app.use('/api/locations', locationRoutes);

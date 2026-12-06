@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.2 |
-| Fecha | 2026-12-04 |
-| Estado | Línea base actualizada; D-09 a D-17 aceptadas; D-18 a D-23 pendientes o parciales; Socket.IO aprobado como diseño pero no implementado |
+| Versión | 1.3 |
+| Fecha | 2026-12-05 |
+| Estado | Línea base actualizada; D-09 a D-17 aceptadas; D-18 a D-23 pendientes o parciales; Socket.IO y notificaciones implementados; reportes histórico-documentales pendientes |
 | Autoridad | [`SISTEMA.md`](./SISTEMA.md), [`ADR/README.md`](./ADR/README.md) y decisiones del responsable del proyecto |
 | Documentos relacionados | [`ARQUITECTURA.md`](./ARQUITECTURA.md), [`PRODUCTO.md`](./PRODUCTO.md), [`SEGURIDAD.md`](./SEGURIDAD.md), [`OPERACION.md`](./OPERACION.md), [`RAG.md`](./RAG.md), [`openapi.yaml`](./openapi.yaml), [`anexos/RBAC.md`](./anexos/RBAC.md), [`anexos/MODELO-DATOS.md`](./anexos/MODELO-DATOS.md), [`anexos/CASOS-USO.md`](./anexos/CASOS-USO.md), [`anexos/WIREFRAMES.md`](./anexos/WIREFRAMES.md), [`anexos/360.md`](./anexos/360.md), [`ADR/README.md`](./ADR/README.md) |
 
@@ -17,9 +17,9 @@
 FALCONSYNC debe permitir que un visitante consulte el patrimonio y la oferta turística de
 Coro, que el personal autorizado reporte daños, que un inspector gestione el ciclo de
 conservación y que un administrador gobierne cuentas y configuración sin confundirse con un
-inspector. La visita 360° es obligatoria. Socket.IO está aprobado como diseño (ADR-004), pero
-no está implementado; las notificaciones en tiempo real son una brecha de implementación, no
-una duda de alcance.
+inspector. La visita 360° es obligatoria. Socket.IO está implementado para notificaciones de
+reportes y cambios de estado (ADR-004); los reportes histórico-documentales del historiador
+quedan para una entrega posterior.
 
 ### Incluido
 
@@ -32,7 +32,8 @@ una duda de alcance.
 - Dominio de conservación: activo patrimonial, reporte, inspección, hallazgo, intervención,
   evidencia y eventos de dominio.
 - Evidencia privada, con hash, acceso auditado y retención.
-- Notificaciones persistentes y Socket.IO (diseño aprobado; implementación pendiente).
+- Notificaciones persistentes y Socket.IO implementados para reportes; la recuperación por
+  cursor y el correo best-effort están cubiertos por pruebas.
 - Asistentes RAG técnico y turístico, con citas y abstención.
 - Visita 360° con derechos, hotspots, fallback y accesibilidad.
 - Identidad visual FALCONSYNC y accesibilidad WCAG 2.2 AA.
@@ -58,11 +59,11 @@ una duda de alcance.
 | Actor | Descripción | Autenticación |
 |---|---|---|
 | Visitante | Consulta catálogo, mapa, fichas y visita 360°. | No |
-| `user` / Turista | Se registra, consulta, hace check-in y reporta daños. | Sí |
-| `historian` / Historiador | Mantiene historia, fuentes y contenido editorial; revisa contenido. | Sí |
-| `inspector` / Inspector | Triaja reportes, inspecciona, propone hallazgos e intervenciones. | Sí |
+| `user` / Turista | Se registra, consulta, hace check-in y aporta evidencia a reportes abiertos. | Sí |
+| `historian` / Historiador | Mantiene historia, fuentes y contenido editorial; revisa contenido; no cura 360°. | Sí |
+| `inspector` / Inspector | Triaja reportes, inspecciona activos existentes, propone hallazgos e intervenciones. | Sí |
 | Inspector revisor | Inspector con capacidad de revisión asignada a una inspección concreta. | Sí |
-| `admin` / Administrador | Gestiona cuentas, roles, configuración no secreta y auditoría. | Sí |
+| `admin` / Administrador | Gestiona cuentas, roles, catálogo oficial, curaduría 360° y auditoría. | Sí |
 | Operador / Soporte | Opera despliegue, backups, monitoreo y soporte; no es un rol de producto. | Fuera de la API de producto |
 | Autoridad patrimonial | Autoriza el piloto y valida contenido; no opera el sistema. | Fuera del sistema |
 | Proveedor externo | LLM, embeddings o búsqueda externa; recibe solo el contexto permitido. | Credencial de servicio |
@@ -91,7 +92,7 @@ una duda de alcance.
 |---|---|
 | RN-01 | Los roles de producto son `user`, `historian`, `inspector` y `admin`; el catálogo se limita a esos cuatro valores. |
 | RN-02 | “Turista” es la etiqueta visible de `user`; no se crea un rol `tourist` separado. |
-| RN-03 | El historiador no aprueba diagnósticos técnicos ni cierra inspecciones. El inspector no gestiona cuentas ni publica contenido editorial. El administrador no inspecciona por defecto. |
+| RN-03 | El historiador no aprueba diagnósticos técnicos, no cierra inspecciones y no cura panoramas 360°. El inspector no gestiona cuentas, no publica contenido editorial y no crea activos patrimoniales. El administrador no inspecciona por defecto. |
 | RN-04 | El último administrador activo no puede degradarse ni desactivarse. Ningún administrador puede autodegradarse. |
 | RN-05 | Todo cambio de rol o estado revoca las sesiones del afectado, incrementa `tokenVersion` y se audita. |
 | RN-06 | Los reportes son solo para usuarios autenticados. Un reporte no es un diagnóstico. |
@@ -109,7 +110,7 @@ una duda de alcance.
 | RN-18 | La guía turística puede usar fuentes externas, incluidas redes sociales, con etiqueta de confianza, fecha y enlace. |
 | RN-19 | El documento UNESCO 100777 es un informe histórico de 2008; no acredita el estado actual. El estado actual sale de informes recientes y de las inspecciones propias. |
 | RN-20 | No todo POI del Casco Histórico es UNESCO. `unescoStatus` se registra explícitamente y no se etiqueta automáticamente. |
-| RN-21 | Un panorama 360° solo se publica con autoría, licencia, créditos, checksum y estado aprobado. Los panoramas de inspección no se exponen en la API turística. |
+| RN-21 | Un panorama 360° solo se publica con autoría, licencia, créditos, checksum y estado aprobado. La curaduría 360° es exclusiva de admin; el historiador no la ejerce. Los panoramas de inspección no se exponen en la API turística. |
 | RN-22 | Un POI turístico no patrimonial se presenta como tal: no usa lenguaje de patrimonio ni de conservación, y su clasificación se registra por POI y por fuente. La etiqueta `unesco` no prueba pertenencia al bien (D-24). |
 | RN-26 | El check-in turístico y el reporte de conservación son flujos separados. |
 | RN-23 | Las reglas de publicación de POI se mantienen: no se publica un POI provisional ni sin fecha de verificación de coordenadas. |
@@ -182,7 +183,12 @@ una duda de alcance.
 | RF-12 | Enlazar opcionalmente un activo con un POI; no todo POI es activo ni toda edificación es POI. | Alta | HU-10 |
 | RF-13 | Registrar `unescoStatus` explícito y no etiquetar automáticamente todo el Casco Histórico como UNESCO. | Alta | HU-15 |
 | RF-14 | Mantener índices por tipo, estado, `unescoStatus` y ubicación. | Media | HU-16 |
-| RF-15 | Permitir que el historiador enlace fuentes y contenido editorial al activo sin modificar datos técnicos. | Media | HU-06 |
+| RF-15 | Permitir que el historiador proponga cambios editoriales sobre una ficha publicada, con snapshot, revisión por pares y aplicación auditada. | Alta | HU-06 |
+| RF-100 | Crear una propuesta editorial sobre un POI publicado con `baseSnapshot` y campos propuestos, sin modificar datos técnicos. | Alta | HU-06 |
+| RF-101 | Editar y enviar la propuesta propia; el autor no puede aprobar ni rechazar su propuesta. | Alta | HU-06 |
+| RF-102 | Aprobar o rechazar con otro historiador; la aprobación aplica solo campos editoriales y actualiza `contentReviewedAt`. | Alta | HU-06 |
+| RF-103 | Rechazar la aprobación con `409 CONTENT_STALE` si la ficha cambió desde el snapshot. | Alta | HU-06 |
+| RF-104 | Notificar por Socket.IO/correo y auditar las transiciones de la mesa editorial. | Media | HU-06 |
 
 ### 6.3 Reportes e inspecciones
 
@@ -236,6 +242,11 @@ una duda de alcance.
 | RF-50 | Soportar `ack`, deduplicación, límite de conexiones y frecuencia. | Media | HU-17 |
 | RF-51 | Documentar una instancia o clúster con sesiones pegajosas y adaptador Redis. | Media | HU-24 |
 | RF-52 | Configurar Nginx para `Upgrade` y `Connection` con timeout mayor que el heartbeat. | Media | HU-24 |
+
+**Estado 2026-12-05:** RF-44 a RF-45, RF-47 a RF-49, RF-51 y RF-52 están implementados y
+cubiertos por `test/realtime.test.js`. RF-46 implementa salas `user:<id>` y `role:<role>`; la
+sala por inspección queda pendiente. RF-50 limita conexiones y tamaño, pero el `ack` explícito
+y la telemetría de frecuencia quedan pendientes.
 
 ### 6.6 RAG y asistentes
 
@@ -341,7 +352,7 @@ una duda de alcance.
 | RN | HU | RF / RNF |
 |---|---|---|
 | RN-01, RN-02 | HU-03, HU-06, HU-08, HU-19 | RF-02, RF-10, RNF-18 |
-| RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20 | RF-03, RF-23, RF-24, RF-73, RF-74 |
+| RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20 | RF-03, RF-15, RF-23, RF-24, RF-73, RF-74, RF-100 a RF-104 |
 | RN-04, RN-05 | HU-19 | RF-05, RF-06, RF-07, RF-08 |
 | RN-06, RN-07 | HU-04, HU-05, HU-08, HU-30 | RF-16, RF-17, RF-18, RF-30, RF-99 |
 | RN-08, RN-09, RN-10 | HU-12, HU-13, HU-14 | RF-21, RF-23, RF-24, RF-26, RF-27 |

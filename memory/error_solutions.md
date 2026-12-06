@@ -19,6 +19,10 @@ el índice oficial; las entradas globales se conservan completas debajo.
 | 2026-11-27 | Backend | El bot de Telegram no inicia aunque `TELEGRAM_ENABLED=true` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-11-18 | Frontend | E2E de scroll del mapa intermitente en Edge headless | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
 | 2026-12-04 | Backend | El historial de conservación sin `eventId` provoca NG0955 en Angular 22 | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-05 | Backend | La suite de evidencia esperaba 403 y el nuevo permiso devuelve 404 | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-06 | Frontend | El envío de una propuesta nueva no era visible y el aviso se perdía al navegar | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
+| 2026-12-06 | Backend | `structure.test.js` no reconocía el módulo `api/content` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-06 | Backend | La eliminación de cuenta devolvía 429 al repetir la suite completa | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 
 ## Errores globales
 

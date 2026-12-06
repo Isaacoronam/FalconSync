@@ -213,3 +213,43 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
   131 pruebas unitarias del frontend en verde.
 - **Prevención:** las pruebas de conservación ahora exigen `history[0].eventId` en la
   respuesta del propietario, del inspector y del administrador.
+
+## La suite de evidencia esperaba 403 y el nuevo permiso devuelve 404
+
+- **Síntoma:** `test/evidence.test.js` falló con `404 !== 403` al listar la evidencia de
+  un reporte ajeno como admin, después de añadir `report.evidence.attach`.
+- **Causa confirmada:** el test esperaba el rechazo en la ruta por capacidad
+  (`403 FORBIDDEN`); al conceder la capacidad de adjuntar al propio reporte, la ruta deja
+  pasar y el servicio responde `404` para no revelar la existencia de un recurso ajeno.
+- **Solución aplicada:** se actualizó la expectativa a `404` y se documentó que el admin
+  solo lista evidencia de sus propios reportes.
+- **Verificación:** `node --test --test-concurrency=1 test/evidence.test.js` → 3/3.
+- **Prevención:** la regla de recurso (404 antes que 403) queda en `RBAC.md` y la prueba
+  cubre el caso de admin.
+
+## `structure.test.js` no reconocía el módulo `api/content`
+
+- **Síntoma:** la suite de estructura falló con `content` como módulo no registrado en
+  `api/`.
+- **Causa confirmada:** `API_MODULES` es una lista estática que se usa como allowlist; el
+  nuevo módulo no se añadió al crear `api/content/`.
+- **Solución aplicada:** agregar `content` a `API_MODULES` y documentar el módulo en la
+  decisión local y en `ARQUITECTURA.md`.
+- **Verificación:** `node --test --test-concurrency=1 test/structure.test.js` → 5/5.
+- **Prevención:** al crear un módulo en `api/`, actualizar `API_MODULES`, la memoria local y
+  la documentación de arquitectura.
+
+## La eliminación de cuenta fallaba con 429 al repetir la suite completa
+
+- **Síntoma:** `accountDeletion.test.js` esperaba `401` al intentar entrar con una cuenta
+  eliminada y recibía `429`; aislado pasaba, pero la suite completa fallaba de forma
+  intermitente.
+- **Causa confirmada:** `LoginAttempt` conserva el bloqueo progresivo por correo y la prueba
+  no lo incluía en su limpieza `beforeEach`; los intentos fallidos se acumulaban entre
+  corridas contra la misma base de pruebas.
+- **Solución aplicada:** añadir `LoginAttempt` a `USER_COLLECTIONS` para borrar el estado
+  efímero de throttle antes y después de cada prueba.
+- **Verificación:** `node --test --test-concurrency=1 test/accountDeletion.test.js` → 4/4 y
+  `npm run verify` → 237/237 en backend.
+- **Prevención:** la limpieza de pruebas incluye el estado de seguridad efímero que no es
+  contenido del usuario.

@@ -21,9 +21,9 @@
 |---|---|---|
 | Visitante | Sin sesión | `assistant.tourist` con rate limit; lectura pública; 360 publicado. |
 | Turista | `user` | `report.evidence.contribute`, `notification.read.own`, `realtime.connect`. No crea reportes, no consulta su historial y no lee evidencia de terceros. |
-| Historiador | `historian` | `content.edit`, `content.review`, `source.read`, consulta del asistente técnico; no confirma severidad ni cierra inspecciones. |
-| Inspector | `inspector` | `report.read.all`, `report.triage`, `inspection.create`, `inspection.execute`, `inspection.review`, `inspection.close`, `finding.propose`, `finding.confirm`, `intervention.propose`, `intervention.verify`, `asset.manage` (propuesto). |
-| Administrador | `admin` | `account.manage`, `audit.read`, `source.manage`, `panorama.manage`, `asset.manage` (propuesto); no inspecciona por defecto. |
+| Historiador | `historian` | `content.edit`, `content.review`, `source.read`, consulta del asistente técnico; no confirma severidad, no inspecciona ni cura 360°. |
+| Inspector | `inspector` | `report.read.all`, `report.triage`, `inspection.create`, `inspection.execute`, `inspection.review`, `inspection.close`, `finding.propose`, `finding.confirm`, `intervention.propose`, `intervention.verify`, `asset.read`. No crea activos. |
+| Administrador | `admin` | `account.manage`, `audit.read`, `source.manage`, `panorama.manage`, `panorama.publish`, `asset.read`; no inspecciona por defecto. |
 | Operador | Fuera de la API | Despliegue, backups, monitoreo y scripts. |
 | Autoridad patrimonial | Fuera del sistema | Autoriza piloto y valida contenido. |
 
@@ -58,8 +58,9 @@ Reglas de separación:
 | UC-16 | Ver una visita 360° | Visitante | HU-02, RF-67 a RF-70 |
 | UC-17 | Registrar y versionar fuentes RAG | Admin (historiador en consulta) | HU-23, RF-53 a RF-55 |
 | UC-18 | Reconstruir la proyección de conservación | Operador | RN-11, RF-28 |
-| UC-19 | Gestionar activos patrimoniales | Inspector / admin con `asset.manage` | HU-10, RF-11, RF-12 |
+| UC-19 | Consultar el catálogo patrimonial oficial | Público / personal con `asset.read` | HU-10, RF-11, RF-12 |
 | UC-20 | Aportar evidencia a un reporte del personal | Turista | HU-30, RF-99 |
+| UC-21 | Proponer y revisar contenido editorial | Historiador | HU-06, RF-15, RF-100 a RF-104 |
 
 ## 3. Casos detallados
 
@@ -553,29 +554,28 @@ Alternativas:
 - Error de datos: se detiene y no aplica cambios.
 - Sin backup: no se ejecuta `--apply`.
 
-### UC-19 — Gestionar activos patrimoniales
+### UC-19 — Consultar el catálogo patrimonial oficial
 
 | Campo | Valor |
 |---|---|
-| Actor | Inspector o admin con `asset.manage` (D-16 propuesto) |
-| Capacidad | `asset.manage` para escribir; `asset.read` para consultar |
-| Precondiciones | Cuenta activa; código único; fuente documental cuando se declare `unescoStatus`. |
-| Resultado | Activo en `draft` o `active`, enlazado o no a un POI. |
+| Actor | Público para `asset.read`; operador para la importación oficial |
+| Capacidad | `asset.read` para consultar; importación por `seedHeritageAssets.js` o CLI |
+| Precondiciones | Catálogo cargado desde una fuente oficial; activos con geometría si están activos. |
+| Resultado | Consulta de activos activos; no existe alta libre desde la web. |
 
 Flujo principal:
 
-1. `POST /api/heritage-assets` con código, nombre, tipo, estado, geometría y enlace opcional
-   a un POI.
-2. El servidor valida el código, el tipo, la geometría y la fuente de `unescoStatus`.
-3. Crea el activo en `draft`; si se solicita `active`, exige geometría y estado válido.
-4. Registra `asset.created` y devuelve `201` con `ETag`.
-5. `PATCH /api/heritage-assets/:id` actualiza metadatos o archiva; no cambia inspecciones.
-6. `GET /api/heritage-assets` lista el inventario según capacidad.
+1. El operador actualiza `seedHeritageAssets.js` con la fuente oficial y ejecuta
+   `npm run seed:assets`.
+2. El seed valida código, tipo, geometría, `sourceRefs` y enlace al POI.
+3. `GET /api/heritage-assets` lista los activos activos para el personal y el público.
+4. El inspector selecciona un activo existente al crear una inspección o un reporte.
+5. Si falta un activo, el inspector registra un hallazgo o solicitud de inventario; no lo crea.
 
 Alternativas:
 
-- Código duplicado: `409 DUPLICATE_KEY`.
-- `unescoStatus=inscribed` sin `sourceRefs`: `400 VALIDATION_ERROR`.
+- Activo inexistente: se abre una solicitud de inventario; no se inventa desde la UI.
+- `unescoStatus=inscribed` sin `sourceRefs`: el seed lo rechaza.
 - Activo archivado: no admite nuevas inspecciones.
 - Un POI sin activo sigue siendo un POI turístico; no se crea patrimonio por conveniencia.
 - El admin gestiona inventario, pero no inspecciona por su rol.
@@ -617,6 +617,44 @@ Alternativas:
 Postcondiciones: la evidencia queda privada, asociada al reporte y visible solo para el
 reportante original, los inspectores autorizados y la auditoría de metadatos. El turista no
 conserva historial de reportes ni acceso a la evidencia existente.
+
+### UC-21 — Proponer y revisar contenido editorial
+
+| Campo | Valor |
+|---|---|
+| Actor | Historiador autor y otro historiador revisor |
+| Capacidad | `content.edit` para crear, editar y enviar; `content.review` para aprobar o rechazar |
+| Precondiciones | Sesión activa; POI publicado; cuenta con rol `historian`; propuesta en el estado correcto. |
+| Resultado | Propuesta aplicada a la ficha con auditoría, o rechazada con comentario. |
+
+Flujo principal:
+
+1. El autor abre `/contenido/nuevo`, selecciona una ficha publicada y edita solo campos
+   editoriales: periodo, historia, qué es, datos de interés, información para visitantes,
+   fuentes y citas.
+2. `POST /api/content` guarda un borrador con `baseSnapshot` y `proposed`.
+3. El autor revisa el diff y pulsa “Guardar y enviar a revisión”; el servicio exige cambios
+   reales, resumen ≥ 10 y `If-Match`.
+4. La propuesta pasa a `submitted`; se notifica a los demás historiadores.
+5. Otro historiador abre la propuesta en “Por revisar”, compara la ficha actual con la
+   propuesta y escribe un comentario.
+6. `POST /api/content/:id/review` con `approve` aplica los campos editoriales a `Location`,
+   actualiza `contentReviewedAt`, deja auditoría y notifica al autor.
+7. El autor consulta el resultado y la ficha pública muestra el contenido aprobado.
+
+Alternativas:
+
+- El revisor rechaza con un comentario ≥ 10: la propuesta queda `rejected`, la ficha no
+  cambia y el autor puede editarla para reabrirla.
+- El autor intenta revisar su propia propuesta: `403 SELF_REVIEW_FORBIDDEN`.
+- La ficha cambió desde el snapshot: `409 CONTENT_STALE` con los campos afectados.
+- La propuesta no introduce cambios: `409 NO_CONTENT_CHANGES`.
+- Versión desactualizada: `409 VERSION_CONFLICT`; falta `If-Match`: `428 VERSION_REQUIRED`.
+- Admin o inspector intentan acceder: `403 FORBIDDEN`.
+
+Postcondiciones: la ficha conserva sus datos técnicos; solo cambian los campos editoriales
+aprobados. La propuesta conserva el snapshot y el historial de revisión; `AuditLog` registra
+la transición y el autor recibe una notificación.
 
 ## 4. Secuencias
 
@@ -895,22 +933,21 @@ sequenceDiagram
     SPA->>SPA: mueve cámara o navega a la escena
 ```
 
-### S-10 — Alta de activo patrimonial
+### S-10 — Consulta e importación del catálogo patrimonial
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor A as Inspector o admin
+    actor A as Público o personal
+    participant OP as Operador
     participant API as API Express
     participant DB as MongoDB
-    participant EV as DomainEvent
 
-    A->>API: POST /api/heritage-assets (Idempotency-Key)
-    API->>API: authorize(asset.manage)
-    API->>API: validate code, type, geometry, unesco source
-    API->>DB: insert HeritageAsset (draft/active)
-    API->>EV: insert asset.created
-    API-->>A: 201 HeritageAsset + ETag
+    OP->>DB: seedHeritageAssets.js con fuente oficial
+    OP->>DB: valida código, tipo, geometría y sourceRefs
+    A->>API: GET /api/heritage-assets
+    API->>DB: find({ status: 'active', deletedAt: null })
+    API-->>A: 200 activos del catálogo
 ```
 
 ## 5. Contrato de errores estables
@@ -995,6 +1032,7 @@ El sobre es siempre:
 | UC-17 | Derechos; checksum; versión; retiro. | Integración. |
 | UC-18 | Dry-run; apply; idempotencia; backup. | Script + operación. |
 | UC-19 | Código único; UNESCO con fuente; archivado; admin sin inspección. | Integración. |
+| UC-21 | Crear, editar, enviar, aprobar y rechazar; autor no revisa; ficha cambiada. | Integración + E2E. |
 
 ## 7. Trazabilidad y pendientes
 

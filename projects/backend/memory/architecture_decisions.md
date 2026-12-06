@@ -15,3 +15,68 @@ y el despliegue del backend.
 - **Consecuencias:** los comandos de PM2 se ejecutan desde la raíz con la ruta de
   `infra-docs`; el backend no necesita PM2 para desarrollo.
 - **Enlaces:** [`../../../infra-docs/infra/pm2/ecosystem.config.cjs`](../../../infra-docs/infra/pm2/ecosystem.config.cjs).
+
+## 2026-12-05 — Reportes moderados, activos patrimoniales y notificaciones
+
+- **Contexto:** el formulario web pedía GPS, no había activos sembrados, el historiador no
+  podía adjuntar evidencia a su reporte y el admin no podía retirar reportes. Socket.IO
+  seguía en diseño.
+- **Decisión:** clasificar los POI con `patrimonialStatus` según `CORPUS-POI.md`; sembrar
+  10 activos primarios enlazados; exigir un único destino por reporte; retirar el GPS del
+  formulario web; añadir `report.evidence.attach` y `report.delete`; implementar borrado
+  lógico con motivo y restauración; persistir `Notification` y emitir por Socket.IO con
+  ticket de 60 s; enviar correo best-effort a inspectores y admins.
+- **Alternativas:** etiquetar todo el casco como UNESCO (descartada por RN-20/D-24); borrado
+  físico (descartado por pérdida de trazabilidad); dar `evidence.upload` a todos los roles
+  (descartada para no ampliar el alcance de inspecciones).
+- **Consecuencias:** `api/realtime/` es un módulo nuevo registrado en `structure.test.js`;
+  el seed de activos exige un admin activo; el correo no revierte la creación del reporte;
+  los reportes histórico-documentales quedan para otra entrega.
+- **Enlaces:** [`../../infra-docs/ADR/ADR-004-tiempo-real.md`](../../infra-docs/ADR/ADR-004-tiempo-real.md),
+  [`../../infra-docs/anexos/RBAC.md`](../../infra-docs/anexos/RBAC.md),
+  [`seedHeritageAssets.js`](../seeders/seedHeritageAssets.js).
+
+## 2026-12-05 — Curaduría 360° solo admin y catálogo patrimonial sin alta libre
+
+- **Contexto:** `panorama.publish` pertenecía al historiador y el admin no podía publicar
+  panoramas turísticos. Además, `POST /api/heritage-assets` y `asset.manage` permitían a
+  inspector y admin declarar un activo desde la web, sin designación oficial.
+- **Decisión:** asignar `panorama.publish` a admin y retirarlo del historiador; retirar
+  `asset.manage` y el endpoint de alta de activos; conservar `GET /api/heritage-assets` como
+  catálogo de solo lectura cargado por seed o importación oficial. `panoramaService` mantiene
+  las validaciones de derechos, checksum, destino y auditoría.
+- **Alternativas:** mantener la separación editorial anterior (descartada por el documento
+  maestro y la decisión del responsable); permitir alta de activos con fuente obligatoria
+  (descartada por la misma razón).
+- **Consecuencias:** los tests de panorama usan admin para aprobar, publicar y archivar; los
+  tests de conservación, evidencia y tiempo real crean `HeritageAsset` directamente como
+  fixture; `POST /api/heritage-assets` desaparece del contrato OpenAPI; la edición técnica
+  del catálogo queda pendiente con versionado.
+- **Enlaces:** [`authorizationService.js`](../microservices/authorizationService.js),
+  [`conservationRoutes.js`](../api/conservation/conservationRoutes.js),
+  [`panoramaService.js`](../microservices/panorama/panoramaService.js),
+  [`ADR-012`](../../infra-docs/ADR/ADR-012-curaduria-360-admin.md).
+
+## 2026-12-06 — Mesa editorial con `ContentProposal` y revisión por pares
+
+- **Contexto:** `content.edit` y `content.review` existían en la matriz RBAC, pero no había
+  endpoints ni persistencia. El historiador no disponía de un flujo para corregir una ficha
+  publicada sin una edición administrativa sin revisión.
+- **Decisión:** crear `ContentProposal` con `baseSnapshot`, `proposed`, resumen, revisor y
+  estados `draft`, `submitted`, `approved` y `rejected`. Implementar `/api/content` con
+  `content.edit` para el autor y `content.review` para otro historiador. La aprobación aplica
+  solo campos editoriales, actualiza `contentReviewedAt`, exige `If-Match`, detecta fichas
+  cambiadas con `CONTENT_STALE` y se ejecuta en una transacción con auditoría obligatoria.
+- **Alternativas:** editar `Location` directamente (descartada por falta de revisión y
+  auditoría); permitir la autoaprobación (descartada por eliminar la revisión por pares);
+  reutilizar la cola de conservación (descartada por mezclar diagnósticos técnicos con
+  correcciones documentales).
+- **Consecuencias:** nueva colección `contentproposals` y módulo `api/content/`; `AuditLog`
+  admite acciones `content.*` y `Notification` admite `content.submitted` y
+  `content.reviewed`; `structure.test.js` registra el módulo; la aprobación requiere replica
+  set; las propuestas obsoletas deben rehacerse porque no hay rebase automático.
+- **Enlaces:** [`contentService.js`](../microservices/contentService.js),
+  [`ContentProposal.js`](../databases/models/ContentProposal.js),
+  [`contentRoutes.js`](../api/content/contentRoutes.js),
+  [`content.test.js`](../test/content.test.js),
+  [`ADR-013`](../../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md).

@@ -36,15 +36,19 @@ flowchart LR
 - Roles de usuario, historiador, inspector y administrador
 - Gestión administrativa de POI, estados y validaciones
 - Flujo de conservación: reportes, inspecciones, hallazgos, intervenciones y cierre
+- Mesa editorial del historiador: propuestas de contenido, revisión por pares y actualización auditada de fichas
+- Reportes con destino único (activo o POI), adjuntos de imágenes/PDF y borrado lógico moderado por admin
+- Notificaciones en tiempo real con Socket.IO, aviso persistido y correo a inspectores y admins
 - Evidencia privada con hash, autorización por recurso y acceso auditado
-- Visitas 360° con visor WebGL propio, hotspots, fallback y curaduría editorial
+- Visitas 360° con visor WebGL propio, hotspots, fallback y curaduría exclusiva de admin
+- Catálogo patrimonial de solo lectura, cargado por seed oficial; sin alta libre desde la web
 - Check-in por lugar con QR y geocerca
 - Celebración de check-in con Chivito y medallones de insignia por categoría
 - Perfil privado con avatar y galería de fotos
 - Insignias por visita y métricas de actividad
 - Auditoría de cambios y soporte para imágenes locales
-- Chivito, guía turístico con respuestas citadas (RAG semántico local), abstención honesta y sugerencias; apoyo técnico reservado y deshabilitado hasta aprobar su corpus
-- Canal de Telegram vía MCP: acceso desde el chat de `/guia`, guía y recorridos públicos; reportes de conservación con cuenta vinculada por código o deep link y avisos de cambio de estado
+- Chivito, guía turístico con respuestas citadas (RAG semántico local), abstención honesta y sugerencias; apoyo técnico para historiador, inspector y admin, cerrado hasta aprobar su corpus
+- Canal de Telegram vía MCP: acceso desde el chat de `/guia` y `/tecnico`, guía y recorridos públicos; reportes de conservación con cuenta vinculada por código o deep link y avisos de cambio de estado
 - Suite E2E con Playwright para validación continua
 
 ## Stack tecnológico
@@ -55,6 +59,7 @@ flowchart LR
 | Mapa | Leaflet 1.9.4 |
 | Backend | Node.js + Express 5 |
 | Base de datos | MongoDB 9 |
+| Tiempo real | Socket.IO 4 |
 | Autenticación | JWT + cookies HttpOnly |
 | Seguridad | bcryptjs, rate limiting, helmet |
 | Testing | Node test runner + Playwright |
@@ -209,6 +214,7 @@ npm --prefix projects/backend run dev
 El backend queda disponible en:
 
 - http://localhost:3000
+- Socket.IO en `http://localhost:3000/socket.io`
 
 ### Frontend
 
@@ -219,6 +225,9 @@ npm --prefix projects/frontend run start
 El frontend queda disponible en:
 
 - http://localhost:4200
+
+El proxy de desarrollo reenvía `/api` y `/socket.io` al backend. Si cambias el puerto del
+backend, actualiza `projects/frontend/proxy.conf.json`.
 
 ## Scripts útiles
 
@@ -262,6 +271,9 @@ reproducible en local, no CI remoto verde.
 También están disponibles tareas específicas para sembrar datos, publicar POI y generar QR:
 
 ```bash
+npm run seed
+npm run seed:assets
+npm run seed:assets:verify
 npm run seed:sync
 npm run publish:pois
 npm run qr:generate
@@ -271,6 +283,11 @@ npm run legal:anchor
 npm run legal:purge
 npm run audit:images
 ```
+
+`npm run seed` carga los POI y aplica `patrimonialStatus` según `CORPUS-POI.md`.
+`npm run seed:assets` crea los 10 activos patrimoniales iniciales enlazados a sus POI y
+requiere un administrador activo; puedes indicar otro actor con
+`node seeders/seedHeritageAssets.js --created-by=<correo>`.
 
 ## Documentación y memoria
 
@@ -303,3 +320,9 @@ Toda contribución debe seguir el flujo de trabajo publicado en [CONTRIBUTING.md
 ## Licencia
 
 Este proyecto se desarrolla con fines de aprendizaje, prototipado y entrega académica.
+
+El proyecto fue dirigido por el Ing. Leonel Cordova y su equipo de trabajo (FALCONSYNC GROUP):
+    - Isaac Martinez
+    - Luis Romero
+    -Ángel Villanueva
+    -Ángel Delmoral

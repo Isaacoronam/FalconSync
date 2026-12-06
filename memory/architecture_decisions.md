@@ -7,7 +7,7 @@ Decisión del 18 de noviembre de 2026. Se adopta la estructura obligatoria defin
 Estructura resultante:
 
 - Raíz: `AGENTS.md`, `MEMORY.md`, `context/` (`system_context.md`, `business_rules.md`, `api_contracts.md`), `memory/`, `infra-docs/`, `rag-context/`, `opencode.json`, `skills/` y `projects/`.
-- Backend: `api/` (`auth`, `users`, `uploads`, `adventures`, `check-ins`, `locations`, `conservation`, `evidence`, `panoramas`, `assistant`, `channels`, `sources`, `admin`), `assets/`, `bin/server.js`, `bin/mcpServer.js`, `bin/telegramBot.js`, `databases/`, `helpers/`, `logs/`, `microservices/` (incluye `mcp/` y `telegram/`), `middlewares/`, `public/`, `scripts/`, `seeders/`, `uploads/` (`images/`, `documents/`, `apks/`), `.env.example`, `index.js` y `package.json`.
+- Backend: `api/` (`auth`, `users`, `uploads`, `adventures`, `check-ins`, `locations`, `conservation`, `evidence`, `panoramas`, `assistant`, `channels`, `sources`, `admin`, `realtime`), `assets/`, `bin/server.js`, `bin/mcpServer.js`, `bin/telegramBot.js`, `databases/`, `helpers/`, `logs/`, `microservices/` (incluye `mcp/`, `telegram/` y `realtime/`), `middlewares/`, `public/`, `scripts/`, `seeders/`, `uploads/` (`images/`, `documents/`, `apks/`), `.env.example`, `index.js` y `package.json`.
 - Frontend: `src/app/{components,pages,services,models}` y `src/assets/`.
 - Mobile: `src/{screens,components,services,models}` y `package.json`.
 
@@ -57,11 +57,60 @@ Criterios:
 - El reporte de Playwright y `test-results` se publican como artefacto solo si el job falla, con retención de 7 días. El contenedor de Mongo se elimina con `if: always()`.
 - La ejecución remota no se declara verde hasta que exista una corrida autorizada en GitHub. La copia limpia local y `rs.initiate()` en un replica set desechable son evidencia de reproducibilidad, no de CI remoto.
 
+## 2026-12-05 — Curaduría 360° exclusiva de admin y catálogo patrimonial de solo lectura
+
+- **Contexto:** la implementación separaba la curaduría 360° entre admin (configuración) e
+  historiador (aprobación y publicación). Esa separación no está respaldada por el documento
+  maestro del proyecto, que asigna al historiador la curaduría de textos históricos. Además,
+  la pantalla de inspecciones permitía a inspector y admin crear un activo patrimonial con un
+  formulario libre, sin fuente oficial.
+- **Decisión:** la curaduría 360° completa es exclusiva de `admin`; se retira
+  `panorama.publish` al historiador, se elimina `/curaduria/panoramas` y se retira
+  `asset.manage` y `POST /api/heritage-assets`. El catálogo se carga con
+  `seedHeritageAssets.js` o un importador oficial y queda de solo lectura (`asset.read`).
+  El historiador conserva `content.edit`, `content.review` y `source.read` para su futura
+  bandeja editorial.
+- **Alternativas:** mantener al historiador como publicador 360° (descartada por contradecir
+  el documento maestro); permitir alta libre de activos con fuente obligatoria (descartada
+  porque la designación patrimonial no la otorga un formulario); conservar `/curaduria` como
+  alias (descartada para no duplicar rutas).
+- **Consecuencias:** los tests de panorama pasan a admin; los de conservación, evidencia y
+  tiempo real insertan activos directamente como fixtures; se retira `CAP-19`; se crea
+  `ADR-012` y se supersede D-16. La edición técnica del catálogo queda para una fase
+  posterior con versionado y auditoría.
+- **Enlaces:** [`ADR-012`](../infra-docs/ADR/ADR-012-curaduria-360-admin.md),
+  [`RBAC`](../infra-docs/anexos/RBAC.md), [`openapi.yaml`](../infra-docs/openapi.yaml).
+
+## 2026-12-06 — Mesa editorial del historiador con revisión por pares
+
+- **Contexto:** `content.edit` y `content.review` existían sin API ni pantalla. El historiador
+  no podía corregir una ficha publicada sin una edición administrativa sin flujo de revisión.
+- **Decisión:** crear `ContentProposal` con `baseSnapshot`, estados `draft`, `submitted`,
+  `approved` y `rejected`, y una API `/api/content` exclusiva del historiador. El autor no
+  revisa su propuesta; otro historiador con `content.review` la aprueba o rechaza. La
+  aprobación aplica solo campos editoriales, actualiza `contentReviewedAt`, exige que la ficha
+  no haya cambiado (`CONTENT_STALE`) y se ejecuta en una transacción con auditoría.
+- **Alternativas:** editar `Location` directamente (descartada por falta de revisión y
+  auditoría); autoaprobación (descartada por eliminar la revisión por pares); dar
+  `content.review` al admin (descartada para no ampliar su rol editorial).
+- **Consecuencias:** nueva colección y módulo `api/content/`; la SPA incorpora `/contenido`,
+  `/contenido/nuevo` y `/contenido/:id`; los reportes histórico-documentales siguen pendientes;
+  la edición técnica del catálogo continúa fuera de alcance.
+- **Enlaces:** [`ADR-013`](../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md),
+  [`RBAC`](../infra-docs/anexos/RBAC.md), [`openapi.yaml`](../infra-docs/openapi.yaml),
+  [`MODELO-DATOS`](../infra-docs/anexos/MODELO-DATOS.md).
+
 ## Índice de decisiones locales
 
 | Fecha | Decisión | Detalle |
 |---|---|---|
 | 2026-12-04 | Configuración PM2 canónica en `infra-docs` | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-05 | Reportes moderados, activos patrimoniales y notificaciones | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-05 | Reportes sin GPS, adjuntos y centro de notificaciones | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
+| 2026-12-05 | Curaduría 360° exclusiva de admin y catálogo de solo lectura | [ADR-012](../infra-docs/ADR/ADR-012-curaduria-360-admin.md) |
+| 2026-12-06 | Mesa editorial: `ContentProposal`, API y revisión por pares | [ADR-013](../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md) |
+| 2026-12-06 | Backend de la mesa editorial | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-06 | UI de la mesa editorial | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

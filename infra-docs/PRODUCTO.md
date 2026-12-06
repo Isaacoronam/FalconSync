@@ -16,9 +16,9 @@ inspección revisada y cerrada**. Un reporte abierto no cambia el estado públic
 |---|---|
 | Visitante | Ver catálogo, mapa, fichas, 360° y consultar a Chivito. |
 | `user` / Turista | Registrarse, verificar correo, consentir, iniciar sesión, editar perfil, hacer check-in, ganar insignias y aportar evidencia a reportes abiertos. |
-| `historian` | Editar y revisar contenido, gestionar fuentes y publicar panoramas. |
-| `inspector` | Triar reportes, inspeccionar, registrar hallazgos, proponer/verificar intervenciones y cerrar. |
-| `admin` | Gestionar cuentas, roles, catálogo, fuentes, panoramas y auditoría. No inspecciona por defecto. |
+| `historian` | Editar y revisar contenido histórico y gestionar fuentes. No inspecciona ni cura panoramas 360°. |
+| `inspector` | Triar reportes, inspeccionar activos existentes, registrar hallazgos, proponer/verificar intervenciones y cerrar. No crea activos. |
+| `admin` | Gestionar cuentas, roles, catálogo oficial, fuentes, curaduría 360° y auditoría. No inspecciona por defecto. |
 | Operador | Desplegar, respaldar, monitorear y recuperar el servicio. |
 
 ## 3. Capacidades vigentes
@@ -34,12 +34,14 @@ inspección revisada y cerrada**. Un reporte abierto no cambia el estado públic
 | Aventuras/recorridos | Parcial | Backend conservado por compatibilidad; la UI turística fue retirada. |
 | Panel administrativo | Implementado | POI, imágenes, usuarios, roles, auditoría, aventuras y QR. |
 | Conservación | Implementado | Activo, reporte, inspección, hallazgo, intervención y cierre. |
+| Catálogo patrimonial | Implementado | 10 activos cargados por seed oficial; sin alta libre desde la web. |
 | Evidencia privada | Implementado | Hash, acceso autorizado y auditoría; antimalware pendiente. |
 | Visitas 360° | Implementado | 23 escenas publicadas, hotspots, fallback y API. |
 | Chivito (RAG turístico) | Implementado | Respuestas extractivas con citas y abstención. |
 | Asistente técnico | Implementado, cerrado | No se abre hasta aprobar su corpus. |
 | Telegram/MCP | Implementado (MVP) | Guía, lugares, rutas, vinculación y reportes. |
-| Notificaciones en tiempo real | No implementado | Socket.IO es diseño, no código. |
+| Notificaciones en tiempo real | Implementado | Socket.IO con ticket de 60 s, notificación persistida y correo best-effort. |
+| Reportes moderados por admin | Implementado | Borrado lógico con motivo, papelera y restauración. |
 | App Android | No implementado | Solo esqueleto. |
 
 ## 4. Catálogo y mapa
@@ -117,12 +119,38 @@ Reporte recibido → triaje → aceptado → inspección → hallazgos → inter
 - El estado público se deriva de la última inspección revisada y cerrada.
 - La evidencia es privada, con SHA-256, acceso auditado y retención.
 - En producción, la subida de evidencia se bloquea si no hay antimalware.
+- El formulario web reporta sobre un único activo o POI, sin latitud, longitud ni precisión;
+  acepta hasta 10 imágenes JPEG/PNG/WebP o PDF de 10 MB.
+- El admin elimina reportes con motivo y los restaura desde la papelera; el borrado es lógico y
+  conserva evidencia, eventos e inspecciones.
+- El catálogo patrimonial se carga desde una fuente oficial con `seedHeritageAssets.js`; ni el
+  inspector ni el admin pueden declarar un activo nuevo desde la web.
+- Un reporte nuevo avisa por Socket.IO y correo a inspectores y admins activos; un cambio de
+  estado avisa al reportante.
+- La mesa editorial del historiador está implementada en `/contenido`: crea propuestas sobre
+  fichas publicadas, las envía a revisión y otro historiador las aprueba o rechaza. La
+  aprobación aplica solo campos editoriales, deja auditoría y detecta si la ficha cambió
+  (`CONTENT_STALE`). No se editan coordenadas, categorías ni datos de conservación.
+- El historiador no revisa su propia propuesta; la revisión por pares es obligatoria.
+
+Funciones previstas, en orden de prioridad:
+
+1. Reportes histórico-documentales del historiador (fuente faltante, fecha, atribución,
+   derechos o clasificación) con cola y revisión separadas de conservación.
+2. Detección de duplicados por POI/activo y categoría en los últimos días.
+3. Prioridad, antigüedad y SLA en la cola de triaje.
+4. Línea de tiempo con comentarios internos y exportación a PDF.
+5. Plantillas de inspección por tipo de activo y adjuntos por hallazgo.
+6. Centro de notificaciones con preferencias por correo.
+7. Panel de métricas de conservación para admin.
 
 ## 9. Visitas 360°
 
 - El visitante abre una escena desde `/?panorama=:id`; también existe `/panoramas`.
 - El visor es propio (WebGL), con hotspots, navegación por teclado y fallback estático.
 - Solo se publican panoramas aprobados, con autoría, licencia, créditos, checksum y fallback.
+- La curaduría 360° completa es exclusiva de admin: crear, editar, aprobar, publicar y archivar.
+  El historiador no accede al panel ni a la API administrativa de panoramas.
 - Los panoramas de inspección no se exponen en la API turística.
 - Hay 23 escenas publicadas; Plaza Bolívar y Teatro Armonía no tienen escena propia.
 - La escena de Plaza Bicentenario muestra personas y requiere revisión de derechos.
@@ -136,7 +164,9 @@ Reporte recibido → triaje → aceptado → inspección → hallazgos → inter
   con citas y abstención.
 - Si no hay evidencia, se abstiene con un motivo explícito; no inventa horarios, precios ni
   estados.
-- El asistente técnico está implementado pero cerrado hasta aprobar su corpus.
+- El asistente técnico está implementado pero cerrado hasta aprobar su corpus; la web lo
+  muestra a historiador, inspector y admin, y Telegram lo expone con `/tecnico` solo a una
+  cuenta vinculada con `assistant.inspection`.
 - La personalidad de Chivito no altera hechos, citas ni abstención.
 
 El detalle está en [`RAG.md`](RAG.md).
@@ -170,7 +200,7 @@ El detalle está en [`RAG.md`](RAG.md).
 - 11 imágenes sin alternativa acreditada.
 - Sin perfiles públicos ni moderación de fotos.
 - Sin recuperación de contraseña, MFA, exportación de datos ni cambio de correo.
-- Sin notificaciones en tiempo real.
+- Sin reportes histórico-documentales ni notificaciones de inspección.
 - Sin app Android.
 - Sin audio ni multilingüe.
 - Sin antimalware para evidencia.

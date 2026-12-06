@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
-  title: FALCONSYNC — API de conservación y evidencia
-  version: 0.2.0
+  title: FALCONSYNC — API de conservación, contenido y evidencia
+  version: 0.4.0
   description: |
     Contrato de las rutas implementadas del dominio de conservación, evidencia privada,
-    administración de cuentas, tiempo real, asistentes y visita 360°.
+    mesa editorial del historiador, administración de cuentas, tiempo real, asistentes y
+    visita 360°.
 
     **Estado:** las operaciones marcadas con `x-falconsync-status: implemented` existen en el
     código actual y se describen con sus rutas, cuerpos y envolturas reales. Las marcadas con
@@ -55,6 +56,8 @@ tags:
     description: Registro de fuentes RAG en solo lectura.
   - name: Panoramas
     description: Visita 360° pública.
+  - name: Content
+    description: Mesa editorial del historiador con revisión por pares.
   - name: Admin
     description: Administración de cuentas, accesos a evidencia y fuentes.
 security:
@@ -84,39 +87,6 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/HeritageAssetSummary'
-    post:
-      tags: [Assets]
-      summary: Crear un activo patrimonial
-      description: |
-        Requiere `asset.manage`. El código es único y no se reutiliza tras archivar.
-        `unescoStatus` se registra con fuente; no se deduce del nombre ni del POI.
-      operationId: createHeritageAsset
-      x-falconsync-status: implemented
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HeritageAssetCreate'
-      responses:
-        '201':
-          description: Activo creado.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    $ref: '#/components/schemas/HeritageAsset'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
   /heritage-assets/{id}:
     get:
       tags: [Assets]
@@ -142,56 +112,17 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-    patch:
-      tags: [Assets]
-      summary: Actualizar un activo patrimonial
-      description: |
-        Requiere `asset.manage`. El `code` no se modifica. Cambiar el estado a `archived`
-        impide nuevas inspecciones. No altera hallazgos, inspecciones ni la proyección pública.
-      operationId: updateHeritageAsset
-      x-falconsync-status: planned
-      parameters:
-        - $ref: '#/components/parameters/HeritageAssetId'
-        - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HeritageAssetUpdate'
-      responses:
-        '200':
-          description: Activo actualizado.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    $ref: '#/components/schemas/HeritageAsset'
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '428':
-          $ref: '#/components/responses/PreconditionRequired'
   /reports:
     post:
       tags: [Reports]
       summary: Crear un reporte de conservación
       description: |
         Crea un reporte en estado `received`. Requiere `report.create` (rol `historian`,
-        `inspector` o `admin`; el rol `user` no crea reportes) y al menos uno de
+        `inspector` o `admin`; el rol `user` no crea reportes) y exactamente uno de
         `heritageAssetId` o `locationId`. La evidencia se sube después con `POST /evidence`
-        y `ownerType=Report`; el reporte puede existir sin evidencia. No admite
-        `Idempotency-Key`.
+        y `ownerType=Report`; el reporte puede existir sin evidencia. El formulario web ya no
+        envía GPS: el POI o activo es el destino. Los campos `gps` y `accuracyMeters` se
+        conservan opcionales para Telegram y clientes heredados. No admite `Idempotency-Key`.
       operationId: createReport
       x-falconsync-status: implemented
       requestBody:
@@ -325,6 +256,42 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /reports/admin:
+    get:
+      tags: [Reports]
+      summary: Listar reportes para moderación
+      description: |
+        Requiere `report.delete` (solo `admin`). Devuelve una proyección de auditoría sin
+        descripción, identidad del reportante ni evidencia. `deleted=false` lista los
+        reportes activos; `deleted=true` lista la papelera restaurable.
+      operationId: listAdminReports
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: deleted
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [received, triaged, accepted, rejected, converted, closed]
+      responses:
+        '200':
+          description: Reportes paginados para moderación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /reports/{id}:
     get:
       tags: [Reports]
@@ -358,6 +325,84 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Reports]
+      summary: Eliminar lógicamente un reporte
+      description: |
+        Requiere `report.delete` y `If-Match`. Exige un motivo de 5 a 500 caracteres. El
+        reporte deja de aparecer en listados, triaje y evidencia, pero se conserva con sus
+        eventos para auditoría. El admin puede restaurarlo.
+      operationId: deleteReport
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportDeleteRequest'
+      responses:
+        '200':
+          description: Reporte eliminado lógicamente.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+  /reports/{id}/restore:
+    post:
+      tags: [Reports]
+      summary: Restaurar un reporte eliminado
+      description: Requiere `report.delete` y `If-Match` sobre la versión actual del reporte.
+      operationId: restoreReport
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Reporte restaurado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /reports/{id}/triage:
     patch:
       tags: [Reports]
@@ -1100,22 +1145,19 @@ paths:
           $ref: '#/components/responses/Conflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-  /notifications:
+  /realtime/notifications:
     get:
       tags: [Notifications]
       summary: Listar notificaciones propias
-      description: Devuelve notificaciones posteriores al cursor, en orden estable.
+      description: |
+        Requiere `notification.read.own`. Devuelve las notificaciones del actor ordenadas de
+        la más reciente a la más antigua. `cursor` es el `id` de la última notificación de
+        la página anterior; `meta.unreadCount` permite pintar el contador sin otra llamada.
       operationId: listNotifications
-      x-falconsync-status: planned
+      x-falconsync-status: implemented
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
-        - name: unreadOnly
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
       responses:
         '200':
           description: Notificaciones paginadas por cursor.
@@ -1127,17 +1169,77 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /notifications/{id}/read:
+  /realtime/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Contar notificaciones sin leer
+      operationId: unreadNotificationCount
+      x-falconsync-status: implemented
+      responses:
+        '200':
+          description: Contador de notificaciones sin leer.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [unreadCount]
+                    properties:
+                      unreadCount:
+                        type: integer
+                        minimum: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /realtime/notifications/read-all:
     post:
+      tags: [Notifications]
+      summary: Marcar todas las notificaciones como leídas
+      operationId: markAllNotificationsRead
+      x-falconsync-status: implemented
+      responses:
+        '200':
+          description: Cantidad de notificaciones actualizadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [updated]
+                    properties:
+                      updated:
+                        type: integer
+                        minimum: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /realtime/notifications/{id}/read:
+    patch:
       tags: [Notifications]
       summary: Marcar una notificación como leída
       operationId: markNotificationRead
-      x-falconsync-status: planned
+      x-falconsync-status: implemented
       parameters:
         - $ref: '#/components/parameters/NotificationId'
       responses:
-        '204':
-          description: Notificación marcada como leída.
+        '200':
+          description: Resultado de la actualización.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [updated]
+                    properties:
+                      updated:
+                        type: boolean
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1152,7 +1254,7 @@ paths:
         Ticket JWT de 60 s, un solo uso, con `scope=realtime`, `jti`, `sub` y `tokenVersion`.
         No se acepta en query string.
       operationId: createRealtimeTicket
-      x-falconsync-status: planned
+      x-falconsync-status: implemented
       responses:
         '201':
           description: Ticket emitido.
@@ -1440,10 +1542,10 @@ paths:
   /admin/panoramas:
     get:
       tags: [Admin]
-      summary: Listar panoramas para gestión o curaduría
+      summary: Listar panoramas para curaduría
       description: |
-        Requiere `panorama.manage` o `panorama.publish`. Administración ve todos los
-        panoramas; el historiador solo ve `visibility=public`. Los filtros se combinan.
+        Solo admin con `panorama.manage`. Devuelve todos los panoramas, incluidos los de
+        inspección. Los filtros se combinan.
       operationId: listAdminPanoramas
       x-falconsync-status: implemented
       parameters:
@@ -1498,7 +1600,7 @@ paths:
       tags: [Admin]
       summary: Crear un panorama
       description: |
-        Carga multipart con `panorama.manage`. Valida la firma, el tamaño y la relación 2:1,
+        Carga multipart exclusiva de admin con `panorama.manage`. Valida la firma, el tamaño y la relación 2:1,
         elimina EXIF, calcula checksums y genera derivado y miniatura con `sharp`. El panorama
         nace en `draft`; la respuesta incluye `ETag` con la versión. Los campos booleanos se
         envían como `true`/`false` y `hotspots` como JSON serializado.
@@ -1539,11 +1641,10 @@ paths:
   /admin/panoramas/{id}:
     get:
       tags: [Admin]
-      summary: Consultar un panorama para gestión o curaduría
+      summary: Consultar un panorama para curaduría
       description: |
-        Requiere `panorama.manage` o `panorama.publish`. El historiador solo puede consultar
-        panoramas públicos; un panorama de inspección responde `404`. Devuelve `ETag` con la
-        versión actual.
+        Solo admin con `panorama.manage`. Devuelve el panorama completo, incluido el de
+        inspección, y un `ETag` con la versión actual.
       operationId: getAdminPanorama
       x-falconsync-status: implemented
       parameters:
@@ -1617,11 +1718,10 @@ paths:
   /admin/panoramas/{id}/image:
     get:
       tags: [Admin]
-      summary: Descargar el derivado privado de gestión
+      summary: Descargar el derivado privado de curaduría
       description: |
-        Requiere `panorama.manage` o `panorama.publish` y responde `private, no-store`.
-        El historiador solo accede a panoramas públicos. El binario se entrega autenticado;
-        la SPA lo convierte en `blob:` para mostrarlo.
+        Solo admin con `panorama.manage`; responde `private, no-store`. El binario se entrega
+        autenticado y la SPA lo convierte en `blob:` para mostrarlo.
       operationId: getAdminPanoramaImage
       x-falconsync-status: implemented
       parameters:
@@ -1671,9 +1771,9 @@ paths:
       tags: [Admin]
       summary: Aprobar un panorama en borrador
       description: |
-        Requiere `If-Match`. En un panorama público exige `panorama.publish`; en uno de
-        inspección, `panorama.manage`. Solo se aprueba desde `draft` y con derechos
-        documentados; en caso contrario responde `409 RIGHTS_INCOMPLETE`.
+        Solo admin con `If-Match` y `panorama.publish` (turístico) o `panorama.manage`
+        (inspección). Solo se aprueba desde `draft` y con derechos documentados; en caso
+        contrario responde `409 RIGHTS_INCOMPLETE`.
       operationId: approvePanorama
       x-falconsync-status: implemented
       parameters:
@@ -1708,10 +1808,9 @@ paths:
       tags: [Admin]
       summary: Publicar un panorama aprobado
       description: |
-        Requiere `If-Match`. En un panorama público exige `panorama.publish`; en uno de
-        inspección, `panorama.manage`. Solo se publica desde `approved`, con derechos,
-        fallback completo y destino publicado; si falta algo responde
-        `409 PANORAMA_NOT_READY`.
+        Solo admin con `If-Match` y `panorama.publish` (turístico) o `panorama.manage`
+        (inspección). Solo se publica desde `approved`, con derechos, fallback completo y
+        destino publicado; si falta algo responde `409 PANORAMA_NOT_READY`.
       operationId: publishPanorama
       x-falconsync-status: implemented
       parameters:
@@ -1746,8 +1845,8 @@ paths:
       tags: [Admin]
       summary: Archivar un panorama
       description: |
-        Requiere `If-Match`. En un panorama público exige `panorama.publish`; en uno de
-        inspección, `panorama.manage`. Un panorama archivado deja de servirse y no se edita.
+        Solo admin con `If-Match` y la capacidad que corresponda a la visibilidad. Un panorama
+        archivado deja de servirse y no se edita.
       operationId: archivePanorama
       x-falconsync-status: implemented
       parameters:
@@ -2006,6 +2105,262 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /content:
+    get:
+      tags: [Content]
+      summary: Listar propuestas editoriales
+      description: |
+        Solo para `historian`. `scope=mine` devuelve las propuestas del actor;
+        `scope=review` devuelve las enviadas por otros y exige `content.review`. No se
+        devuelven los snapshots completos en la lista.
+      operationId: listContentProposals
+      x-falconsync-status: implemented
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [mine, review]
+            default: mine
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [draft, submitted, approved, rejected]
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Bandeja paginada de propuestas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentProposalListResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Content]
+      summary: Crear una propuesta editorial
+      description: |
+        Solo `content.edit`. Crea un borrador sobre un POI publicado con un snapshot de la
+        ficha y los campos editoriales propuestos. No permite editar datos técnicos.
+      operationId: createContentProposal
+      x-falconsync-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentProposalCreateRequest'
+      responses:
+        '201':
+          description: Borrador creado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentProposalResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /content/targets:
+    get:
+      tags: [Content]
+      summary: Listar fichas publicadas para proponer contenido
+      description: Solo `content.edit`. Devuelve hasta 50 POI publicados; `q` busca por título o slug.
+      operationId: listContentTargets
+      x-falconsync-status: implemented
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        '200':
+          description: Fichas seleccionables.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentTargetListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /content/targets/{id}:
+    get:
+      tags: [Content]
+      summary: Consultar el snapshot editorial de una ficha
+      description: Solo `content.edit`. Devuelve los campos editoriales actuales para prellenar la propuesta.
+      operationId: getContentTarget
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ContentTargetId'
+      responses:
+        '200':
+          description: Snapshot editorial de la ficha.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentTargetResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /content/{id}:
+    get:
+      tags: [Content]
+      summary: Consultar una propuesta editorial
+      description: Autor o historiador con `content.review`. Devuelve `baseSnapshot` y `proposed`.
+      operationId: getContentProposal
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ContentProposalId'
+      responses:
+        '200':
+          description: Propuesta editorial.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentProposalResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Content]
+      summary: Editar un borrador o una propuesta rechazada
+      description: Solo el autor y con `content.edit`. Exige `If-Match`. Una propuesta rechazada vuelve a `draft`.
+      operationId: updateContentProposal
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ContentProposalId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentProposalUpdateRequest'
+      responses:
+        '200':
+          description: Propuesta actualizada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentProposalResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /content/{id}/submit:
+    post:
+      tags: [Content]
+      summary: Enviar una propuesta a revisión
+      description: Solo el autor. Exige cambios reales, resumen de al menos 10 caracteres e `If-Match`.
+      operationId: submitContentProposal
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ContentProposalId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Propuesta enviada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentProposalResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /content/{id}/review:
+    post:
+      tags: [Content]
+      summary: Aprobar o rechazar una propuesta editorial
+      description: |
+        Solo `content.review` y un revisor distinto del autor. Con `approve` aplica los campos
+        editoriales a la ficha, actualiza `contentReviewedAt` y deja auditoría obligatoria. Con
+        `reject` exige un comentario de al menos 10 caracteres. Exige `If-Match`.
+      operationId: reviewContentProposal
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/ContentProposalId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReviewRequest'
+      responses:
+        '200':
+          description: Propuesta revisada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentProposalResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -2127,6 +2482,20 @@ components:
       required: true
       schema:
         type: string
+    ContentProposalId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-f0-9]{24}$'
+    ContentTargetId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-f0-9]{24}$'
   headers:
     ETag:
       description: >-
@@ -2494,91 +2863,6 @@ components:
             updatedAt:
               type: string
               format: date-time
-    HeritageAssetCreate:
-      type: object
-      required: [code, name, type]
-      properties:
-        code:
-          type: string
-          pattern: '^[A-Z0-9][A-Z0-9-]{2,39}$'
-        name:
-          type: string
-          minLength: 2
-          maxLength: 160
-        type:
-          type: string
-          enum: [building, monument, urban_space, archaeological_site, museum, natural_site, other]
-        locationId:
-          type: string
-          nullable: true
-        unescoStatus:
-          type: string
-          enum: [inscribed, buffer_zone, not_listed, unknown]
-          default: unknown
-        protectionLevel:
-          type: string
-          enum: [national, state, municipal, none, unknown]
-          default: unknown
-        address:
-          type: string
-          maxLength: 240
-        geometry:
-          $ref: '#/components/schemas/Geometry'
-        description:
-          type: string
-          maxLength: 5000
-        sourceRefs:
-          type: array
-          maxItems: 10
-          items:
-            type: string
-            maxLength: 500
-        notes:
-          type: string
-          maxLength: 4000
-        status:
-          type: string
-          enum: [draft, active, archived]
-          default: draft
-    HeritageAssetUpdate:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 2
-          maxLength: 160
-        type:
-          type: string
-          enum: [building, monument, urban_space, archaeological_site, museum, natural_site, other]
-        locationId:
-          type: string
-          nullable: true
-        unescoStatus:
-          type: string
-          enum: [inscribed, buffer_zone, not_listed, unknown]
-        protectionLevel:
-          type: string
-          enum: [national, state, municipal, none, unknown]
-        address:
-          type: string
-          maxLength: 240
-        geometry:
-          $ref: '#/components/schemas/Geometry'
-        description:
-          type: string
-          maxLength: 5000
-        sourceRefs:
-          type: array
-          maxItems: 10
-          items:
-            type: string
-            maxLength: 500
-        notes:
-          type: string
-          maxLength: 4000
-        status:
-          type: string
-          enum: [draft, active, archived]
     ReportSummary:
       type: object
       required: [id, category, state, capturedAt, version]
@@ -2614,6 +2898,15 @@ components:
         version:
           type: integer
           minimum: 0
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Borrado lógico visible para el admin y para el propietario.
+        deletionReason:
+          type: string
+          nullable: true
+          description: Motivo obligatorio del borrado lógico; solo lo escribe el admin.
         createdAt:
           type: string
           format: date-time
@@ -2664,7 +2957,7 @@ components:
     ReportCreate:
       type: object
       required: [category, description]
-      anyOf:
+      oneOf:
         - required: [heritageAssetId]
         - required: [locationId]
       properties:
@@ -2704,6 +2997,15 @@ components:
         notes:
           type: string
           maxLength: 500
+    ReportDeleteRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Motivo conservado en la auditoría y visible en la papelera.
     ReportConvertRequest:
       type: object
       required: [scope, reviewerId]
@@ -3297,37 +3599,37 @@ components:
           $ref: '#/components/schemas/PageMeta'
     Notification:
       type: object
-      required: [id, eventId, type, payload, cursor, createdAt]
+      required: [id, eventId, type, title, body, link, createdAt]
       properties:
         id:
           type: string
         eventId:
           type: string
-          format: uuid
+          description: Clave determinista por evento y usuario; permite deduplicar.
         type:
           type: string
-          enum:
-            - report.created
-            - report.triaged
-            - report.converted
-            - inspection.assigned
-            - inspection.submitted
-            - inspection.returned
-            - inspection.reviewed
-            - inspection.closed
-            - intervention.verified
-            - evidence.available
-            - system
-        payload:
+          enum: [report.created, report.state_changed, inspection.updated]
+        title:
+          type: string
+          maxLength: 160
+        body:
+          type: string
+          maxLength: 500
+        link:
+          type: string
+          maxLength: 300
+          description: Ruta interna de la SPA, por ejemplo `/reportes/<id>`.
+        metadata:
           type: object
           additionalProperties: true
-        cursor:
-          type: string
         readAt:
           type: string
           format: date-time
           nullable: true
         createdAt:
+          type: string
+          format: date-time
+        updatedAt:
           type: string
           format: date-time
     NotificationList:
@@ -3340,13 +3642,18 @@ components:
             $ref: '#/components/schemas/Notification'
         meta:
           type: object
-          required: [hasMore]
+          required: [limit, hasMore, unreadCount]
           properties:
+            limit:
+              type: integer
             nextCursor:
               type: string
               nullable: true
             hasMore:
               type: boolean
+            unreadCount:
+              type: integer
+              minimum: 0
     RealtimeTicket:
       type: object
       required: [ticket, expiresIn, socketPath]
@@ -4301,3 +4608,301 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/TelegramLinkCode'
+    ContentCitation:
+      type: object
+      required: [title, url]
+      properties:
+        title:
+          type: string
+          maxLength: 240
+        publisher:
+          type: string
+          maxLength: 160
+        author:
+          type: string
+          maxLength: 160
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        accessedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ContentFields:
+      type: object
+      required:
+        - historicalPeriod
+        - historicalStory
+        - whatIs
+        - interestingFacts
+        - visitorInfo
+        - contentSources
+        - contentCitations
+      properties:
+        historicalPeriod:
+          type: string
+          maxLength: 120
+        historicalStory:
+          type: string
+          maxLength: 10000
+        whatIs:
+          type: string
+          maxLength: 5000
+        interestingFacts:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 280
+        visitorInfo:
+          type: string
+          maxLength: 2000
+        contentSources:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uri
+            maxLength: 500
+        contentCitations:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ContentCitation'
+    ContentFieldsInput:
+      type: object
+      description: Campos editoriales parciales; los omitidos conservan el valor base.
+      properties:
+        historicalPeriod:
+          type: string
+          maxLength: 120
+        historicalStory:
+          type: string
+          maxLength: 10000
+        whatIs:
+          type: string
+          maxLength: 5000
+        interestingFacts:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 280
+        visitorInfo:
+          type: string
+          maxLength: 2000
+        contentSources:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uri
+            maxLength: 500
+        contentCitations:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ContentCitation'
+    ContentPerson:
+      type: object
+      required: [id, name, surname]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        surname:
+          type: string
+    ContentLocation:
+      type: object
+      required: [id, title]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        slug:
+          type: string
+          nullable: true
+    ContentProposalSummary:
+      type: object
+      required:
+        - id
+        - status
+        - version
+        - changeSummary
+        - reviewComment
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        locationId:
+          type: string
+          nullable: true
+        authorId:
+          type: string
+          nullable: true
+        reviewerId:
+          type: string
+          nullable: true
+        location:
+          allOf:
+            - $ref: '#/components/schemas/ContentLocation'
+          nullable: true
+        author:
+          allOf:
+            - $ref: '#/components/schemas/ContentPerson'
+          nullable: true
+        reviewer:
+          allOf:
+            - $ref: '#/components/schemas/ContentPerson'
+          nullable: true
+        status:
+          type: string
+          enum: [draft, submitted, approved, rejected]
+        version:
+          type: integer
+          minimum: 0
+        changeSummary:
+          type: string
+          maxLength: 500
+        reviewComment:
+          type: string
+          maxLength: 1000
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        appliedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ContentProposal:
+      allOf:
+        - $ref: '#/components/schemas/ContentProposalSummary'
+        - type: object
+          required: [baseSnapshot, proposed]
+          properties:
+            baseSnapshot:
+              $ref: '#/components/schemas/ContentFields'
+            proposed:
+              $ref: '#/components/schemas/ContentFields'
+    ContentProposalListMeta:
+      type: object
+      required: [page, limit, total, totalPages, scope]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        scope:
+          type: string
+          enum: [mine, review]
+    ContentProposalListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentProposalSummary'
+        meta:
+          $ref: '#/components/schemas/ContentProposalListMeta'
+    ContentProposalResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ContentProposal'
+    ContentProposalCreateRequest:
+      type: object
+      required: [locationId, proposed]
+      properties:
+        locationId:
+          type: string
+        proposed:
+          $ref: '#/components/schemas/ContentFieldsInput'
+        changeSummary:
+          type: string
+          maxLength: 500
+    ContentProposalUpdateRequest:
+      type: object
+      properties:
+        proposed:
+          $ref: '#/components/schemas/ContentFieldsInput'
+        changeSummary:
+          type: string
+          maxLength: 500
+    ContentReviewRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+        comment:
+          type: string
+          maxLength: 1000
+          description: Obligatorio con al menos 10 caracteres cuando `decision=reject`.
+    ContentTarget:
+      type: object
+      required: [id, title, slug]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        slug:
+          type: string
+        historicalPeriod:
+          type: string
+        contentReviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ContentTargetDetail:
+      allOf:
+        - $ref: '#/components/schemas/ContentTarget'
+        - type: object
+          required: [fields]
+          properties:
+            fields:
+              $ref: '#/components/schemas/ContentFields'
+    ContentTargetListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentTarget'
+    ContentTargetResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ContentTargetDetail'

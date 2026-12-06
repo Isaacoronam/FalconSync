@@ -46,17 +46,19 @@ inicia con `npm run dev`.
 | `api/adventures/` | Rutas heredadas y progreso; la UI turística fue retirada. |
 | `api/check-ins/` | Check-in por QR y geocerca. |
 | `api/conservation/` | Activos, reportes, inspecciones, hallazgos e intervenciones. |
+| `api/content/` | Mesa editorial del historiador: propuestas, revisión y publicación de fichas. |
 | `api/evidence/` | Evidencia privada, hash, acceso autorizado y auditoría. |
 | `api/panoramas/` | Visitas 360°, originales privados y derivados públicos. |
 | `api/assistant/` | Consultas RAG turísticas y técnicas. |
 | `api/channels/` | Vinculación de Telegram y reportes desde el canal. |
 | `api/sources/` | Registro y consulta de fuentes RAG. |
+| `api/realtime/` | Ticket Socket.IO y notificaciones persistentes del usuario. |
 | `api/uploads/` | Imágenes públicas de POI. |
 
 Capas transversales:
 
 - `databases/db.js` y `databases/models/`: conexión y modelos Mongoose.
-- `microservices/`: servicios de negocio, evidencia, RAG, Telegram y MCP.
+- `microservices/`: servicios de negocio, evidencia, RAG, Telegram, MCP y tiempo real.
 - `middlewares/`: autenticación, errores, origen, límites y carga de archivos.
 - `helpers/`: configuración, geografía, validación y errores HTTP.
 - `bin/server.js` y `bin/telegramBot.js`: procesos de arranque.
@@ -86,10 +88,11 @@ Entidades principales:
 | `Intervention` | Obra o acción de conservación; requiere verificación. |
 | `Evidence` | Archivo privado con hash, autor, fecha y acceso auditado. |
 | `DomainEvent` | Evento inmutable de transición. |
-| `Notification` | Objetivo de tiempo real; no implementado. |
+| `Notification` | Aviso persistido por usuario, emitido después del commit. |
 | `SourceDocument` / `SourceChunk` | Fuentes y fragmentos del RAG. |
 | `Conversation` / `Message` | Conversaciones turísticas y técnicas. |
 | `Panorama` | Escena 360°, derechos, hotspots y derivados. |
+| `ContentProposal` | Propuesta editorial con snapshot, revisión por pares y aplicación auditada. |
 | `Adventure`, `AdventureStop`, `CheckIn`, `UserAchievement` | Legado de recorridos y check-in. |
 | `ChannelLink`, `ChannelLinkCode`, `TelegramUpdate` | Vinculación y trazabilidad de Telegram. |
 
@@ -101,6 +104,7 @@ Reglas estructurales:
 - `Inspection` 1:N `Intervention`; `Intervention` N:M `Finding`.
 - `Evidence` es polimórfica por `ownerType` + `ownerId`.
 - `Location.conservationStatus` es una proyección derivada, no la fuente de verdad.
+- `Location` 1:N `ContentProposal`; solo una propuesta aprobada aplica sus campos editoriales.
 - `SourceDocument` 1:N `SourceChunk`.
 
 El diccionario completo, estados, índices e invariantes está en
@@ -109,11 +113,10 @@ El diccionario completo, estados, índices e invariantes está en
 
 ## 5. Contrato HTTP
 
-- `openapi.yaml` contiene **49 paths y 56 operaciones**: **50 implementadas** y **6
+- `openapi.yaml` contiene **59 paths y 67 operaciones**: **65 implementadas** y **2
   planificadas**.
-- Operaciones planificadas: `GET/PATCH /heritage-assets/{id}`, `PATCH
-  /inspections/{id}/findings/{findingId}`, `GET /notifications`, `POST
-  /notifications/{id}/read` y `POST /realtime/ticket`.
+- Operaciones planificadas: `GET /heritage-assets/{id}` y `PATCH
+  /inspections/{id}/findings/{findingId}`.
 - El contrato no cubre toda la API: autenticación, POI, perfil, check-in y administración de
   POI se documentan en [`anexos/`](anexos/) y en el código.
 - La autoridad final de las rutas es `projects/backend/api/`; OpenAPI es el contrato escrito
@@ -121,13 +124,13 @@ El diccionario completo, estados, índices e invariantes está en
 
 ## 6. Eventos de tiempo real
 
-Socket.IO **no está implementado**. No hay dependencia `socket.io`, no existe modelo
-`Notification` ni rutas `realtime`. El diseño de ticket de 60 s, salas decididas por el
-servidor, cursor, `ack` y reconexión está en
-[`archivo/EVENTOS-TIEMPO-REAL.md`](archivo/EVENTOS-TIEMPO-REAL.md) y en el ADR-004.
+Socket.IO está implementado para notificaciones de reportes y cambios de estado. El ticket
+de 60 s se emite en `POST /api/realtime/ticket`, el handshake lo recibe en `auth.token` y el
+servidor decide las salas `user:<id>` y `role:<role>`. La notificación se persiste antes de
+emitirse y el cliente recupera el historial por cursor. El detalle del diseño y su
+implementación están en [`ADR/ADR-004-tiempo-real.md`](ADR/ADR-004-tiempo-real.md).
 
-Es una brecha de implementación frente a D-02 y los requisitos, no una duda de alcance. La
-API actual usa HTTP y RAG; el chat de Chivito no usa WebSocket.
+La API usa HTTP y RAG; el chat de Chivito no usa WebSocket.
 
 ## 7. Integraciones
 
@@ -166,7 +169,7 @@ al código son:
 - ADR-001: separación POI / activo / reporte / inspección / hallazgo / intervención.
 - ADR-002: roles por capacidades.
 - ADR-003: evidencia privada y auditoría.
-- ADR-004: Socket.IO y notificaciones (diseño, no implementado).
+- ADR-004: Socket.IO y notificaciones (implementado para reportes).
 - ADR-005: RAG con fuentes verificadas, citas y abstención.
 - ADR-006: visita 360° con derechos y fallback.
 - ADR-008: identidad Chivito.
@@ -176,7 +179,7 @@ al código son:
 
 ## 10. Brechas y límites
 
-- Socket.IO y notificaciones persistentes: no implementados.
+- Reportes histórico-documentales y notificaciones de inspección: pendientes.
 - Antimalware, cuarentena y retención de evidencia: pendientes.
 - Hosting, TLS, backups y monitoreo de producción: no provisionados.
 - App Android: solo esqueleto.

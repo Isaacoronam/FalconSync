@@ -35,6 +35,7 @@ const API_MODULES = [
   'channels',
   'check-ins',
   'conservation',
+  'content',
   'evidence',
   'legal',
   'locations',

@@ -8,6 +8,7 @@ import { SiteHeaderComponent } from './site-header.component';
 
 function authenticatedAuthStub(role: 'user' | 'inspector' | 'historian' = 'user') {
   const staff = role !== 'user';
+  const historian = role === 'historian';
 
   return {
     currentUser: signal({
@@ -28,6 +29,8 @@ function authenticatedAuthStub(role: 'user' | 'inspector' | 'historian' = 'user'
     canReadOwnReports: signal(staff),
     canContributeEvidence: signal(!staff),
     isInspector: signal(role === 'inspector'),
+    canEditContent: signal(historian),
+    canReviewContent: signal(historian),
     logout: () => of(void 0),
   };
 }
@@ -104,6 +107,20 @@ describe('SiteHeaderComponent', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('#areas-menu')?.textContent).toContain('Reportes');
+  });
+
+  it('muestra Contenido en Áreas para el historiador', async () => {
+    const fixture = await createHeader(authenticatedAuthStub('historian'));
+    const element = fixture.nativeElement as HTMLElement;
+
+    const areasTrigger = [...element.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent?.includes('Áreas'),
+    );
+    expect(areasTrigger).toBeDefined();
+    areasTrigger?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('#areas-menu')?.textContent).toContain('Contenido');
   });
 
   it('abre y cierra la hoja móvil con bloqueo de scroll', async () => {

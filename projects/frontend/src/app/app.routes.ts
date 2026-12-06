@@ -4,6 +4,7 @@ import {
   authGuard,
   evidenceContributorGuard,
   guestGuard,
+  historianGuard,
   inspectorGuard,
   reportStaffGuard,
 } from './services/guards/auth.guard';
@@ -290,6 +291,34 @@ export const routes: Routes = [
           ),
       },
     ],
+  },
+  {
+    path: 'contenido',
+    pathMatch: 'full',
+    title: 'Mesa editorial | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/content-list/content-list.component').then(
+        (module) => module.ContentListComponent,
+      ),
+  },
+  {
+    path: 'contenido/nuevo',
+    title: 'Nueva propuesta editorial | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/content-editor/content-editor.component').then(
+        (module) => module.ContentEditorComponent,
+      ),
+  },
+  {
+    path: 'contenido/:id',
+    title: 'Propuesta editorial | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/content-editor/content-editor.component').then(
+        (module) => module.ContentEditorComponent,
+      ),
   },
   {
     path: 'reportes',

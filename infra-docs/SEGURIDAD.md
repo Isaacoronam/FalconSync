@@ -60,8 +60,8 @@ Fronteras:
 | S-05 | Archivo malicioso | Subida de imagen | RCE, XSS, malware | Validar firma, decodificar, límites, EXIF, antivirus, cuarentena | `evidence.test.js` |
 | S-06 | Manipulación de evidencia | Reemplazo o borrado | Pérdida de cadena de custodia | SHA-256, almacenamiento privado, acceso auditado, retención | Verificación de hash y logs |
 | S-07 | Fallo de auditoría silencioso | `recordAudit` best-effort | Sin trazabilidad | Evento obligatorio en transiciones críticas; fallar la operación | Pruebas de fallo de evento |
-| S-08 | Sala Socket.IO no autorizada | Cliente elige sala | Fuga en tiempo real | Ticket, salas server-side, pertenencia, single-use | `notifications.test.js` |
-| S-09 | Repetición o duplicado de eventos | Reenvío | Notificaciones falsas | `eventId` único, cursor, deduplicación, `ack` | Pruebas de reconexión |
+| S-08 | Sala Socket.IO no autorizada | Cliente elige sala | Fuga en tiempo real | Ticket, salas server-side, pertenencia, single-use | `realtime.test.js` |
+| S-09 | Repetición o duplicado de eventos | Reenvío | Notificaciones falsas | `eventId` único, cursor, deduplicación | `realtime.test.js` |
 | S-10 | Instrucciones embebidas en documento o consulta | Documento o pregunta | Respuesta manipulada | Sin generación libre; documentos tratados como datos, allowlist y sin herramientas de escritura | Conjunto adversario |
 | S-11 | Fuga de datos a terceros | Contexto RAG | Privacidad | Embeddings locales; no se envían documentos a proveedores externos; minimización, acceso por recurso y retención | Revisión de payloads |
 | S-12 | Cita inventada | Alucinación | Desinformación | Validación contra fragmentos, abstención | Evaluación dorada |
@@ -133,16 +133,16 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
   operación.
 - Los eventos no se actualizan ni se borran por API.
 
-### 4.5 Tiempo real (planificado, no implementado)
-
-> Socket.IO no está implementado. Estos controles son el diseño objetivo de ADR-004 y se
-> aplicarán cuando exista el servidor; hoy no hay ticket, salas ni notificaciones.
+### 4.5 Tiempo real
 
 - Ticket de 60 segundos, un solo uso, con `scope=realtime`, `jti`, `sub` y `tokenVersion`.
-- Salas decididas por el servidor: `user:<id>`, `role:inspector`, `inspection:<id>`.
-- Verificación de asignación antes de unir a una inspección.
-- Notificación persistida antes de emitir; `eventId` único y cursor.
-- Límite de conexiones, frecuencia y tamaño de mensaje.
+- El ticket viaja en `auth.token` del handshake; no se acepta JWT en query string.
+- Salas decididas por el servidor: `user:<id>` y `role:<role>`. La sala por inspección queda
+  pendiente para una entrega posterior.
+- Verificación de `tokenVersion`, cuenta activa y cambio de contraseña pendiente antes de
+  aceptar la conexión.
+- Notificación persistida antes de emitir; `eventId` único por evento y usuario.
+- Límite de cinco conexiones por usuario, mensajes de 100 KB y heartbeat de 25 s.
 - Redis y sesiones pegajosas si hay clúster; una instancia documentada si no.
 
 ### 4.6 RAG
@@ -208,10 +208,11 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 | `AuditLog` best-effort por defecto | Parcial: las transiciones de rol usan `required: true` | No usar como cadena de custodia; crear `DomainEvent` obligatorio. |
 | Logs estructurados y `correlationId` | Parcial: la API asigna `X-Request-Id`, emite logs JSON por petición, persiste `AssistantQueryLog` sin contenido y registra eventos de 429/origen rechazado | Añadir alertas y persistencia de eventos de seguridad. |
 | Sin dominio de evidencia | Resuelto parcialmente: backend privado y auditado con 2/2 pruebas | Falta antimalware, cuarentena operativa, purga por retención y bloqueo legal; producción bloquea cargas. |
-| Socket.IO no implementado | Brecha confirmada | Aprobado en ADR-004; implementar ticket, salas server-side y notificaciones persistidas. |
+| Socket.IO | Resuelto para notificaciones de reportes | Ticket de un solo uso, salas server-side, persistencia y correo best-effort cubiertos por `test/realtime.test.js`; falta prueba de carga y sala por inspección. |
 | RAG técnico cerrado | Confirmada | El RAG turístico está implementado; el técnico espera corpus aprobado. Ver [`RAG.md`](./RAG.md). |
 | CSP de la SPA | Resuelto parcialmente | CSP base en `src/index.html`, verificado con el build de producción y un navegador real sin violaciones. Falta aplicar `frame-ancestors` y `X-Frame-Options` en las cabeceras del hosting. |
-| Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin y aislamiento de inspección; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
+| Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin, aislamiento de inspección y curaduría exclusiva de admin; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
+| Mesa editorial | Implementada: propuestas con snapshot, revisión por pares, `If-Match`, `CONTENT_STALE` y transacción de aprobación | Falta rebase automático de propuestas obsoletas y prueba de concurrencia con dos revisores. |
 | Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Revisar la exportación de datos de usuario. |
 | CI remoto no verificado | Confirmada | Primera ejecución autorizada en Fase 0. |
 | Imágenes de POI con autoría pendiente | Confirmada | Bloquear publicación hasta verificar derechos. |
@@ -224,7 +225,7 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 - La evidencia no se sirve por el prefijo público.
 - El hash de evidencia se verifica al leer.
 - Las transiciones críticas fallan si no pueden auditarse.
-- Cuando Socket.IO se implemente, no permitirá salas ajenas ni reutilizar tickets.
+- Socket.IO no permite salas ajenas ni reutilizar tickets.
 - El asistente no ejecuta acciones ni inventa citas.
 - Los secretos no aparecen en el repositorio, logs ni respuestas.
 - `npm audit --omit=dev` no reporta vulnerabilidades altas o críticas.

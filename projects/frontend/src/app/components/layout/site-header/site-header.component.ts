@@ -88,6 +88,10 @@ export class SiteHeaderComponent {
       links.push({ label: 'Inspecciones', path: '/inspecciones' });
     }
 
+    if (this.auth.canEditContent()) {
+      links.push({ label: 'Contenido', path: '/contenido' });
+    }
+
     return links;
   });
   protected readonly areasActive = computed(() =>

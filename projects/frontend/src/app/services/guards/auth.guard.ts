@@ -35,6 +35,13 @@ export const inspectorGuard: CanActivateFn = () => {
   return auth.isInspector() ? true : router.createUrlTree(['/acceso-denegado']);
 };
 
+export const historianGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.isHistorian() ? true : router.createUrlTree(['/acceso-denegado']);
+};
+
 export const reportStaffGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);

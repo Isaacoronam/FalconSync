@@ -196,6 +196,11 @@ async function prepareDatabase() {
     email: HISTORIAN_EMAIL,
     name: 'Historiador E2E',
   });
+  await ensureHistorian({
+    email: 'historian2@e2e.local',
+    name: 'Historiador Dos E2E',
+  });
+
   if (config.assistant.touristEnabled && config.assistant.corpusVersion) {
     console.log(
       `[e2e] Guía turística habilitada (corpus ${config.assistant.corpusVersion}): ingeriendo el corpus en la base E2E…`,

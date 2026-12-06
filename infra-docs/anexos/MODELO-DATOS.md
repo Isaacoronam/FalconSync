@@ -11,13 +11,12 @@
 | Autoridad | [`PLAN-IMPLEMENTACION.md`](../archivo/PLAN-IMPLEMENTACION.md), [`REQUISITOS.md`](../REQUISITOS.md), [`RBAC.md`](./RBAC.md) |
 | Documentos relacionados | [`openapi.yaml`](../openapi.yaml), [`CASOS-USO.md`](./CASOS-USO.md), [`EVENTOS-TIEMPO-REAL.md`](../archivo/EVENTOS-TIEMPO-REAL.md), [`WIREFRAMES.md`](./WIREFRAMES.md), [`360.md`](./360.md), [`ADR-001`](../ADR/ADR-001-separacion-dominio.md), [`ADR-003`](../ADR/ADR-003-evidencia-auditoria.md) |
 
-> Este documento describe el modelo **objetivo** del dominio de conservación. El árbol de
-> trabajo ya contiene modelos, servicios y rutas parciales para `HeritageAsset`, `Report`,
-> `Inspection`, `Intervention` y `DomainEvent`. Aún no están implementados `Evidence`,
-> `EvidenceAccessLog` ni notificaciones. El RAG tiene modelos iniciales, recuperación léxica y
-> endpoints; siguen pendientes la ingesta CLI, la curación del corpus, la evaluación y la UI.
-> Tampoco está completa la UI o la autorización por recurso. Los 23 POI siguen en
-> `conservationStatus: unknown`.
+> Este documento describe el modelo del dominio de conservación. El árbol de trabajo contiene
+> modelos, servicios y rutas para `HeritageAsset`, `Report`, `Inspection`, `Intervention`,
+> `Evidence`, `EvidenceAccessLog`, `DomainEvent` y `Notification`. El RAG tiene ingesta CLI,
+> curación del corpus, evaluación y UI. La autorización por recurso está implementada para los
+> endpoints de conservación, reportes, evidencia, notificaciones y tiempo real. Los 25 POI
+> publicados conservan `conservationStatus: unknown` hasta una inspección revisada y cerrada.
 
 ## 1. Alcance y principios
 
@@ -88,6 +87,7 @@ Principios:
 | `Message` | `messages` | Inicial | Mensajes técnicos y citas con TTL de 90 días. |
 | `TouristConversation` | `touristconversations` | Implementada | Hasta seis respuestas turísticas y citas; TTL de 24 h desde última actividad. |
 | `Panorama` | `panoramas` | Implementada | Escena 360° pública o de inspección. |
+| `ContentProposal` | `contentproposals` | Implementada | Propuesta editorial sobre una ficha, con snapshots y revisión por pares. |
 | `AudioGuide` | `audioguides` | Condicional | Audio, transcripción e idioma. |
 | `IdempotencyRecord` | `idempotencyrecords` | Auxiliar | Respuesta almacenada para reintentos seguros. |
 | `AuditLog` | `auditlogs` | Existente | Auditoría administrativa no crítica. |
@@ -251,13 +251,13 @@ Reglas:
 | Campo | Tipo | Obligatorio | Regla / índice |
 |---|---|---:|---|
 | `reporterId` | ObjectId `User` | Sí | Índice con `createdAt`. |
-| `heritageAssetId` | ObjectId \| null | Condicional | Ref `HeritageAsset`; al menos un destino. |
-| `locationId` | ObjectId \| null | Condicional | Ref `Location`; al menos un destino. |
+| `heritageAssetId` | ObjectId \| null | Condicional | Ref `HeritageAsset`; destino único. |
+| `locationId` | ObjectId \| null | Condicional | Ref `Location`; destino único. |
 | `category` | Enum `DAMAGE_CATEGORIES` | Sí | Categoría del aviso. |
 | `description` | String(2000) | Sí | Descripción del usuario. |
 | `capturedAt` | Date | Sí | No posterior a `now + 5 min`; se conserva la fecha declarada. |
-| `gps` | GeoJSON `Point` \| null | No | Índice `2dsphere` si existe. |
-| `accuracyMeters` | Number | No | 0–10000; se marca si supera 10 m. |
+| `gps` | GeoJSON `Point` \| null | No | Campo heredado para Telegram y clientes previos; la web ya no lo envía. |
+| `accuracyMeters` | Number | No | 0–10000; campo heredado, no se captura en la web. |
 | `sourceChannel` | Enum `REPORT_SOURCE_CHANNELS` | Sí | `web` por defecto; `telegram` para el bot. |
 | `sourceActionKey` | String(200) \| ausente | No | Idempotencia interna del canal; índice único sparse. No se expone en la API. |
 | `state` | Enum `REPORT_STATES` | Sí | Por defecto `received`; índice con `createdAt`. |
@@ -268,13 +268,18 @@ Reglas:
 | `rejectionReason` | String(500) | Condicional | Obligatorio para `rejected` y `closed`. |
 | `inspectionId` | ObjectId \| null | Condicional | Obligatorio en `converted`; único sparse. Si no está vinculado se omite del documento para no colisionar con el índice; la API lo serializa como `null`. |
 | `evidenceIds` | Array<ObjectId `Evidence`> | No | Máximo 10; no se exponen URLs. |
+| `deletedAt` | Date \| null | No | Borrado lógico; índice con `state` y `createdAt`. |
+| `deletedBy` | ObjectId `User` \| null | No | Admin que eliminó; no se expone en la API. |
+| `deletionReason` | String(500) | Condicional | Obligatorio al eliminar; visible en la papelera del admin. |
 | `version` | Number | Sí | Por defecto 0; concurrencia optimista. |
 | `createdAt` / `updatedAt` | Date | Sí | Timestamps. |
 
 Reglas:
 
-- Al menos uno de `heritageAssetId` o `locationId` debe existir. Si ambos existen, el activo
-  debe pertenecer a ese POI (FD-09).
+- Exactamente uno de `heritageAssetId` o `locationId` debe existir; no se aceptan ambos ni
+  ninguno. La web no captura GPS: el destino es el activo o POI.
+- Un reporte con `deletedAt` no aparece en listados, triaje, conversión ni evidencia. El admin
+  puede restaurarlo y conserva eventos e inspecciones para trazabilidad.
 - El reportante no puede triajar su propio reporte.
 - Un reporte abierto no modifica `Location.conservationStatus`.
 - El historial se reconstruye desde `DomainEvent`; no se embebe un array duplicado.
@@ -440,15 +445,18 @@ transición falla. No hay modo best-effort para conservación.
 | Campo | Tipo | Obligatorio | Regla / índice |
 |---|---|---:|---|
 | `userId` | ObjectId `User` | Sí | Destinatario. |
-| `eventId` | String UUID | Sí | Único; referencia al evento que la origina. |
-| `type` | Enum `NOTIFICATION_TYPES` | Sí | Tipo visible. |
-| `payload` | Object | Sí | Datos mínimos; sin evidencia binaria. |
-| `cursor` | String(120) | Sí | Orden lexicográfico; único por usuario. |
+| `eventId` | String(200) | Sí | Único; clave determinista `<tipo>:<agregado>:<usuario>`. |
+| `type` | Enum `NOTIFICATION_TYPES` | Sí | `report.created`, `report.state_changed` o `inspection.updated`. |
+| `title` | String(160) | Sí | Título visible. |
+| `body` | String(500) | No | Detalle breve; sin evidencia binaria ni datos personales. |
+| `link` | String(300) | No | Ruta interna de la SPA. |
+| `metadata` | Object | No | Datos mínimos para filtros o enlaces. |
 | `readAt` | Date \| null | No | Marca de lectura. |
-| `createdAt` | Date | Sí | Fecha. |
+| `createdAt` / `updatedAt` | Date | Sí | Timestamps. |
 
-Formato propuesto de cursor (FD-04): `v1:<epochMillis>:<eventId>`. Permite ordenar y
-desempatar sin depender de `_id`. La API devuelve `nextCursor` y `hasMore`.
+El cursor de paginación es el `_id` de la última notificación; no se almacena un campo
+`cursor` separado. La API devuelve `nextCursor`, `hasMore` y `unreadCount`. La notificación
+se persiste antes de emitirse por Socket.IO y el correo de un reporte nuevo es best-effort.
 
 ### 5.13 `SourceDocument`
 
@@ -683,6 +691,30 @@ El ticket es un JWT de 60 segundos con `sub`, `role`, `ver`, `scope=realtime`, `
 una sola vez. No se persiste en MongoDB. El detalle está en
 [`EVENTOS-TIEMPO-REAL.md`](../archivo/EVENTOS-TIEMPO-REAL.md).
 
+### 5.21 `ContentProposal`
+
+| Campo | Tipo | Obligatorio | Regla / índice |
+|---|---|---|---|
+| `locationId` | ObjectId `Location` | Sí | Ficha publicada sobre la que se propone el cambio. |
+| `authorId` | ObjectId `User` | Sí | Historiador autor; solo él edita y envía. |
+| `status` | Enum `CONTENT_PROPOSAL_STATUSES` | Sí | `draft`, `submitted`, `approved` o `rejected`; índice. |
+| `version` | Number | Sí | Versión optimista para `If-Match`; inicia en 0. |
+| `baseSnapshot` | Object | Sí | Copia de los campos editoriales de la ficha al crear la propuesta. |
+| `proposed` | Object | Sí | Campos editoriales propuestos; permite ausencias para conservar el valor base. |
+| `changeSummary` | String(500) | No | Explicación del cambio; mínimo 10 caracteres para enviar. |
+| `reviewComment` | String(1000) | No | Comentario del revisor; obligatorio al rechazar. |
+| `reviewerId` | ObjectId `User` \| null | No | Historiador que aprueba o rechaza; distinto del autor. |
+| `submittedAt` | Date \| null | No | Envío a revisión. |
+| `reviewedAt` | Date \| null | No | Fecha de la decisión. |
+| `appliedAt` | Date \| null | No | Fecha en que los cambios se aplicaron a `Location`. |
+| `createdAt` / `updatedAt` | Date | Sí | Timestamps. |
+
+Los campos de `proposed` son `historicalPeriod`, `historicalStory`, `whatIs`,
+`interestingFacts`, `visitorInfo`, `contentSources` y `contentCitations`. La aprobación copia
+solo esos campos a `Location` y actualiza `contentReviewedAt` y `updatedBy`; no toca
+coordenadas, categoría, estado, imágenes ni conservación. El detalle del flujo está en
+[`ADR-013`](../ADR/ADR-013-mesa-editorial-historiador.md).
+
 ## 6. Relaciones y cardinalidades
 
 | Relación | Cardinalidad | Regla |
@@ -705,6 +737,8 @@ una sola vez. No se persiste en MongoDB. El detalle está en
 | `SourceDocument` → `SourceChunk` | 1:N | Fragmentos ordenados por `ordinal`. |
 | `Conversation` → `Message` | 1:N | Orden cronológico. |
 | `HeritageAsset`/`Location` → `Panorama` | 1:N | Público o inspección. |
+| `Location` → `ContentProposal` | 1:N | Varias propuestas editoriales por ficha; solo una se aplica por aprobación. |
+| `User` → `ContentProposal` | 1:N | Autor y revisor; el revisor debe ser distinto del autor. |
 
 ## 7. Índices
 
@@ -755,6 +789,9 @@ una sola vez. No se persiste en MongoDB. El detalle está en
 | `panoramas` | `{ locationId: 1, status: 1, visibility: 1 }` | Panoramas por POI. |
 | `panoramas` | `{ status: 1, visibility: 1, createdAt: -1 }` | Catálogo público y bandeja administrativa. |
 | `audioguides` | `{ assetId: 1, language: 1 }` único | Un audio por idioma. |
+| `contentproposals` | `{ status: 1, updatedAt: -1 }` | Bandeja de revisión. |
+| `contentproposals` | `{ authorId: 1, updatedAt: -1 }` | Propuestas del autor. |
+| `contentproposals` | `{ locationId: 1, status: 1, updatedAt: -1 }` | Historial por ficha. |
 | `idempotencyrecords` | `{ actorId: 1, key: 1 }` único | Reintentos seguros. |
 | `idempotencyrecords` | `{ expiresAt: 1 }` TTL | Limpieza. |
 
@@ -905,17 +942,17 @@ stateDiagram-v2
 
 | Desde | Hasta | Actor / capacidad | Precondiciones | Efectos | Error |
 |---|---|---|---|---|---|
-| `draft` | `approved` | Historiador `panorama.publish` si `public`; administración `panorama.manage` si `inspection` | Derechos, autoría, licencia, crédito y referencia documental | `approvedAt/By`; auditoría. | `RIGHTS_INCOMPLETE` |
-| `approved` | `published` | Historiador `panorama.publish` si `public`; administración `panorama.manage` si `inspection` | Fallback completo y destino publicado/activo | `publishedAt/By`; aparece en la API que corresponda. | `PANORAMA_NOT_READY` |
-| `draft` / `approved` / `published` | `archived` | Misma capacidad que la transición anterior según visibilidad | — | `archivedAt`; deja de servirse. | `INVALID_STATUS_TRANSITION` si ya está archivado |
+| `draft` | `approved` | Admin con `panorama.publish` (turístico) o `panorama.manage` (inspección) | Derechos, autoría, licencia, crédito y referencia documental | `approvedAt/By`; auditoría. | `RIGHTS_INCOMPLETE` |
+| `approved` | `published` | Admin con `panorama.publish` (turístico) o `panorama.manage` (inspección) | Fallback completo y destino publicado/activo | `publishedAt/By`; aparece en la API que corresponda. | `PANORAMA_NOT_READY` |
+| `draft` / `approved` / `published` | `archived` | Admin con la capacidad que corresponda a la visibilidad | — | `archivedAt`; deja de servirse. | `INVALID_STATUS_TRANSITION` si ya está archivado |
 | `archived` | — | — | No se edita | — | `PANORAMA_ARCHIVED` |
 
 Toda transición exige `If-Match` con la versión actual. Una versión distinta responde
 `409 VERSION_CONFLICT`; la falta de la cabecera, `428 VERSION_REQUIRED`.
 
-Un panorama `visibility=inspection` nunca se sirve por `/api/panoramas` y el historiador no lo
-ve en la API administrativa: la administración lo gestiona por completo. A la inversa, la
-administración no puede aprobar, publicar ni archivar panoramas turísticos (`403 FORBIDDEN`).
+Un panorama `visibility=inspection` nunca se sirve por `/api/panoramas`; solo admin lo gestiona.
+La administración también aprueba, publica y archiva los panoramas turísticos; el historiador
+no accede a la API administrativa ni a la curaduría 360°.
 
 ### 8.7 `SourceDocument`
 
@@ -932,6 +969,30 @@ stateDiagram-v2
 
 Una fuente `retracted` no se usa en respuestas nuevas; las conversaciones históricas conservan
 la cita con su estado.
+
+### 8.8 `ContentProposal`
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft
+    draft --> submitted: submit
+    submitted --> approved: approve
+    submitted --> rejected: reject
+    rejected --> draft: edit
+    approved --> [*]
+```
+
+| Desde | Hasta | Actor / capacidad | Precondiciones | Efectos | Error |
+|---|---|---|---|---|---|
+| `draft` | `submitted` | Autor con `content.edit` | Cambios reales; resumen ≥ 10; versión correcta | `submittedAt`; auditoría; notifica a otros historiadores. | `NO_CONTENT_CHANGES`, `VERSION_CONFLICT` |
+| `submitted` | `approved` | Historiador con `content.review`, distinto del autor | Snapshot sin cambios respecto de la ficha; versión correcta | Aplica campos editoriales a `Location`, actualiza `contentReviewedAt`, auditoría obligatoria y notifica al autor. | `SELF_REVIEW_FORBIDDEN`, `CONTENT_STALE`, `VERSION_CONFLICT` |
+| `submitted` | `rejected` | Historiador con `content.review`, distinto del autor | Comentario ≥ 10; versión correcta | `reviewComment`, `reviewerId`, `reviewedAt`; notifica al autor. | `SELF_REVIEW_FORBIDDEN`, `VALIDATION_ERROR` |
+| `rejected` | `draft` | Autor con `content.edit` | Edición de la propuesta | Limpia revisión y permite reenviar. | `VERSION_CONFLICT` |
+| `approved` | — | — | No se edita | Conserva el historial y el snapshot aplicado. | `CONTENT_NOT_EDITABLE` |
+
+La aprobación se ejecuta en una transacción: la ficha y la propuesta cambian juntas. Si la
+ficha cambió desde el `baseSnapshot`, responde `409 CONTENT_STALE` con los campos afectados y
+no aplica ningún cambio.
 
 ## 9. Invariantes
 
@@ -956,7 +1017,7 @@ la cita con su estado.
 | INV-17 | El estado público solo se deriva de la última inspección revisada y cerrada. | Prueba de proyección. |
 | INV-18 | Un reporte abierto no cambia el estado público. | Prueba de proyección. |
 | INV-19 | `unescoStatus` no se deduce automáticamente. | Revisión de datos + prueba. |
-| INV-20 | `Notification.eventId` es único; el cursor es único por usuario. | Índices + prueba. |
+| INV-20 | `Notification.eventId` es único por evento y usuario; el cursor es el `_id` de la notificación. | Índices + prueba. |
 | INV-21 | El ticket de realtime es de un solo uso y no se acepta en query string. | Prueba de handshake. |
 | INV-22 | Cada cita RAG referencia un `chunkId` recuperado y validado. | Prueba de citas. |
 | INV-23 | Un panorama público solo se sirve si está `published`, `visibility=public` y tiene derechos. | Prueba de API. |
@@ -1147,8 +1208,8 @@ sin bloqueo legal.
 ### 14.1 `Location`
 
 - Añadir `conservationVerifiedAt` y `lastInspectionId` con `null`.
-- Añadir `patrimonialStatus` con `sin_clasificar` por defecto y migrar los 23 POI según `CORPUS-POI.md`; la etiqueta `unesco` de `tags` no se modifica en esta fase.
-- Mantener `conservationStatus=unknown` en los 23 POI.
+- Añadir `patrimonialStatus` con `sin_clasificar` por defecto y migrar los 25 POI publicados según `CORPUS-POI.md`; `seeders/seedLocations.js` lo aplica desde el 2026-12-05. La etiqueta `unesco` de `tags` no se modifica.
+- Mantener `conservationStatus=unknown` en los 25 POI publicados.
 - Retirar `conservationStatus` del formulario y del DTO de escritura de POI.
 - Recalcular la proyección solo cuando exista una inspección cerrada y revisada.
 
@@ -1203,7 +1264,7 @@ Estas decisiones son propuestas locales; no sustituyen D-09 a D-23.
 | FD-01 | `HeritageAsset.locationId` único sparse: un activo primario por POI en Fase 3. | Permite varios activos por POI; la proyección necesita una regla de selección. |
 | FD-02 | `Finding` embebido en `Inspection`; `Intervention` separada. | Cambia el agregado y las transacciones de revisión/cierre. |
 | FD-03 | `Location.conservationStatus` es caché de proyección; la fuente es `Inspection`. | Si se edita directamente, se rompe la trazabilidad. |
-| FD-04 | Cursor de notificación `v1:<epochMillis>:<eventId>`. | Se puede usar otro esquema, pero debe ser estable y ordenable. |
+| FD-04 | Cursor de notificación: `_id` de la última notificación de la página; orden por `_id` descendente. | Se puede usar otro esquema, pero debe ser estable y ordenable. |
 | FD-05 | La aprobación de intervención usa `inspection.review` y exige actor ≠ proponente. | Requiere una capacidad nueva o otra regla de separación. |
 | FD-06 | Evidencia de hallazgo se referencia con `ownerType=Inspection` + `findingId`. | Requiere un `ownerType=Finding` o una tabla puente. |
 | FD-07 | `IdempotencyRecord` auxiliar para POST críticos. | Se depende solo de índices únicos y puede duplicar efectos. |

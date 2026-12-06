@@ -13,8 +13,10 @@ controladores y validadores son la referencia para payloads, errores y permisos.
 | `/api/profile` | Perfil, avatar, check-ins y fotos privadas | `GET/PATCH /me`, rutas `/avatar` y `/check-ins` |
 | `/api/admin` | Administración de POI, usuarios, QR, auditoría y evidencia de consentimiento | Restringido a administradores |
 | `/api/adventures` | API heredada de recorridos | `GET /`, `/:slug` y `/:slug/progress` |
-| `/api/heritage-assets` | Activos patrimoniales | `GET /` público; `POST /` con `asset.manage` |
-| `/api/reports` | Reportes de conservación | `POST /`; `GET /mine`, `/queue`, `/evidence-queue`, `/evidence-queue/:id`, `/:id`; `PATCH /:id/triage`; `POST /:id/convert` |
+| `/api/heritage-assets` | Catálogo patrimonial de solo lectura | `GET /` público; el alta se hace por seed/importación oficial |
+| `/api/reports` | Reportes de conservación | `POST /`; `GET /mine`, `/queue`, `/admin`, `/evidence-queue`, `/evidence-queue/:id`, `/:id`; `PATCH /:id/triage`; `POST /:id/convert`, `/:id/restore`; `DELETE /:id` |
+| `/api/content` | Mesa editorial del historiador | `GET /`, `/targets`, `/targets/:id`, `/:id`; `POST /`, `/:id/submit`, `/:id/review`; `PATCH /:id` |
+| `/api/realtime` | Notificaciones y ticket Socket.IO | `POST /ticket`; `GET /notifications`, `/notifications/unread-count`; `PATCH /notifications/:id/read`; `POST /notifications/read-all` |
 | `/api/inspections` | Inspecciones de campo | `GET /`, `/inspectors`, `/:id`; `POST /`, `/:id/start`, `/resume`, `/findings`, `/submit`, `/review`, `/close`, `/:id/interventions` |
 | `/api/interventions` | Transiciones de intervenciones | `PATCH /:id` |
 | `/api/evidence` | Evidencia privada con autorización por recurso | `POST /`, `GET /`, `GET /:id` |
@@ -41,9 +43,11 @@ Las rutas de detalle son:
   de QR; administración heredada de `/adventures`; `/admin/legal/consent-records` (lista y
   exportación), `/admin/legal/consent-records/:id/certificate` y `/admin/legal/anchors`
   (crear y verificar).
-- Conservación (autenticado, según capacidad): `POST /reports` solo con `report.create`;
-  `GET /reports/mine`, `/reports/queue`, `/reports/:id` (el turista ya no tiene
-  `report.read.own`); `PATCH /reports/:id/triage`; `POST /reports/:id/convert`;
+- Conservación (autenticado, según capacidad): `POST /reports` solo con `report.create` y un
+  único destino (`heritageAssetId` o `locationId`, no ambos); `GET /reports/mine`,
+  `/reports/queue`, `/reports/:id`; `PATCH /reports/:id/triage`; `POST /reports/:id/convert`;
+  `GET /reports/admin`, `DELETE /reports/:id` y `POST /reports/:id/restore` solo con
+  `report.delete`.
   `GET /inspections`, `/inspectors`, `/inspections/:id`; `POST /inspections`,
   `/inspections/:id/start`, `/resume`, `/findings`, `/submit`, `/review`, `/close`,
   `/inspections/:id/interventions`; `PATCH /interventions/:id`.
@@ -52,9 +56,10 @@ Las rutas de detalle son:
   abiertos (`received`, `triaged`, `accepted`, `converted`) creados por `historian` o
   `inspector`. No exponen `reporterId`, GPS, triaje ni notas internas. Los reportes de
   `admin`, turistas, rechazados o cerrados responden `404`.
-- Evidencia (autenticado y autorizado por recurso): `POST /evidence` con `evidence.upload` o
-  `report.evidence.contribute`; `GET /evidence` y `GET /evidence/:id` solo con
-  `evidence.read.assigned` o `evidence.read.audit`. El turista aporta al reporte pero no lista
+- Evidencia (autenticado y autorizado por recurso): `POST /evidence` con `evidence.upload`,
+  `report.evidence.contribute` o `report.evidence.attach`; `GET /evidence` y `GET /evidence/:id`
+  solo con `evidence.read.assigned`, `evidence.read.audit` o `report.evidence.attach` sobre el
+  propio recurso. El turista aporta al reporte pero no lista
   ni descarga evidencia. La evidencia se guarda en `uploads/documents/` y no se sirve por
   `/api/uploads`. El máximo es de 10 evidencias por reporte (`409 EVIDENCE_LIMIT_REACHED`).
 - Administración de evidencia: `GET /admin/evidence/:id/access-log`.
@@ -65,6 +70,11 @@ Las rutas de detalle son:
   sus citas durante 24 h desde la última interacción; `sourceTurnId` solicita las fuentes
   de una respuesta concreta y `showSources` indica si deben presentarse. Ver
   [`../infra-docs/RAG.md`](../infra-docs/RAG.md) y ADR-011.
+- Mesa editorial (solo `historian`): `GET /content` con `scope=mine|review`; `GET
+  /content/targets` y `/content/targets/:id`; `GET /content/:id`; `POST /content`; `PATCH
+  /content/:id`, `POST /content/:id/submit` y `POST /content/:id/review` con `If-Match`. El
+  autor no revisa su propuesta; la aprobación aplica solo campos editoriales y responde `409
+  CONTENT_STALE` si la ficha cambió. Ver [`../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md`](../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md).
 - Fuentes: `GET /sources` exige `source.read` y devuelve solo metadatos paginados, nunca
   fragmentos ni `storageKey`.
 - Canales: `GET /channels/telegram` consulta el vínculo, `POST /channels/telegram/link-code`
@@ -85,10 +95,12 @@ Las rutas de conservación están implementadas. El contrato OpenAPI conserva di
 conocidas con el código; se alinearán en una tarea de documentación pendiente. Hasta
 entonces, la fuente de verdad de las rutas es `projects/backend/api/`.
 
-Notificaciones y tiempo real (Socket.IO) siguen planificados; sus contratos en
-[`../infra-docs/openapi.yaml`](../infra-docs/openapi.yaml) llevan `x-falconsync-status: planned` y no deben
-tratarse como contratos vigentes. El asistente RAG y la visita 360° sí están implementados
-y sus rutas llevan `x-falconsync-status: implemented`.
+Notificaciones y tiempo real (Socket.IO) están implementados para reportes; sus contratos en
+[`../infra-docs/openapi.yaml`](../infra-docs/openapi.yaml) llevan `x-falconsync-status: implemented`.
+Las operaciones aún planificadas son `GET /heritage-assets/{id}` y
+`PATCH /inspections/{id}/findings/{findingId}`. El asistente RAG, la visita 360° y la mesa
+editorial también están implementados y sus rutas llevan
+`x-falconsync-status: implemented`.
 
 ## Fuentes de verdad
 
