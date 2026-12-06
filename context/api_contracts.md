@@ -5,7 +5,7 @@ controladores y validadores son la referencia para payloads, errores y permisos.
 
 | Prefijo | Uso | Rutas principales |
 |---|---|---|
-| `/api/health` | Estado de API y conexión a base de datos | `GET /` |
+| `/api/health` | Estado de API y conexión a base de datos: 200 `ok` con base, 503 `degraded` sin base | `GET /` |
 | `/api/auth` | Registro con verificación, inicio/cierre de sesión, refresh, cambio de contraseña y eliminación de cuenta | `POST /register`, `/resend-verification`, `/verify-email`, `/consent`, `/login`, `/refresh`, `/logout`, `/change-password`, `/delete-account`; `GET /me` |
 | `/api/legal` | Documentos legales versionados y consentimiento | `GET /documents`, `/documents/:slug`, `/status`; `POST /accept` |
 | `/api/locations` | Catálogo público | `GET /`, `/near`, `/:slug` |

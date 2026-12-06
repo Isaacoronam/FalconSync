@@ -97,7 +97,7 @@ pm2 start ../../infra-docs/infra/pm2/ecosystem.config.cjs # producción (opciona
 
 Lectura pública:
 
-- `GET /api/health`
+- `GET /api/health` (200 con base conectada; 503 degradado sin base, con `Retry-After`)
 - `POST /api/assistant/tourist/query` (`{ question, locationId?, locale? }`; citas y abstención)
 - `GET /api/locations?page=1&limit=50&category=religious&circuit=casco-historico&tag=unesco`
 - `GET /api/locations?includeProvisional=true` (compatibilidad del mapa; ya no hay borradores)

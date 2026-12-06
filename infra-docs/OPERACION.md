@@ -144,6 +144,22 @@ un segundo standalone con datos partidos.
 | Trazas | Petición API → recuperación → composición | Cuellos de botella. |
 | Alertas | Disponibilidad, errores 5xx, latencia, backup, cola | Respuesta oportuna. |
 
+### 5.1 Salud y degradación controlada
+
+`GET /api/health` responde `200` con `status: "ok"` y `database: "connected"` cuando la API
+puede operar. Si MongoDB no está disponible responde `503` con `status: "degraded"`,
+`database: "disconnected"` y `Retry-After: 5`. Es una sonda de **readiness**: sirve para
+retirar la instancia del balanceo, no para reiniciar el proceso.
+
+- La API arranca aunque MongoDB esté caída: escucha en el puerto configurado y reintenta la
+  conexión con retroceso de 2 s a 30 s.
+- Si MongoDB cae después de arrancar, Mongoose reconecta solo. Mientras tanto, el guard de
+  `/api` responde `503 DATABASE_UNAVAILABLE` en milisegundos, antes de que una consulta llegue
+  al driver.
+- Las rutas estáticas de `/api/uploads` y `/api/health` siguen disponibles sin base.
+- `node --watch` no reinicia un proceso que terminó; para operación continua se usa PM2, que
+  tiene `autorestart`.
+
 Reglas:
 
 - No registrar tokens, contraseñas, cookies, evidencia ni datos personales innecesarios.

@@ -2,9 +2,10 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import mongoose from 'mongoose';
 import { config } from './helpers/env.js';
+import { isDatabaseReady } from './databases/db.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { databaseGuard } from './middlewares/databaseGuard.js';
 import { globalLimiter } from './middlewares/rateLimiters.js';
 import { requestContext } from './middlewares/requestContext.js';
 import adminRoutes from './api/admin/adminRoutes.js';
@@ -50,15 +51,22 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_request, response) => {
-    response.json({
-      status: 'ok',
-      database:
-        mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    const connected = isDatabaseReady();
+
+    if (!connected) {
+      response.set('Retry-After', '5');
+    }
+
+    response.status(connected ? 200 : 503).json({
+      status: connected ? 'ok' : 'degraded',
+      database: connected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
   });
 
   app.use(config.uploads.publicPrefix, uploadsRoutes);
+  app.use(config.uploads.publicPrefix, notFoundHandler);
+  app.use('/api', databaseGuard);
 
   app.use('/api/auth', authRoutes);
   app.use('/api/legal', legalRoutes);

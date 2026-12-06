@@ -131,6 +131,11 @@ mongosh "mongodb://127.0.0.1:27018/?directConnection=true" --quiet `
   --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'falconsyncTest',members:[{_id:0,host:'127.0.0.1:27018'}]}).ok }"
 ```
 
+Si MongoDB se detiene con la API en marcha, la API sigue en línea: `/api/health` responde
+503 `degraded` y las rutas con datos responden 503 `DATABASE_UNAVAILABLE` en milisegundos.
+Al volver MongoDB, Mongoose reconecta sin reiniciar la API. Si la API arranca sin MongoDB,
+reintenta la conexión con retroceso de 2 s a 30 s.
+
 El puerto `27017` pertenece al servicio de Windows `MongoDB`, que no forma parte de
 FalconSync: la aplicación y todas las suites usan `27018`. Más detalles en
 [`memory/error_solutions.md`](./memory/error_solutions.md).

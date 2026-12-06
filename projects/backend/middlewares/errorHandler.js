@@ -1,4 +1,25 @@
 import { HttpError } from '../helpers/HttpError.js';
+import { isDatabaseUnavailableError } from '../databases/db.js';
+import { sendDatabaseUnavailable } from '../helpers/databaseUnavailable.js';
+
+function logHttpError(error, request, status) {
+  // El error se registra con el identificador de correlación, pero sin volcar
+  // el objeto completo: puede contener datos de la petición o de la base.
+  console.error(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: 'error',
+      type: 'http_error',
+      requestId: request?.id ?? null,
+      method: request?.method ?? null,
+      path: (request?.originalUrl ?? request?.url ?? '').split('?')[0],
+      status,
+      errorName: error?.name ?? 'Error',
+      errorCode: error?.code ?? null,
+      errorMessage: error?.message ?? 'Error no controlado',
+    }),
+  );
+}
 
 export function notFoundHandler(_request, response) {
   response.status(404).json({
@@ -75,24 +96,17 @@ export function errorHandler(error, request, response, next) {
     });
   }
 
+  if (isDatabaseUnavailableError(error)) {
+    const requestId = request?.id ?? null;
+
+    logHttpError(error, request, 503);
+
+    return sendDatabaseUnavailable(response, requestId);
+  }
+
   const requestId = request?.id ?? null;
 
-  // El error se registra con el identificador de correlación, pero sin volcar
-  // el objeto completo: puede contener datos de la petición o de la base.
-  console.error(
-    JSON.stringify({
-      timestamp: new Date().toISOString(),
-      level: 'error',
-      type: 'http_error',
-      requestId,
-      method: request?.method ?? null,
-      path: (request?.originalUrl ?? request?.url ?? '').split('?')[0],
-      status: 500,
-      errorName: error?.name ?? 'Error',
-      errorCode: error?.code ?? null,
-      errorMessage: error?.message ?? 'Error no controlado',
-    }),
-  );
+  logHttpError(error, request, 500);
 
   return response.status(500).json({
     error: {

@@ -180,3 +180,9 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
 - `/api/panoramas` devuelve 23 y `/api/assistant/status` muestra `tourist.available=true`.
 - Verificación completa: 256/256 backend, 142/142 frontend, build correcto y 54 E2E aprobadas + 6 omitidas.
 - Queda pendiente, por falta de privilegios, deshabilitar el servicio de Windows `27017`, que no forma parte de FalconSync. Los respaldos `mongodump` del 2026-12-06 se conservan fuera del repositorio.
+## 2026-12-06 — Resiliencia de la API ante caídas de MongoDB
+
+- La API ahora arranca y permanece en línea sin MongoDB, evita el buffer de consultas y responde `503 DATABASE_UNAVAILABLE` en milisegundos; al volver la base reconecta sola.
+- `/api/health` expone readiness real: 200 `ok` con base y 503 `degraded` sin base.
+- Verificación en vivo: se detuvo `27018` con la API en marcha, `/api/locations` respondió 503 en 5,5 ms y el proceso siguió vivo; al reiniciar `27018`, `/api/health` volvió a 200 y `/api/locations` a 200 sin reiniciar la API.
+- Queda pendiente, por permisos de administrador, detener el servicio de Windows `27017`.
