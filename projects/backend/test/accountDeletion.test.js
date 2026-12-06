@@ -12,7 +12,7 @@ const temporaryRoot = await mkdtemp(
 process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI =
   process.env.MONGODB_URI_TEST ??
-  'mongodb://127.0.0.1:27017/falconsync_account_deletion_test';
+  'mongodb://127.0.0.1:27018/falconsync_account_deletion_test?replicaSet=falconsyncTest';
 process.env.JWT_ACCESS_SECRET =
   'test-access-secret-with-more-than-32-characters';
 process.env.JWT_REFRESH_SECRET =

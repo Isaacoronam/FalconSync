@@ -5,10 +5,9 @@ API REST para los puntos de interés patrimonial de Coro, con autenticación y p
 ## Requisitos
 
 - Node.js 26.13.0
-- MongoDB 9.0.4 local. La aplicación completa usa el replica set de un nodo en
+- MongoDB 9.0.4 local. La aplicación y todas las suites usan el replica set de un nodo en
   `127.0.0.1:27018` (`replicaSet=falconsyncTest`), porque la guía RAG, conservación y
-  evidencia usan transacciones. El standalone de `127.0.0.1:27017` queda reservado para
-  las pruebas que no usan transacciones.
+  evidencia usan transacciones. `127.0.0.1:27017` no forma parte de FalconSync.
 
 ## Estructura
 
@@ -309,8 +308,8 @@ No se incluyen secretos reales en el repositorio. `.env` está ignorado por Git.
 insignias, galería, seed, CoroAventura (aventuras, QR, check-in y progreso), roles,
 conservación, evidencia privada, estructura del repositorio y separación de almacenamiento
 público/privado con `node --test` y `supertest`, usando bases de datos
-locales de prueba. Conservación y evidencia se ejecutan contra el replica set de
-`127.0.0.1:27018`. Resultado de la última corrida: 110/110 el 2026-11-18.
+locales de prueba. Todas las suites y el E2E se ejecutan contra el replica set de
+`127.0.0.1:27018`. Resultado de la última corrida: 256/256 el 2026-12-06.
 
 La suite E2E permanente vive en `../frontend/e2e` y arranca esta API con
 `scripts/e2eServer.js` sobre la base `falconsync_e2e` del replica set en `127.0.0.1:27018`.

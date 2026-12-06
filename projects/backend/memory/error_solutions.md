@@ -266,3 +266,11 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
 - **Verificación:** `node --test --test-concurrency=1 test/heritageAssets.test.js` → 8/8.
 - **Prevención:** todo fixture de `HeritageAsset` debe usar un `locationId` único o un POI real;
   el índice sparse protege la regla de un activo primario por POI.
+
+## La base de desarrollo perdió los 360 y las coordenadas al cambiar el dbpath del replica set
+
+- **Síntoma:** tras el reinicio del servidor, la app mostraba los POI con coordenadas del seed, sin las 23 visitas 360 publicadas y con Chivito en preparación.
+- **Causa confirmada:** durante la validación se sustituyó el `dbpath` del replica set `27018` por uno nuevo porque el anterior parecía colgado; en realidad estaba recuperando. La base nueva se sembró con el seed (26 POI) y quedó sin panoramas, activos, usuarios ni corpus. No fue un cambio de código: `seedLocations.js` no modificó coordenadas ni imágenes.
+- **Solución aplicada (2026-12-06):** se respaldaron las tres bases con `mongodump`, se restauró `falconsync` desde el `dbpath` anterior en el replica set de un nodo, se movió el `dbpath` estable a `%LOCALAPPDATA%\FalconSync\mongo-data`, se dejó arranque en el acceso directo `FalconSync MongoDB` y se actualizaron las suites para usar solo `27018`.
+- **Verificación:** 26 POI, 23 panoramas publicados, 69 archivos de panorama, 10 activos, 21 fuentes y 594 fragmentos; `/api/panoramas` devuelve 23 y `/api/assistant/status` muestra `tourist.available=true`. `npm run verify` completo: 256/256 backend, 142/142 frontend, build correcto y 54 E2E aprobadas + 6 omitidas.
+- **Prevención:** no sustituir un `dbpath` en recuperación sin esperar el estado PRIMARY; usar el `dbpath` estable y el arranque automático; conservar un `mongodump` verificado antes de tocar la topología. El servicio de Windows `27017` queda ajeno a FalconSync y no se usa en la app ni en las pruebas.

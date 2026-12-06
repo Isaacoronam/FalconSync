@@ -112,13 +112,16 @@ Antes de iniciar el proyecto asegúrate de tener instalado:
 - Git
 - Un navegador moderno para pruebas locales
 
-Para desarrollo completo, MongoDB debe correr como replica set de un nodo en `27018`:
+Para desarrollo completo, MongoDB debe correr como replica set de un nodo en `27018`.
+En este equipo el `dbpath` estable es `%LOCALAPPDATA%\FalconSync\mongo-data` y el arranque
+automático está en el acceso directo `FalconSync MongoDB` de la carpeta Inicio. Para
+levantarlo manualmente:
 
 ```powershell
 & 'C:\Program Files\MongoDB\Server\9.0\bin\mongod.exe' `
-  --dbpath "$env:LOCALAPPDATA\Temp\opencode\mongo-rs-27018" `
+  --dbpath "$env:LOCALAPPDATA\FalconSync\mongo-data" `
   --port 27018 --bind_ip 127.0.0.1 --replSet falconsyncTest `
-  --logpath "$env:LOCALAPPDATA\Temp\opencode\mongo-rs-27018.log" --logappend
+  --logpath "$env:LOCALAPPDATA\FalconSync\logs\mongod-27018.log" --logappend
 ```
 
 La primera vez hay que iniciar el replica set:
@@ -128,7 +131,8 @@ mongosh "mongodb://127.0.0.1:27018/?directConnection=true" --quiet `
   --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'falconsyncTest',members:[{_id:0,host:'127.0.0.1:27018'}]}).ok }"
 ```
 
-El standalone de `27017` se reserva para pruebas que no usan transacciones. Más detalles en
+El puerto `27017` pertenece al servicio de Windows `MongoDB`, que no forma parte de
+FalconSync: la aplicación y todas las suites usan `27018`. Más detalles en
 [`memory/error_solutions.md`](./memory/error_solutions.md).
 
 ## Instalación rápida
@@ -159,8 +163,8 @@ Crea un archivo `.env` dentro de `projects/backend/` con la estructura del ejemp
 ```env
 NODE_ENV=development
 PORT=3000
-# Desarrollo completo: replica set de 27018 (guía RAG, conservación y evidencia).
-# El standalone 27017 queda para pruebas que no usan transacciones.
+# Desarrollo completo: replica set de un nodo en 27018.
+# 27017 no forma parte de FalconSync.
 MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest
 CORS_ORIGIN=http://localhost:4200
 TRUST_PROXY=false
@@ -192,8 +196,8 @@ Puedes usar el archivo base `projects/backend/.env.example` como referencia.
 
 La aplicación completa se desarrolla contra el replica set de un nodo en
 `mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`, porque la guía RAG,
-conservación y evidencia usan transacciones. El standalone de `127.0.0.1:27017` queda
-reservado para las pruebas que no usan transacciones; no debe ser la base de la app.
+conservación y evidencia usan transacciones. Todas las suites de backend y el E2E usan
+esa misma instancia; `127.0.0.1:27017` no forma parte de FalconSync.
 
 La guía no se enciende solo con `RAG_TOURIST_ENABLED=true`: el corpus debe estar ingerido
 en esa misma base. Después de arrancar el backend, comprueba:

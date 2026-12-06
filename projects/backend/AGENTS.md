@@ -41,8 +41,8 @@ Desde la raíz: `npm run test:backend`, `npm run verify` y `npm run e2e`.
 - Preservación quirúrgica: editar lo necesario, no reescribir controladores funcionales.
 - Validar entrada y autorización en el servidor; los guards del frontend no sustituyen RBAC.
 - No leer, imprimir ni versionar `.env`, tokens, credenciales ni evidencia privada.
-- Conservación, evidencia y RAG requieren MongoDB como replica set (`27018`); el standalone
-  `27017` solo sirve para suites que no usan transacciones.
+- Conservación, evidencia, RAG y todas las suites usan MongoDB como replica set de un nodo
+  en `27018`; `27017` pertenece a un servicio de Windows ajeno a FalconSync.
 - Todo error superado se registra en `memory/error_solutions.md` y se indexa en
   `../../memory/error_solutions.md`.
 - Toda decisión local se registra en `memory/architecture_decisions.md` y se indexa en

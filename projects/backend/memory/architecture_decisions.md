@@ -127,3 +127,11 @@ y el despliegue del backend.
   [`heritageAssetRoutes.js`](../api/heritage-assets/heritageAssetRoutes.js),
   [`heritageAssets.test.js`](../test/heritageAssets.test.js),
   [`ADR-015`](../../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md).
+
+## 2026-12-06 — Una sola instancia local de MongoDB en 27018
+
+- **Contexto:** el equipo tenía dos MongoDB independientes, `27017` (servicio de Windows) y `27018` (replica set de un nodo). La app usaba `27018`, pero varias suites usaban `27017`; al sustituir un `dbpath` se perdió de vista la base buena con los 360 y el corpus.
+- **Decisión:** FalconSync usa una sola instancia local, el replica set de un nodo en `27018`, con `dbpath` estable en `%LOCALAPPDATA%\FalconSync\mongo-data` y arranque en el acceso directo `FalconSync MongoDB`. Todas las suites de backend y el E2E usan esa misma instancia. `27017` pertenece a un servicio de Windows ajeno y queda fuera de la app y de las pruebas.
+- **Alternativas:** mantener dos instancias (descartada porque ya provocó datos partidos); usar `27017` standalone (descartada porque conservación, evidencia, editorial, activos y RAG exigen transacciones); instalar otro servicio (descartado porque requiere administrador y añade mantenimiento).
+- **Consecuencias:** una sola URI (`mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`), un solo `dbpath`, un solo proceso de trabajo y cero réplicas reales. El arranque automático es de usuario; para deshabilitar el servicio `27017` hace falta elevación. Los respaldos se guardan como archivos `mongodump`, no como réplicas.
+- **Enlaces:** [`memory/error_solutions.md`](error_solutions.md), [`OPERACION.md`](../../infra-docs/OPERACION.md), [`README.md`](../../README.md).

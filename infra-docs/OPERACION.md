@@ -97,28 +97,34 @@ Reglas:
 | `falconsync_rag_eval` | Evaluación de los conjuntos dorados (v2 y v3) | Desechable: `node scripts/evaluateRagCorpus.js` la limpia e ingiere al inicio; solo se auto-limpia si el nombre empieza por `falconsync_rag_eval`. |
 | `falconsync_*_test` | Suites de pruebas | Creadas por las pruebas; no se borran ni se reutilizan. |
 
-**Regla:** la aplicación en desarrollo apunta al replica set de `27018`
-(`MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`). El
-standalone de `27017` se reserva para las suites que no usan transacciones; no debe ser
-la base de la app ni del asistente. La guía exige corpus elegible en esa misma base:
+**Regla:** la aplicación en desarrollo y todas las suites apuntan al replica set de `27018`
+(`MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`). `27017`
+pertenece al servicio de Windows `MongoDB`, ajeno a FalconSync, y no se usa para la app ni
+para las pruebas. La guía exige corpus elegible en esa misma base:
 `RAG_TOURIST_ENABLED=true` sin corpus deja `tourist.available=false` y la interfaz muestra
 «Chivito en preparación».
 
 El replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`) es obligatorio
-para conservación, evidencia, guía RAG y E2E (ver `memory/error_solutions.md`). Si el
-directorio de datos se pierde, la recuperación verificada el 2026-11-28 fue: iniciar
-`mongod --replSet falconsyncTest` en el directorio registrado, `rs.initiate()`, copiar los
-usuarios desde `falconsync` de 27017, `npm --prefix projects/backend run seed`, y ingerir
-los manifiestos en el orden de [`anexos/FUENTES-RAG.md`](./anexos/FUENTES-RAG.md) §9.2,
-incluyendo S-021, S-033, S-036, S-037 y S-039, cerrando con `--verify`. La base local del
-2026-11-30 quedó con 21 fuentes y 594 fragmentos, etiqueta `2026-11-30.3`. El detalle del
-corpus y sus niveles está en [`RAG.md`](./RAG.md).
+para conservación, evidencia, guía RAG y E2E (ver `memory/error_solutions.md`). El `dbpath`
+estable es `%LOCALAPPDATA%\FalconSync\mongo-data` y el arranque está en el acceso directo
+`FalconSync MongoDB` de la carpeta Inicio. Si el directorio de datos se pierde, la
+recuperación verificada el 2026-12-06 fue: iniciar `mongod --replSet falconsyncTest` en ese
+`dbpath`, `rs.initiate()`, restaurar el respaldo `falconsync-27018-old-full.archive.gz`
+(incluye usuarios, POI, panoramas, activos y corpus), ejecutar
+`npm --prefix projects/backend run seed`, y revisar los manifiestos de
+[`anexos/FUENTES-RAG.md`](./anexos/FUENTES-RAG.md) §9.2, cerrando con `--verify`. La base
+local quedó con 26 POI, 23 panoramas, 10 activos, 21 fuentes y 594 fragmentos, etiqueta
+`2026-11-30.3`. El detalle del corpus y sus niveles está en [`RAG.md`](./RAG.md).
+
+`seed:verify` reporta dos desviaciones de coordenadas en Médanos de Coro y Casa Museo Locos
+de la Vela porque se conservaron los ajustes manuales del responsable; no son un fallo de la
+base. Las suites de prueba usan su propio seed limpio y pasan sin desviaciones.
 
 ### 4.2 Topología de MongoDB por entorno
 
 | Entorno | Topología | Regla |
 |---|---|---|
-| Local | Un replica set de un nodo en `27018`; el standalone `27017` solo para pruebas sin transacciones | La app usa una sola URI, la del replica set. |
+| Local | Un único replica set de un nodo en `27018`; `27017` no se usa para FalconSync | La app y todas las suites usan una sola URI, la del replica set. |
 | CI | Un `mongod` con `--replSet falconsyncTest` publicado en `27017` y `27018` | Son dos puertos del mismo proceso, no dos bases. |
 | Staging / Producción | Un cluster (Atlas o replica set de 3 nodos) con TLS y autenticación | Una URI y una base `db_prj14_falconsync` (solicitada; el catálogo aún dice `db_prj14_coro360`); sin dos instancias independientes ni `127.0.0.1`. |
 

@@ -26,6 +26,7 @@ el índice oficial; las entradas globales se conservan completas debajo.
 | 2026-12-06 | Frontend | La tabla de reportes documentales no mostraba el título | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
 | 2026-12-06 | Backend | Los fixtures de `HeritageAsset` sin `locationId` chocan con el índice único sparse | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-12-06 | Frontend | Las páginas de activos no resolvían sus imports relativos | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
+| 2026-12-06 | Backend | La base de desarrollo perdió los 360 y las coordenadas al cambiar el `dbpath` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 
 ## Errores globales
 

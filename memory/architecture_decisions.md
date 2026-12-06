@@ -158,6 +158,7 @@ Criterios:
 | 2026-12-06 | Edición técnica versionada de activos patrimoniales | [ADR-015](../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md) |
 | 2026-12-06 | Backend de activos versionados | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-06 | UI de activos versionados | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
+| 2026-12-06 | Una sola instancia local de MongoDB en 27018 | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

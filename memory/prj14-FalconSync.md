@@ -172,3 +172,11 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
 - Decisión formal en [`ADR-015`](../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md) y D-36.
 - Verificación ejecutada: `npm run verify` completo → 256/256 pruebas de backend, 142/142 de
   frontend, build de producción correcto y 54/54 E2E aprobadas (6 omitidas por diseño).
+
+## 2026-12-06 — Recuperación y consolidación de la base local
+
+- Se recuperó la base de desarrollo desde el `dbpath` anterior del replica set: 26 POI, 23 panoramas 360 publicados con sus 69 archivos, 10 activos, 21 fuentes y 594 fragmentos.
+- Se movió el `dbpath` estable a `%LOCALAPPDATA%\FalconSync\mongo-data` y se dejó arranque automático de usuario; la app y todas las suites usan `27018`.
+- `/api/panoramas` devuelve 23 y `/api/assistant/status` muestra `tourist.available=true`.
+- Verificación completa: 256/256 backend, 142/142 frontend, build correcto y 54 E2E aprobadas + 6 omitidas.
+- Queda pendiente, por falta de privilegios, deshabilitar el servicio de Windows `27017`, que no forma parte de FalconSync. Los respaldos `mongodump` del 2026-12-06 se conservan fuera del repositorio.

@@ -21,7 +21,8 @@
 > versiones se aplicaron con administrador e historiador activos. `RAG_CORPUS_VERSION` está
 > fijado en `2026-11-30.3`; reinicia el proceso para que lea la etiqueta. La verificación global
 > aún reporta 11 verificadores históricos inválidos en otras fuentes activas, no en S-037/S-039.
-> El standalone `27017` queda para pruebas que no usan transacciones.
+> El puerto `27017` pertenece al servicio de Windows ajeno a FalconSync; la app y todas las
+> suites usan el replica set de un nodo en `27018`.
 
 - **Chivito (ADR-011, 2026-11-30):** las citas se conservan con cada respuesta pero no se
   presentan por defecto. Se muestran al pedirlas; si hay varias respuestas candidatas, pregunta

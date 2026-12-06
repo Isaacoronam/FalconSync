@@ -4,7 +4,7 @@ import request from "supertest";
 
 process.env.NODE_ENV = "test";
 process.env.MONGODB_URI =
-  process.env.MONGODB_URI_TEST ?? "mongodb://127.0.0.1:27017/falconsync_test";
+  process.env.MONGODB_URI_TEST ?? "mongodb://127.0.0.1:27018/falconsync_test?replicaSet=falconsyncTest";
 
 const { default: app } = await import("../index.js");
 const { connectDB, disconnectDB } = await import("../databases/db.js");
