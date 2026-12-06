@@ -147,3 +147,17 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
   frontend, build de producción correcto y 52/52 E2E aprobadas (6 omitidas por diseño).
 - Pendientes: reportes histórico-documentales, rebase automático de propuestas obsoletas,
   edición técnica auditada del catálogo y prueba de concurrencia con dos revisores.
+
+## 2026-12-06 — Reportes histórico-documentales del historiador
+
+- Se implementó `HistoricalReport` y `/api/historical-reports`: cola propia, categorías
+  `missing_source`, `date`, `attribution`, `rights`, `classification` y `other`, prioridad,
+  estados `open`, `accepted`, `rejected` y `resolved`, revisión por pares y auditoría. El autor
+  no revisa su reporte.
+- Un reporte aceptado se vincula a `ContentProposal`; la aprobación de la propuesta resuelve el
+  reporte en la misma transacción. La SPA añade `/contenido/reportes` y el editor de contenido
+  acepta `?reporte=:id`.
+- Decisión formal en [`ADR-014`](../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md)
+  y D-35.
+- Verificación ejecutada: `npm run verify` completo → 248/248 pruebas de backend, 140/140 de
+  frontend, build de producción correcto y 53/53 E2E aprobadas (6 omitidas por diseño).

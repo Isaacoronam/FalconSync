@@ -1,0 +1,254 @@
+<section class="conservation-page" aria-labelledby="report-detail-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Reporte histórico-documental</p>
+      <h1 id="report-detail-title" class="conservation-title">
+        {{ report()?.title ?? 'Reporte documental' }}
+      </h1>
+      @if (report(); as item) {
+        <p class="conservation-lead">
+          {{ item.location?.title ?? 'Ficha no disponible' }} ·
+          {{ categoryLabels[item.category] }} · prioridad
+          {{ priorityLabels[item.priority] }}
+        </p>
+      }
+    </div>
+    <div class="conservation-actions">
+      <a class="button button--ghost" routerLink="/contenido/reportes">Volver a reportes</a>
+      @if (report(); as item) {
+        <span
+          class="conservation-badge"
+          [class]="'conservation-badge ' + statusBadgeClass(item.status)"
+        >
+          {{ statusLabels[item.status] }}
+        </span>
+      }
+    </div>
+  </header>
+
+  @if (notice()) {
+    <p class="conservation-success" role="status">{{ notice() }}</p>
+  }
+
+  @if (error()) {
+    <p class="conservation-alert" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <app-page-skeleton variant="form" label="Cargando reporte documental…" />
+  } @else if (report(); as item) {
+    <section class="conservation-panel" aria-labelledby="report-summary-title">
+      <div class="conservation-panel__header">
+        <h2 id="report-summary-title">Resumen del reporte</h2>
+        <span class="conservation-panel__hint">v{{ item.version }}</span>
+      </div>
+
+      <div class="report-meta">
+        <p><strong>Ficha:</strong> {{ item.location?.title ?? 'No disponible' }}</p>
+        <p><strong>Categoría:</strong> {{ categoryLabels[item.category] }}</p>
+        <p>
+          <strong>Prioridad:</strong>
+          <span
+            class="conservation-badge"
+            [class]="'conservation-badge ' + priorityBadgeClass(item.priority)"
+          >
+            {{ priorityLabels[item.priority] }}
+          </span>
+        </p>
+        <p><strong>Autor:</strong> {{ authorName(item.author) }}</p>
+        <p><strong>Creado:</strong> {{ formatDate(item.createdAt) }}</p>
+        <p><strong>Revisor:</strong> {{ authorName(item.reviewer) }}</p>
+        <p><strong>Revisado:</strong> {{ formatDate(item.reviewedAt) }}</p>
+        @if (item.resolvedAt) {
+          <p><strong>Resuelto:</strong> {{ formatDate(item.resolvedAt) }}</p>
+        }
+      </div>
+
+      <div class="report-description">
+        <h3>Descripción</h3>
+        <p>{{ item.description }}</p>
+      </div>
+
+      <div class="report-sources-block">
+        <h3>Fuentes de respaldo</h3>
+        @if (item.sourceRefs.length > 0) {
+          <ul class="report-sources">
+            @for (source of item.sourceRefs; track source.url) {
+              <li>
+                <a [href]="source.url" target="_blank" rel="noopener noreferrer">
+                  {{ source.title }}
+                </a>
+                @if (source.author || source.publisher) {
+                  <span class="conservation-table__meta">
+                    {{ source.author }}
+                    {{ source.author && source.publisher ? ' · ' : '' }}
+                    {{ source.publisher }}
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="conservation-panel__hint">Sin fuentes de respaldo.</p>
+        }
+      </div>
+
+      @if (item.reviewComment) {
+        <p><strong>Comentario de revisión:</strong> {{ item.reviewComment }}</p>
+      }
+
+      @if (item.contentProposalId) {
+        <p>
+          <strong>Propuesta editorial:</strong>
+          <a [routerLink]="['/contenido', item.contentProposalId]">Abrir propuesta</a>
+          @if (item.contentProposal) {
+            <span class="conservation-table__meta">{{ item.contentProposal.status }}</span>
+          }
+        </p>
+      }
+    </section>
+
+    <section class="conservation-panel" aria-labelledby="report-actions-title">
+      <div class="conservation-panel__header">
+        <h2 id="report-actions-title">Acciones</h2>
+      </div>
+
+      <div class="conservation-actions">
+        @if (canEdit()) {
+          <button type="button" class="button button--ghost" (click)="toggleEdit()">
+            {{ editing() ? 'Cerrar edición' : 'Editar reporte' }}
+          </button>
+        }
+
+        @if (canReview()) {
+          <button type="button" class="button button--primary" (click)="toggleReview()">
+            {{ reviewOpen() ? 'Cerrar revisión' : 'Revisar reporte' }}
+          </button>
+        }
+
+        @if (canCreateProposal()) {
+          <a
+            class="button button--primary"
+            [routerLink]="['/contenido/nuevo']"
+            [queryParams]="{ reporte: item.id }"
+          >
+            Crear propuesta editorial
+          </a>
+        }
+
+        @if (item.status === 'resolved') {
+          <p class="conservation-success" role="status">
+            Este reporte quedó resuelto al aprobarse la propuesta editorial vinculada.
+          </p>
+        }
+      </div>
+
+      @if (editing()) {
+        <form class="conservation-form" [formGroup]="editForm" (ngSubmit)="save()" novalidate>
+          <div class="conservation-field">
+            <label for="report-edit-category">Categoría</label>
+            <select id="report-edit-category" formControlName="category">
+              @for (option of categoryOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="conservation-field">
+            <label for="report-edit-priority">Prioridad</label>
+            <select id="report-edit-priority" formControlName="priority">
+              @for (option of priorityOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="conservation-field">
+            <label for="report-edit-title">Título breve</label>
+            <input id="report-edit-title" type="text" formControlName="title" maxlength="120" />
+            @if (editForm.controls.title.touched && editForm.controls.title.invalid) {
+              <p class="form-error" role="alert">El título debe tener entre 5 y 120 caracteres.</p>
+            }
+          </div>
+
+          <div class="conservation-field">
+            <label for="report-edit-description">Descripción y evidencia</label>
+            <textarea
+              id="report-edit-description"
+              formControlName="description"
+              rows="5"
+              maxlength="2000"
+            ></textarea>
+            @if (editForm.controls.description.touched && editForm.controls.description.invalid) {
+              <p class="form-error" role="alert">
+                La descripción debe tener al menos 20 caracteres.
+              </p>
+            }
+          </div>
+
+          <div class="conservation-field">
+            <label for="report-edit-sources">Fuentes de respaldo</label>
+            <textarea
+              id="report-edit-sources"
+              formControlName="sourceRefsText"
+              rows="3"
+              maxlength="3000"
+            ></textarea>
+            <p class="conservation-panel__hint">
+              Una fuente por línea con formato «Título | https://…». Máximo 5 fuentes.
+            </p>
+          </div>
+
+          <div class="conservation-actions">
+            <button type="submit" class="button button--primary" [disabled]="saving()">
+              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+            <button type="button" class="button button--ghost" (click)="toggleEdit()">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (reviewOpen()) {
+        <form
+          class="conservation-form"
+          [formGroup]="reviewForm"
+          (ngSubmit)="review('accept')"
+          novalidate
+        >
+          <div class="conservation-field">
+            <label for="report-review-comment">Comentario de revisión</label>
+            <textarea
+              id="report-review-comment"
+              formControlName="comment"
+              rows="4"
+              maxlength="1000"
+              placeholder="Explica la decisión; es obligatorio para rechazar."
+            ></textarea>
+            <p class="conservation-panel__hint">
+              El comentario es obligatorio para rechazar y debe tener al menos 10 caracteres.
+            </p>
+          </div>
+
+          <div class="conservation-actions">
+            <button type="submit" class="button button--primary" [disabled]="reviewing()">
+              {{ reviewing() ? 'Procesando…' : 'Aceptar reporte' }}
+            </button>
+            <button
+              type="button"
+              class="button button--danger"
+              [disabled]="reviewing()"
+              (click)="review('reject')"
+            >
+              Rechazar reporte
+            </button>
+            <button type="button" class="button button--ghost" (click)="toggleReview()">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      }
+    </section>
+  }
+</section>

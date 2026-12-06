@@ -87,7 +87,12 @@ export async function getContentController(request, response) {
 
 export async function createContentController(request, response) {
   const proposal = await createContentProposal(
-    pick(request.body, ['locationId', 'proposed', 'changeSummary']),
+    pick(request.body, [
+      'locationId',
+      'historicalReportId',
+      'proposed',
+      'changeSummary',
+    ]),
     request.user,
     context(request),
   );

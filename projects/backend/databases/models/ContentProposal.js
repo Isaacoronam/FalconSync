@@ -15,6 +15,12 @@ const contentProposalSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    historicalReportId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'HistoricalReport',
+      default: null,
+      index: true,
+    },
     authorId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

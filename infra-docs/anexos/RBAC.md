@@ -7,7 +7,7 @@
 |---|---|
 | Versión | 1.8 |
 | Fecha | 2026-12-06 |
-| Estado | Autorización por capacidades aplicada a conservación, reportes, notificaciones, tiempo real y mesa editorial. D-18 a D-20, D-22 y la parte de evidencia de D-23 siguen pendientes; D-24 a D-34 aceptadas entre el 2026-11-20 y el 2026-12-06. |
+| Estado | Autorización por capacidades aplicada a conservación, reportes, notificaciones, tiempo real, mesa editorial y reportes histórico-documentales. D-18 a D-20, D-22 y la parte de evidencia de D-23 siguen pendientes; D-24 a D-35 aceptadas entre el 2026-11-20 y el 2026-12-06. |
 | Documentos relacionados | [`REQUISITOS.md`](../REQUISITOS.md), [`PLAN-IMPLEMENTACION.md`](../archivo/PLAN-IMPLEMENTACION.md), [`SEGURIDAD.md`](../SEGURIDAD.md) |
 
 > La autorización se aplica en el servidor. Un guard de Angular solo mejora la experiencia;
@@ -63,6 +63,8 @@ de `user`.
 | CAP-33 | `report.evidence.contribute` | Consultar reportes abiertos de historiadores e inspectores y aportarles evidencia, sin leer la evidencia existente. |
 | CAP-34 | `report.evidence.attach` | Adjuntar evidencia al reporte propio (historiador, inspector o admin) sin acceder a la evidencia de reportes ajenos. |
 | CAP-35 | `report.delete` | Eliminar lógicamente cualquier reporte con motivo y restaurarlo. Exclusiva de admin. |
+| CAP-36 | `historical.report.create` | Crear y editar reportes histórico-documentales sobre fichas publicadas. Exclusiva de historiador. |
+| CAP-37 | `historical.report.review` | Aceptar o rechazar reportes histórico-documentales de otro historiador. Exclusiva de historiador. |
 
 > **CAP-19 `asset.manage` retirada el 2026-12-05.** El catálogo patrimonial no se crea desde
 > la aplicación: se carga desde una fuente oficial mediante `seedHeritageAssets.js` o un
@@ -106,6 +108,8 @@ de `user`.
 | CAP-33 `report.evidence.contribute` | No | Sí, solo reportes abiertos del personal | No | No | No |
 | CAP-34 `report.evidence.attach` | No | No | Sí, a su reporte | Sí, a su reporte | Sí, a su reporte |
 | CAP-35 `report.delete` | No | No | No | No | Sí |
+| CAP-36 `historical.report.create` | No | No | Sí | No | No |
+| CAP-37 `historical.report.review` | No | No | Sí | No | No |
 
 Notas:
 
@@ -121,6 +125,9 @@ Notas:
 - `content.edit` y `content.review` pertenecen al historiador. Una propuesta editorial solo
   la revisa otro historiador: el autor no puede aprobar ni rechazar la suya. El admin y el
   inspector no acceden a `/api/content` ni a `/contenido` (D-34).
+- `historical.report.create` y `historical.report.review` pertenecen al historiador. El autor
+  no revisa su reporte; el admin y el inspector reciben `403`. Un reporte aceptado se corrige
+  con una propuesta editorial y la aprobación de la propuesta lo resuelve (D-35).
 - `source.manage` sigue siendo exclusivo de admin. El historiador valida y propone con
   `source.read`; la ingesta CLI se ejecuta con un actor que tenga `source.manage` y queda
   auditada (D-27).
@@ -246,6 +253,11 @@ Reglas adicionales:
 | `PATCH /api/content/:id` | `content.edit` | Solo autor, estado `draft` o `rejected`; exige `If-Match`. |
 | `POST /api/content/:id/submit` | `content.edit` | Solo autor; exige cambios, resumen ≥ 10 y `If-Match`. |
 | `POST /api/content/:id/review` | `content.review` | Revisor distinto del autor; exige `If-Match`; aplica o rechaza. |
+| `GET /api/historical-reports` | `historical.report.create`, `historical.report.review` | `scope=mine` devuelve las propias; `scope=review` las abiertas ajenas y las revisadas por el actor; filtros por estado, categoría y prioridad. |
+| `GET /api/historical-reports/:id` | `historical.report.create`, `historical.report.review` | Autor o historiador con capacidad de revisión. |
+| `POST /api/historical-reports` | `historical.report.create` | POI publicado; categoría, prioridad y hasta 5 fuentes URL. |
+| `PATCH /api/historical-reports/:id` | `historical.report.create` | Solo autor, estado `open` o `rejected`; exige `If-Match`; un rechazado vuelve a `open`. |
+| `POST /api/historical-reports/:id/review` | `historical.report.review` | Revisor distinto del autor; `accept` o `reject`; exige `If-Match`. |
 
 ### 5.5 Endpoints planificados
 
@@ -283,7 +295,8 @@ Reglas adicionales:
 | Catálogo patrimonial de solo lectura | Implementado | `GET /api/heritage-assets`; alta retirada; `seedHeritageAssets.js` carga los 10 activos |
 | Mesa editorial del historiador | Implementado | `ContentProposal`, `/api/content`, `/contenido`; `test/content.test.js` y E2E `content.spec.ts` |
 | Revisión por pares del contenido | Implementado | El autor no revisa su propuesta; `SELF_REVIEW_FORBIDDEN`; obsolescencia con `CONTENT_STALE` |
-| Reportes histórico-documentales | Pendiente | Quedan fuera de la mesa editorial y de la cola de conservación |
+| Reportes histórico-documentales | Implementado | `HistoricalReport`, `/api/historical-reports`, `/contenido/reportes`; `test/historicalReports.test.js` y E2E `historical-reports.spec.ts` |
+| Resolución de reportes por propuesta | Implementado | `ContentProposal.historicalReportId`; `resolveHistoricalReportForProposal` en la transacción de aprobación |
 | `assistant.inspection` para admin | Implementado | El admin puede consultar el asistente técnico; el corpus sigue cerrado hasta aprobación |
 | `break_glass.inspection` | No concedida | Denegada hasta implementar motivo, aprobador, vigencia y auditoría |
 
@@ -340,6 +353,13 @@ fuera del catálogo y que existe un administrador activo.
 | Revisar la propuesta propia | `historian` autor | 403 `SELF_REVIEW_FORBIDDEN` |
 | Aprobar la propuesta de otro historiador | `historian` revisor | 200 y aplica a la ficha |
 | Aprobar una propuesta con la ficha cambiada | `historian` revisor | 409 `CONTENT_STALE` |
+| Crear reporte histórico-documental | `historian` | 201 |
+| Crear reporte histórico-documental | `admin` o `inspector` | 403 |
+| Revisar el reporte documental propio | `historian` autor | 403 `SELF_REVIEW_FORBIDDEN` |
+| Aceptar el reporte documental de otro | `historian` revisor | 200 |
+| Vincular propuesta a reporte rechazado | `historian` | 409 `HISTORICAL_REPORT_NOT_LINKABLE` |
+| Vincular propuesta a otro POI | `historian` | 409 `HISTORICAL_REPORT_LOCATION_MISMATCH` |
+| Aprobar propuesta vinculada a reporte aceptado | `historian` revisor | 200 y reporte `resolved` |
 | Inspeccionar por defecto | `admin` | 403 |
 | Entrar a sala Socket.IO ajena | `user` | Conexión/evento denegado |
 | Reutilizar ticket realtime | Cualquiera | 401 |
@@ -374,6 +394,9 @@ fuera del catálogo y que existe un administrador activo.
   `403`.
 - La administración puede aprobar, publicar y archivar panoramas turísticos y de inspección;
   el sistema sigue exigiendo derechos completos y deja auditoría.
+- En los reportes histórico-documentales, el autor ve los suyos y cualquier historiador con
+  `historical.report.review` puede leer la cola por ID; la bandeja `review` solo lista los
+  abiertos ajenos y los que el actor ya revisó. El admin y el inspector reciben `403`.
 
 ## 9. Frontend
 
@@ -384,8 +407,9 @@ fuera del catálogo y que existe un administrador activo.
   `curatorGuard` y `/curaduria/panoramas` se retiraron: la curaduría 360° vive solo en
   `/admin/panoramas`, protegida por `adminGuard`.
 - `/admin` queda para admin; `/inspecciones` para inspector/revisor; `/contenido` para el
-  historiador; `/reportes` queda para `historian`, `inspector` o `admin`; `/evidencias` es el
-  acceso del turista para aportar evidencia a reportes abiertos del personal.
+  historiador; `/contenido/reportes` y `/contenido/reportes/:id` para su cola documental;
+  `/reportes` queda para `historian`, `inspector` o `admin`; `/evidencias` es el acceso del
+  turista para aportar evidencia a reportes abiertos del personal.
 - El menú y los botones se ocultan por capacidad, pero la API vuelve a verificar.
 - Los mensajes de denegación no revelan la existencia de recursos ajenos.
 
@@ -401,3 +425,4 @@ fuera del catálogo y que existe un administrador activo.
 | D-18 | Audio e idiomas condicionales. | Contenido 360°. |
 | D-33 | Curaduría 360° exclusiva de admin y catálogo patrimonial de solo lectura. | Aceptada el 2026-12-05; retira `asset.manage`, `/curaduria/panoramas` y la publicación 360° del historiador. |
 | D-34 | Mesa editorial del historiador con revisión por pares. | Aceptada el 2026-12-06 por ADR-013; `content.edit` y `content.review` implementadas. |
+| D-35 | Reportes histórico-documentales con cola propia y resolución por propuesta editorial. | Aceptada el 2026-12-06 por ADR-014; `historical.report.create` y `historical.report.review` implementadas. |

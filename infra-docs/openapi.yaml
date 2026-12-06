@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
-  title: FALCONSYNC — API de conservación, contenido y evidencia
-  version: 0.4.0
+  title: FALCONSYNC — API de conservación, contenido, evidencia y reportes documentales
+  version: 0.5.0
   description: |
     Contrato de las rutas implementadas del dominio de conservación, evidencia privada,
-    mesa editorial del historiador, administración de cuentas, tiempo real, asistentes y
-    visita 360°.
+    mesa editorial del historiador, reportes histórico-documentales, administración de
+    cuentas, tiempo real, asistentes y visita 360°.
 
     **Estado:** las operaciones marcadas con `x-falconsync-status: implemented` existen en el
     código actual y se describen con sus rutas, cuerpos y envolturas reales. Las marcadas con
@@ -58,6 +58,8 @@ tags:
     description: Visita 360° pública.
   - name: Content
     description: Mesa editorial del historiador con revisión por pares.
+  - name: HistoricalReports
+    description: Reportes histórico-documentales del historiador y su cola de revisión.
   - name: Admin
     description: Administración de cuentas, accesos a evidencia y fuentes.
 security:
@@ -2361,6 +2363,204 @@ paths:
           $ref: '#/components/responses/Conflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /historical-reports:
+    get:
+      tags: [HistoricalReports]
+      summary: Listar reportes histórico-documentales
+      description: |
+        Solo para `historian` con `historical.report.create` o `historical.report.review`.
+        `scope=mine` devuelve los reportes del autor; `scope=review` devuelve los abiertos de
+        otros historiadores y los que el actor ya revisó. Se filtran por estado, categoría,
+        prioridad y ficha.
+      operationId: listHistoricalReports
+      x-falconsync-status: implemented
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [mine, review]
+            default: mine
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, accepted, rejected, resolved]
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - missing_source
+              - date
+              - attribution
+              - rights
+              - classification
+              - other
+        - name: priority
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [low, normal, high]
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Bandeja paginada de reportes documentales.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoricalReportListResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [HistoricalReports]
+      summary: Crear un reporte histórico-documental
+      description: |
+        Solo `historical.report.create`. Reporta una incidencia documental sobre un POI
+        publicado. No captura GPS ni adjuntos binarios; las fuentes se registran como URLs.
+      operationId: createHistoricalReport
+      x-falconsync-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoricalReportCreateRequest'
+      responses:
+        '201':
+          description: Reporte creado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoricalReportResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /historical-reports/{id}:
+    get:
+      tags: [HistoricalReports]
+      summary: Consultar un reporte histórico-documental
+      description: Autor o historiador con `historical.report.review`.
+      operationId: getHistoricalReport
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/HistoricalReportId'
+      responses:
+        '200':
+          description: Reporte documental.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoricalReportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [HistoricalReports]
+      summary: Editar un reporte documental propio
+      description: |
+        Solo el autor y con `historical.report.create`. Exige `If-Match`. Un reporte
+        rechazado vuelve a `open` al guardarse.
+      operationId: updateHistoricalReport
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/HistoricalReportId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoricalReportUpdateRequest'
+      responses:
+        '200':
+          description: Reporte actualizado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoricalReportResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /historical-reports/{id}/review:
+    post:
+      tags: [HistoricalReports]
+      summary: Aceptar o rechazar un reporte histórico-documental
+      description: |
+        Solo `historical.report.review` y un revisor distinto del autor. Con `accept` el
+        reporte queda disponible para una propuesta editorial. Con `reject` exige un
+        comentario de al menos 10 caracteres. Exige `If-Match`.
+      operationId: reviewHistoricalReport
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/HistoricalReportId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HistoricalReportReviewRequest'
+      responses:
+        '200':
+          description: Reporte revisado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoricalReportResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearerAuth:
@@ -2490,6 +2690,13 @@ components:
         type: string
         pattern: '^[a-f0-9]{24}$'
     ContentTargetId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-f0-9]{24}$'
+    HistoricalReportId:
       name: id
       in: path
       required: true
@@ -4729,6 +4936,26 @@ components:
         slug:
           type: string
           nullable: true
+    ContentHistoricalReport:
+      type: object
+      required: [id, title, status, category]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [open, accepted, rejected, resolved]
+        category:
+          type: string
+          enum:
+            - missing_source
+            - date
+            - attribution
+            - rights
+            - classification
+            - other
     ContentProposalSummary:
       type: object
       required:
@@ -4762,6 +4989,13 @@ components:
         reviewer:
           allOf:
             - $ref: '#/components/schemas/ContentPerson'
+          nullable: true
+        historicalReportId:
+          type: string
+          nullable: true
+        historicalReport:
+          allOf:
+            - $ref: '#/components/schemas/ContentHistoricalReport'
           nullable: true
         status:
           type: string
@@ -4844,6 +5078,10 @@ components:
       properties:
         locationId:
           type: string
+        historicalReportId:
+          type: string
+          nullable: true
+          description: Reporte documental aceptado que origina la propuesta.
         proposed:
           $ref: '#/components/schemas/ContentFieldsInput'
         changeSummary:
@@ -4906,3 +5144,233 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ContentTargetDetail'
+    HistoricalReportSourceRef:
+      type: object
+      required: [title, url]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        author:
+          type: string
+          maxLength: 120
+          default: ''
+        publisher:
+          type: string
+          maxLength: 120
+          default: ''
+    HistoricalReportProposalSummary:
+      type: object
+      required: [id, status, changeSummary]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [draft, submitted, approved, rejected]
+        changeSummary:
+          type: string
+          maxLength: 500
+    HistoricalReportSummary:
+      type: object
+      required:
+        - id
+        - category
+        - title
+        - description
+        - priority
+        - sourceRefs
+        - status
+        - version
+        - reviewComment
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        locationId:
+          type: string
+          nullable: true
+        authorId:
+          type: string
+          nullable: true
+        reviewerId:
+          type: string
+          nullable: true
+        contentProposalId:
+          type: string
+          nullable: true
+        location:
+          allOf:
+            - $ref: '#/components/schemas/ContentLocation'
+          nullable: true
+        author:
+          allOf:
+            - $ref: '#/components/schemas/ContentPerson'
+          nullable: true
+        reviewer:
+          allOf:
+            - $ref: '#/components/schemas/ContentPerson'
+          nullable: true
+        contentProposal:
+          allOf:
+            - $ref: '#/components/schemas/HistoricalReportProposalSummary'
+          nullable: true
+        category:
+          type: string
+          enum:
+            - missing_source
+            - date
+            - attribution
+            - rights
+            - classification
+            - other
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        description:
+          type: string
+          minLength: 20
+          maxLength: 2000
+        priority:
+          type: string
+          enum: [low, normal, high]
+        sourceRefs:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/HistoricalReportSourceRef'
+        status:
+          type: string
+          enum: [open, accepted, rejected, resolved]
+        version:
+          type: integer
+          minimum: 0
+        reviewComment:
+          type: string
+          maxLength: 1000
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    HistoricalReportListMeta:
+      type: object
+      required: [page, limit, total, totalPages, scope]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        scope:
+          type: string
+          enum: [mine, review]
+    HistoricalReportListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoricalReportSummary'
+        meta:
+          $ref: '#/components/schemas/HistoricalReportListMeta'
+    HistoricalReportResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/HistoricalReportSummary'
+    HistoricalReportCreateRequest:
+      type: object
+      required: [locationId, category, title, description]
+      properties:
+        locationId:
+          type: string
+        category:
+          type: string
+          enum:
+            - missing_source
+            - date
+            - attribution
+            - rights
+            - classification
+            - other
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        description:
+          type: string
+          minLength: 20
+          maxLength: 2000
+        priority:
+          type: string
+          enum: [low, normal, high]
+          default: normal
+        sourceRefs:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/HistoricalReportSourceRef'
+    HistoricalReportUpdateRequest:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+            - missing_source
+            - date
+            - attribution
+            - rights
+            - classification
+            - other
+        title:
+          type: string
+          minLength: 5
+          maxLength: 120
+        description:
+          type: string
+          minLength: 20
+          maxLength: 2000
+        priority:
+          type: string
+          enum: [low, normal, high]
+        sourceRefs:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/HistoricalReportSourceRef'
+    HistoricalReportReviewRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [accept, reject]
+        comment:
+          type: string
+          maxLength: 1000
+          description: Obligatorio con al menos 10 caracteres cuando `decision=reject`.

@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.report-meta {
+  display: grid;
+  gap: 0.5rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-bottom: 1rem;
+}
+
+.report-meta p {
+  margin: 0;
+}
+
+.report-description {
+  margin: 1rem 0;
+}
+
+.report-description p {
+  white-space: pre-line;
+}
+
+.report-sources-block {
+  margin: 1rem 0;
+}
+
+.report-sources {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.report-sources li {
+  margin-bottom: 0.35rem;
+}
+
+.report-sources .conservation-table__meta {
+  display: block;
+}

@@ -447,6 +447,331 @@ export function notifyContentReviewedSafely(proposal, actorId) {
   });
 }
 
+const HISTORICAL_REPORT_CATEGORY_LABELS = Object.freeze({
+  missing_source: 'Fuente faltante',
+  date: 'Fecha',
+  attribution: 'Atribución',
+  rights: 'Derechos',
+  classification: 'Clasificación',
+  other: 'Otra',
+});
+
+const HISTORICAL_REPORT_STATUS_LABELS = Object.freeze({
+  accepted: 'Aceptado',
+  rejected: 'Rechazado',
+  resolved: 'Resuelto',
+});
+
+async function historicalReportTargetName(report) {
+  if (report.location?.title) {
+    return report.location.title;
+  }
+
+  if (report.locationId) {
+    const location = await Location.findById(report.locationId)
+      .select('title')
+      .lean();
+
+    if (location?.title) {
+      return location.title;
+    }
+  }
+
+  return 'Ficha de punto de interés';
+}
+
+async function historicalReportAuthorName(report) {
+  if (report.author?.name) {
+    return `${report.author.name} ${report.author.surname ?? ''}`.trim();
+  }
+
+  if (report.authorId) {
+    const author = await User.findById(report.authorId)
+      .select('name surname')
+      .lean();
+
+    if (author?.name) {
+      return `${author.name} ${author.surname ?? ''}`.trim();
+    }
+  }
+
+  return 'Un historiador';
+}
+
+/**
+ * Avisa a los demás historiadores de un reporte histórico-documental nuevo o
+ * reabierto. Persiste la notificación y envía correo best-effort.
+ */
+export async function notifyHistoricalReportCreated(report, actorId) {
+  const recipients = await User.find({
+    role: 'historian',
+    isActive: true,
+    _id: { $ne: actorId },
+  })
+    .select('_id name email')
+    .lean();
+
+  if (recipients.length === 0) {
+    return [];
+  }
+
+  const reportId = String(report.id ?? report._id);
+  const targetName = await historicalReportTargetName(report);
+  const authorName = await historicalReportAuthorName(report);
+  const category =
+    HISTORICAL_REPORT_CATEGORY_LABELS[report.category] ??
+    report.category ??
+    'Sin categoría';
+  const link = `/contenido/reportes/${reportId}`;
+  const reportUrl = `${config.app.publicWebUrl}${link}`;
+  const reopened = Number(report.version) > 0;
+  const notifications = [];
+  const emailJobs = [];
+
+  for (const user of recipients) {
+    const notification = await createNotification(user._id, {
+      eventId: `historical_report.created:${reportId}:${report.version}`,
+      type: 'historical_report.created',
+      title: reopened
+        ? 'Reporte documental actualizado'
+        : 'Nuevo reporte documental',
+      body: `${targetName} · ${category}`,
+      link,
+      metadata: {
+        reportId,
+        locationId: report.locationId,
+        category: report.category,
+      },
+    });
+
+    if (notification) {
+      notifications.push(notification);
+    }
+
+    emailJobs.push({
+      user,
+      type: 'historical-report-notification',
+      subject: reopened
+        ? 'Reporte documental actualizado en FalconSync'
+        : 'Nuevo reporte documental en FalconSync',
+      text: [
+        `Hola ${user.name ?? 'equipo'}:`,
+        '',
+        reopened
+          ? 'Se actualizó un reporte histórico-documental.'
+          : 'Se registró un nuevo reporte histórico-documental.',
+        `Ficha: ${targetName}`,
+        `Categoría: ${category}`,
+        `Autor: ${authorName}`,
+        '',
+        `Revísalo en: ${reportUrl}`,
+        '',
+        'FalconSync · Santa Ana de Coro',
+      ]
+        .filter((line) => line !== '')
+        .join('\n'),
+      html: `
+        <p>Hola ${escapeHtml(user.name ?? 'equipo')}:</p>
+        <p>${
+          reopened
+            ? 'Se actualizó un reporte histórico-documental.'
+            : 'Se registró un nuevo reporte histórico-documental.'
+        }</p>
+        <ul>
+          <li><strong>Ficha:</strong> ${escapeHtml(targetName)}</li>
+          <li><strong>Categoría:</strong> ${escapeHtml(category)}</li>
+          <li><strong>Autor:</strong> ${escapeHtml(authorName)}</li>
+        </ul>
+        <p><a href="${escapeHtml(reportUrl)}">Revisar el reporte en FalconSync</a></p>
+        <p>FalconSync · Santa Ana de Coro</p>
+      `,
+    });
+  }
+
+  if (config.nodeEnv === 'test') {
+    await sendReportEmails(emailJobs);
+  } else {
+    void sendReportEmails(emailJobs);
+  }
+
+  return notifications;
+}
+
+export function notifyHistoricalReportCreatedSafely(report, actorId) {
+  return notifyHistoricalReportCreated(report, actorId).catch((error) => {
+    console.error(
+      '[FalconSync] No se pudo notificar el reporte histórico-documental:',
+      error.message,
+    );
+    return [];
+  });
+}
+
+/**
+ * Avisa al autor de un reporte histórico-documental que fue aceptado o
+ * rechazado por otro historiador.
+ */
+export async function notifyHistoricalReportReviewed(report, actorId) {
+  const authorId = report.authorId;
+
+  if (!authorId || String(authorId) === String(actorId)) {
+    return null;
+  }
+
+  const author = await User.findById(authorId).select('_id name email').lean();
+
+  if (!author) {
+    return null;
+  }
+
+  const reportId = String(report.id ?? report._id);
+  const targetName = await historicalReportTargetName(report);
+  const statusLabel =
+    HISTORICAL_REPORT_STATUS_LABELS[report.status] ?? report.status;
+  const link = `/contenido/reportes/${reportId}`;
+  const reportUrl = `${config.app.publicWebUrl}${link}`;
+  const notification = await createNotification(author._id, {
+    eventId: `historical_report.reviewed:${reportId}:${report.status}:${report.version}`,
+    type: 'historical_report.reviewed',
+    title: `Tu reporte documental fue ${statusLabel.toLowerCase()}`,
+    body: report.reviewComment
+      ? `${targetName} · ${report.reviewComment}`
+      : targetName,
+    link,
+    metadata: {
+      reportId,
+      locationId: report.locationId,
+      status: report.status,
+    },
+  });
+
+  const email = {
+    user: author,
+    type: 'historical-report-notification',
+    subject: `Reporte documental ${statusLabel.toLowerCase()} en FalconSync`,
+    text: [
+      `Hola ${author.name ?? 'equipo'}:`,
+      '',
+      `Tu reporte histórico-documental sobre «${targetName}» fue ${statusLabel.toLowerCase()}.`,
+      report.reviewComment
+        ? `Comentario de revisión: ${report.reviewComment}`
+        : '',
+      '',
+      `Consulta el detalle en: ${reportUrl}`,
+      '',
+      'FalconSync · Santa Ana de Coro',
+    ]
+      .filter((line) => line !== '')
+      .join('\n'),
+    html: `
+      <p>Hola ${escapeHtml(author.name ?? 'equipo')}:</p>
+      <p>Tu reporte histórico-documental sobre <strong>${escapeHtml(targetName)}</strong> fue ${escapeHtml(
+        statusLabel.toLowerCase(),
+      )}.</p>
+      ${
+        report.reviewComment
+          ? `<p><strong>Comentario de revisión:</strong> ${escapeHtml(report.reviewComment)}</p>`
+          : ''
+      }
+      <p><a href="${escapeHtml(reportUrl)}">Consultar el detalle en FalconSync</a></p>
+      <p>FalconSync · Santa Ana de Coro</p>
+    `,
+  };
+
+  if (config.nodeEnv === 'test') {
+    await sendReportEmails([email]);
+  } else {
+    void sendReportEmails([email]);
+  }
+
+  return notification;
+}
+
+export function notifyHistoricalReportReviewedSafely(report, actorId) {
+  void notifyHistoricalReportReviewed(report, actorId).catch((error) => {
+    console.error(
+      '[FalconSync] No se pudo notificar la revisión del reporte histórico-documental:',
+      error.message,
+    );
+  });
+}
+
+/**
+ * Avisa al autor que la propuesta editorial vinculada resolvió su reporte.
+ */
+export async function notifyHistoricalReportResolved(report, actorId) {
+  const authorId = report.authorId;
+
+  if (!authorId || String(authorId) === String(actorId)) {
+    return null;
+  }
+
+  const author = await User.findById(authorId).select('_id name email').lean();
+
+  if (!author) {
+    return null;
+  }
+
+  const reportId = String(report.id ?? report._id);
+  const targetName = await historicalReportTargetName(report);
+  const link = `/contenido/reportes/${reportId}`;
+  const reportUrl = `${config.app.publicWebUrl}${link}`;
+  const notification = await createNotification(author._id, {
+    eventId: `historical_report.resolved:${reportId}:${report.version}`,
+    type: 'historical_report.resolved',
+    title: 'Tu reporte documental fue resuelto',
+    body: `${targetName} · La ficha fue actualizada`,
+    link,
+    metadata: {
+      reportId,
+      locationId: report.locationId,
+      status: report.status,
+    },
+  });
+
+  const email = {
+    user: author,
+    type: 'historical-report-notification',
+    subject: 'Reporte documental resuelto en FalconSync',
+    text: [
+      `Hola ${author.name ?? 'equipo'}:`,
+      '',
+      `Tu reporte histórico-documental sobre «${targetName}» fue resuelto.`,
+      'La propuesta editorial vinculada fue aprobada y la ficha quedó actualizada.',
+      '',
+      `Consulta el detalle en: ${reportUrl}`,
+      '',
+      'FalconSync · Santa Ana de Coro',
+    ]
+      .filter((line) => line !== '')
+      .join('\n'),
+    html: `
+      <p>Hola ${escapeHtml(author.name ?? 'equipo')}:</p>
+      <p>Tu reporte histórico-documental sobre <strong>${escapeHtml(targetName)}</strong> fue resuelto.</p>
+      <p>La propuesta editorial vinculada fue aprobada y la ficha quedó actualizada.</p>
+      <p><a href="${escapeHtml(reportUrl)}">Consultar el detalle en FalconSync</a></p>
+      <p>FalconSync · Santa Ana de Coro</p>
+    `,
+  };
+
+  if (config.nodeEnv === 'test') {
+    await sendReportEmails([email]);
+  } else {
+    void sendReportEmails([email]);
+  }
+
+  return notification;
+}
+
+export function notifyHistoricalReportResolvedSafely(report, actorId) {
+  void notifyHistoricalReportResolved(report, actorId).catch((error) => {
+    console.error(
+      '[FalconSync] No se pudo notificar la resolución del reporte histórico-documental:',
+      error.message,
+    );
+  });
+}
+
 export async function listNotifications(userId, { cursor, limit = 20 } = {}) {
   const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
   const filter = { userId };

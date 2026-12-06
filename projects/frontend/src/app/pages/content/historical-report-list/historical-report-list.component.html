@@ -1,0 +1,288 @@
+<section class="conservation-page" aria-labelledby="report-list-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Mesa editorial</p>
+      <h1 id="report-list-title" class="conservation-title">Reportes histórico-documentales</h1>
+      <p class="conservation-lead">
+        Registra fuentes faltantes, fechas, atribuciones, derechos o clasificaciones que necesitan
+        revisión. La cola es independiente de conservación y la corrección se hace con una propuesta
+        editorial revisada por otro historiador.
+      </p>
+    </div>
+    <div class="conservation-actions">
+      <a class="button button--ghost" routerLink="/contenido">Volver al contenido</a>
+      <button type="button" class="button button--primary" (click)="toggleCreateForm()">
+        {{ formOpen() ? 'Cerrar formulario' : 'Nuevo reporte' }}
+      </button>
+    </div>
+  </header>
+
+  <div class="content-tabs" role="tablist" aria-label="Bandejas de reportes documentales">
+    <button
+      type="button"
+      role="tab"
+      class="content-tab"
+      [class.content-tab--active]="tab() === 'mine'"
+      [attr.aria-selected]="tab() === 'mine'"
+      (click)="setTab('mine')"
+    >
+      Mis reportes
+    </button>
+
+    @if (auth.canReviewContent()) {
+      <button
+        type="button"
+        role="tab"
+        class="content-tab"
+        [class.content-tab--active]="tab() === 'review'"
+        [attr.aria-selected]="tab() === 'review'"
+        (click)="setTab('review')"
+      >
+        Por revisar
+      </button>
+    }
+  </div>
+
+  <form
+    class="conservation-form conservation-form--inline"
+    [formGroup]="filter"
+    (ngSubmit)="applyFilters()"
+  >
+    <div class="conservation-field">
+      <label for="report-status-filter">Estado</label>
+      <select id="report-status-filter" formControlName="status">
+        @for (option of statusOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="conservation-field">
+      <label for="report-category-filter">Categoría</label>
+      <select id="report-category-filter" formControlName="category">
+        @for (option of categoryOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="conservation-field">
+      <label for="report-priority-filter">Prioridad</label>
+      <select id="report-priority-filter" formControlName="priority">
+        @for (option of priorityOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="conservation-actions">
+      <button type="submit" class="button button--primary">Filtrar</button>
+      <button type="button" class="button button--ghost" (click)="clearFilters()">Limpiar</button>
+    </div>
+  </form>
+
+  @if (formOpen()) {
+    <section class="conservation-panel report-create" aria-labelledby="report-create-title">
+      <div class="conservation-panel__header">
+        <h2 id="report-create-title">Nuevo reporte histórico-documental</h2>
+        <span class="conservation-panel__hint">Solo fichas publicadas</span>
+      </div>
+
+      <form
+        class="conservation-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createReport()"
+        novalidate
+      >
+        <div class="conservation-field">
+          <label for="report-location">Punto de interés publicado</label>
+          <select id="report-location" formControlName="locationId">
+            <option value="">Selecciona una ficha publicada</option>
+            @for (target of targets(); track target.id) {
+              <option [value]="target.id">{{ target.title }}</option>
+            }
+          </select>
+          @if (createForm.controls.locationId.touched && createForm.controls.locationId.invalid) {
+            <p class="form-error" role="alert">Selecciona el punto de interés del reporte.</p>
+          }
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-category">Categoría</label>
+          <select id="report-category" formControlName="category">
+            @for (option of categoryOptions; track option.value) {
+              @if (option.value !== 'all') {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-priority">Prioridad</label>
+          <select id="report-priority" formControlName="priority">
+            @for (option of priorityOptions; track option.value) {
+              @if (option.value !== 'all') {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-title">Título breve</label>
+          <input
+            id="report-title"
+            type="text"
+            formControlName="title"
+            maxlength="120"
+            placeholder="Ej.: La fecha de fundación no coincide con la fuente"
+          />
+          @if (createForm.controls.title.touched && createForm.controls.title.invalid) {
+            <p class="form-error" role="alert">El título debe tener entre 5 y 120 caracteres.</p>
+          }
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-description">Descripción y evidencia</label>
+          <textarea
+            id="report-description"
+            formControlName="description"
+            rows="5"
+            maxlength="2000"
+            placeholder="Explica qué dato necesita revisión, por qué y qué fuente lo contradice."
+          ></textarea>
+          @if (createForm.controls.description.touched && createForm.controls.description.invalid) {
+            <p class="form-error" role="alert">La descripción debe tener al menos 20 caracteres.</p>
+          }
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-sources">Fuentes de respaldo (opcional)</label>
+          <textarea
+            id="report-sources"
+            formControlName="sourceRefsText"
+            rows="3"
+            maxlength="3000"
+            placeholder="Título de la fuente | https://example.org/fuente"
+          ></textarea>
+          <p class="conservation-panel__hint">
+            Una fuente por línea. Si solo escribes la URL, se usará «Fuente de respaldo» como
+            título. Máximo 5 fuentes.
+          </p>
+        </div>
+
+        <div class="conservation-actions">
+          <button type="submit" class="button button--primary" [disabled]="creating()">
+            {{ creating() ? 'Creando…' : 'Crear reporte' }}
+          </button>
+          <button type="button" class="button button--ghost" (click)="toggleCreateForm()">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (notice()) {
+    <p class="conservation-success" role="status">{{ notice() }}</p>
+  }
+
+  @if (error()) {
+    <p class="conservation-alert" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <app-page-skeleton variant="table" label="Cargando reportes documentales…" [rows]="6" />
+  } @else if (reports().length === 0) {
+    <div class="conservation-empty">
+      @if (tab() === 'mine') {
+        <p>No tienes reportes documentales con este filtro.</p>
+        <button type="button" class="button button--primary" (click)="toggleCreateForm()">
+          Crear el primero
+        </button>
+      } @else {
+        <p>No hay reportes pendientes de revisión.</p>
+      }
+    </div>
+  } @else {
+    <div class="conservation-table-wrap">
+      <table class="conservation-table">
+        <thead>
+          <tr>
+            <th scope="col">Reporte</th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Prioridad</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Autor</th>
+            <th scope="col">Actualizado</th>
+            <th scope="col"><span class="conservation-visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (report of reports(); track report.id) {
+            <tr>
+              <td data-label="Reporte">
+                <span class="conservation-table__title">{{ report.title }}</span>
+                <span class="conservation-table__meta">
+                  {{ report.location?.title ?? 'Ficha no disponible' }} · v{{ report.version }}
+                </span>
+              </td>
+              <td data-label="Categoría">{{ categoryLabels[report.category] }}</td>
+              <td data-label="Prioridad">
+                <span
+                  class="conservation-badge"
+                  [class]="'conservation-badge ' + priorityBadgeClass(report.priority)"
+                >
+                  {{ priorityLabels[report.priority] }}
+                </span>
+              </td>
+              <td data-label="Estado">
+                <span
+                  class="conservation-badge"
+                  [class]="'conservation-badge ' + statusBadgeClass(report.status)"
+                >
+                  {{ statusLabels[report.status] }}
+                </span>
+              </td>
+              <td data-label="Autor">{{ authorName(report.author) }}</td>
+              <td data-label="Actualizado">{{ formatDate(report.updatedAt) }}</td>
+              <td data-label="Acciones">
+                <a
+                  class="button button--ghost button--small"
+                  [routerLink]="['/contenido/reportes', report.id]"
+                >
+                  {{ tab() === 'review' ? 'Revisar' : 'Abrir' }}
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <nav class="conservation-actions" aria-label="Paginación de reportes documentales">
+        <span class="conservation-panel__hint">
+          Página {{ meta().page }} de {{ meta().totalPages }} · {{ meta().total }} reportes
+        </span>
+        <button
+          type="button"
+          class="button button--ghost button--small"
+          [disabled]="meta().page <= 1"
+          (click)="goToPage(meta().page - 1)"
+        >
+          Anterior
+        </button>
+        <button
+          type="button"
+          class="button button--ghost button--small"
+          [disabled]="meta().page >= meta().totalPages"
+          (click)="goToPage(meta().page + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
+  }
+</section>

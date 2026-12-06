@@ -132,17 +132,20 @@ Reporte recibido → triaje → aceptado → inspección → hallazgos → inter
   aprobación aplica solo campos editoriales, deja auditoría y detecta si la ficha cambió
   (`CONTENT_STALE`). No se editan coordenadas, categorías ni datos de conservación.
 - El historiador no revisa su propia propuesta; la revisión por pares es obligatoria.
+- Los reportes histórico-documentales están implementados en `/contenido/reportes`: registran
+  fuente faltante, fecha, atribución, derechos o clasificación sobre un POI publicado, con una
+  cola propia y revisión por otro historiador. Un reporte aceptado se corrige con una propuesta
+  editorial vinculada; la aprobación de la propuesta resuelve el reporte en la misma
+  transacción. No usan la cola de conservación, no capturan GPS y no adjuntan binarios.
 
 Funciones previstas, en orden de prioridad:
 
-1. Reportes histórico-documentales del historiador (fuente faltante, fecha, atribución,
-   derechos o clasificación) con cola y revisión separadas de conservación.
-2. Detección de duplicados por POI/activo y categoría en los últimos días.
-3. Prioridad, antigüedad y SLA en la cola de triaje.
-4. Línea de tiempo con comentarios internos y exportación a PDF.
-5. Plantillas de inspección por tipo de activo y adjuntos por hallazgo.
-6. Centro de notificaciones con preferencias por correo.
-7. Panel de métricas de conservación para admin.
+1. Detección de duplicados por POI/activo y categoría en los últimos días.
+2. Prioridad, antigüedad y SLA en la cola de triaje.
+3. Línea de tiempo con comentarios internos y exportación a PDF.
+4. Plantillas de inspección por tipo de activo y adjuntos por hallazgo.
+5. Centro de notificaciones con preferencias por correo.
+6. Panel de métricas de conservación para admin.
 
 ## 9. Visitas 360°
 
@@ -200,7 +203,8 @@ El detalle está en [`RAG.md`](RAG.md).
 - 11 imágenes sin alternativa acreditada.
 - Sin perfiles públicos ni moderación de fotos.
 - Sin recuperación de contraseña, MFA, exportación de datos ni cambio de correo.
-- Sin reportes histórico-documentales ni notificaciones de inspección.
+- Sin notificaciones de inspección.
+- Sin reapertura de reportes documentales resueltos ni SLA automático para la cola documental.
 - Sin app Android.
 - Sin audio ni multilingüe.
 - Sin antimalware para evidencia.

@@ -61,6 +61,7 @@ Reglas de separación:
 | UC-19 | Consultar el catálogo patrimonial oficial | Público / personal con `asset.read` | HU-10, RF-11, RF-12 |
 | UC-20 | Aportar evidencia a un reporte del personal | Turista | HU-30, RF-99 |
 | UC-21 | Proponer y revisar contenido editorial | Historiador | HU-06, RF-15, RF-100 a RF-104 |
+| UC-22 | Reportar y resolver una incidencia histórico-documental | Historiador | HU-31, RF-105 a RF-109 |
 
 ## 3. Casos detallados
 
@@ -656,6 +657,41 @@ Postcondiciones: la ficha conserva sus datos técnicos; solo cambian los campos 
 aprobados. La propuesta conserva el snapshot y el historial de revisión; `AuditLog` registra
 la transición y el autor recibe una notificación.
 
+### UC-22 — Reportar y resolver una incidencia histórico-documental
+
+| Campo | Valor |
+|---|---|
+| Actor | Historiador autor y otro historiador revisor |
+| Capacidad | `historical.report.create` para crear y editar; `historical.report.review` para aceptar o rechazar |
+| Precondiciones | Sesión activa; POI publicado; rol `historian`; reporte en el estado correcto. |
+| Resultado | Reporte aceptado y corregido con una propuesta editorial, o rechazado con motivo. |
+
+Flujo principal:
+
+1. El autor abre `/contenido/reportes`, pulsa “Nuevo reporte” y selecciona un POI publicado,
+   una categoría, una prioridad, un título, una descripción y hasta cinco fuentes URL.
+2. `POST /api/historical-reports` crea el reporte en `open`.
+3. Otro historiador abre la pestaña “Por revisar”, lee la incidencia y acepta o rechaza.
+4. Si acepta, `POST /api/historical-reports/:id/review` lo pasa a `accepted`; el autor recibe
+   el aviso.
+5. El autor abre el reporte y pulsa “Crear propuesta editorial”; `/contenido/nuevo?reporte=:id`
+   preselecciona la ficha. `POST /api/content` guarda `historicalReportId`.
+6. Otro historiador aprueba la propuesta; la transacción aplica los campos editoriales,
+   resuelve el reporte (`resolved`) y deja auditoría obligatoria.
+
+Alternativas:
+
+- El revisor rechaza con un motivo ≥ 10: el reporte queda `rejected`; el autor puede editarlo
+  y vuelve a `open`.
+- El autor intenta revisar su reporte: `403 SELF_REVIEW_FORBIDDEN`.
+- La propuesta se vincula a un reporte rechazado o a otro POI:
+  `409 HISTORICAL_REPORT_NOT_LINKABLE` o `409 HISTORICAL_REPORT_LOCATION_MISMATCH`.
+- La propuesta se rechaza: el reporte sigue `accepted` y se puede crear otra propuesta.
+- Admin o inspector intentan acceder: `403 FORBIDDEN`.
+
+Postcondiciones: el reporte conserva su historial, no crea `Report`, `Inspection` ni
+`Evidence`, no captura GPS y la ficha pública refleja la corrección aprobada.
+
 ## 4. Secuencias
 
 ### S-01 — Reporte con evidencia
@@ -1033,6 +1069,7 @@ El sobre es siempre:
 | UC-18 | Dry-run; apply; idempotencia; backup. | Script + operación. |
 | UC-19 | Código único; UNESCO con fuente; archivado; admin sin inspección. | Integración. |
 | UC-21 | Crear, editar, enviar, aprobar y rechazar; autor no revisa; ficha cambiada. | Integración + E2E. |
+| UC-22 | Crear, aceptar, rechazar y reabrir; autor no revisa; propuesta vinculada resuelve; admin/inspector 403. | Integración + E2E. |
 
 ## 7. Trazabilidad y pendientes
 

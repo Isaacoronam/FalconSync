@@ -22,6 +22,8 @@ const proposal: ContentProposal = {
   location: { id: 'location-1', title: 'Catedral de Coro', slug: 'catedral-de-coro' },
   author: { id: 'user-1', name: 'Ana', surname: 'Pérez' },
   reviewer: null,
+  historicalReportId: null,
+  historicalReport: null,
   status: 'draft',
   version: 2,
   changeSummary: 'Corrige la cronología con una fuente nueva.',

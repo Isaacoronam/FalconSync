@@ -67,6 +67,8 @@
 | `/admin/fuentes` | Registro de fuentes RAG | `source.manage` | Propuesta |
 | `/admin/panoramas` | Inventario, alta, aprobación, publicación y archivo 360 | `panorama.manage` (admin) | Implementada |
 | `/contenido` | Mesa editorial del historiador | `content.edit` / `content.review` | Implementada |
+| `/contenido/reportes` | Cola de reportes histórico-documentales | `historical.report.create` / `historical.report.review` | Implementada |
+| `/contenido/reportes/:id` | Detalle y revisión de un reporte documental | Autor o historiador revisor | Implementada |
 
 El catálogo patrimonial no tiene pantalla de alta: `GET /api/heritage-assets` es de solo
 lectura y los activos se cargan con `seedHeritageAssets.js` o un importador oficial. La ruta
@@ -760,6 +762,51 @@ Reglas:
 - La aprobación deja auditoría y notifica al autor; el envío notifica a los demás
   historiadores. El correo es best-effort.
 
+### W-18 — Reportes histórico-documentales
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Mesa editorial › Reportes histórico-documentales   [Nuevo]   │
+│ [Mis reportes] [Por revisar]                                 │
+│ Filtros: [Estado ▾] [Categoría ▾] [Prioridad ▾] [Filtrar]   │
+├──────────────────────────────────────────────────────────────┤
+│ Reporte                Categoría  Prioridad Estado   Autor    │
+│ Fecha por verificar    Fecha      Alta      Abierto  Ana P.   │
+│ Fuente faltante…       Fuente     Normal    Aceptado Luis G.  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Detalle y revisión:
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Fecha por verificar                         [Aceptado] v1    │
+│ Casa del Sol · Fecha · prioridad Alta                        │
+├──────────────────────────────────────────────────────────────┤
+│ Autor: Ana P. · Revisor: Luis G. · Creado: 06/12/2026        │
+│ Descripción: la fecha publicada no coincide con la fuente…   │
+│ Fuentes: Fuente de contraste — https://example.org/fuente    │
+│ Propuesta editorial: Abrir propuesta                         │
+├──────────────────────────────────────────────────────────────┤
+│ [Editar reporte] [Revisar reporte] [Crear propuesta editorial]│
+└──────────────────────────────────────────────────────────────┘
+```
+
+Reglas:
+
+- Solo el historiador accede; `/contenido/reportes` y `/contenido/reportes/:id` exigen
+  `historical.report.create` o `historical.report.review`. Admin e inspector reciben `403`.
+- El reporte se crea sobre un POI publicado con categoría (`missing_source`, `date`,
+  `attribution`, `rights`, `classification`, `other`), prioridad y hasta 5 fuentes URL. No
+  captura GPS ni adjuntos binarios.
+- El autor edita un reporte `open` o `rejected`; al editar uno rechazado vuelve a `open`. El
+  autor no ve los botones de aceptar/rechazar sobre su propio reporte.
+- El revisor acepta o rechaza con comentario; el rechazo exige al menos 10 caracteres. Un
+  reporte aceptado muestra “Crear propuesta editorial”, que abre `/contenido/nuevo?reporte=:id`.
+- La aprobación de la propuesta vinculada resuelve el reporte (`resolved`) en la misma
+  transacción. Un reporte resuelto no se edita: una nueva incidencia crea otro reporte.
+- El reporte no comparte cola, estados ni evidencia con conservación.
+
 ## 5. Estados obligatorios por pantalla
 
 | Pantalla | Carga | Vacío | Error | Sin permiso | Sin conexión |
@@ -781,6 +828,8 @@ Reglas:
 | Activos | Filas esqueleto | “No hay activos registrados” | “No se pudo cargar el inventario” | “No tienes `asset.read`” | Última lista si existe |
 | Mesa editorial | Filas esqueleto | “No tienes propuestas” / “No hay pendientes” | “No se pudieron cargar las propuestas” | “Solo el historiador accede” | Última lista si existe |
 | Detalle editorial | Esqueleto | “La propuesta no tiene diferencias” | “No se pudo cargar la propuesta” | 404/403 | Solo lectura; no aprobar sin conexión |
+| Reportes documentales | Filas esqueleto | “No tienes reportes” / “No hay pendientes” | “No se pudieron cargar los reportes” | “Solo el historiador accede” | Última lista si existe |
+| Detalle documental | Esqueleto | “Sin fuentes de respaldo” | “No se pudo cargar el reporte” | 404/403 | Solo lectura; no revisar sin conexión |
 
 ## 6. Formularios y validación
 
@@ -793,6 +842,7 @@ Reglas:
 | Revisión | Decisión, notas, resultado | Resultado y severidades | Revisor ≠ inspector, transición |
 | Intervención | Inspección, hallazgos, tipo, descripción, ejecutor | Al menos un hallazgo | Pertenencia, estado, separación |
 | Propuesta editorial | POI publicado, resumen al enviar | Longitudes, URLs, resumen ≥ 10 | Snapshot, cambios reales, versión, revisor distinto |
+| Reporte documental | POI, categoría, prioridad, título, descripción | Longitudes y fuentes URL | POI publicado, hasta 5 fuentes, revisor distinto del autor |
 | Verificación | Notas | Longitud | Verificador ≠ ejecutor, evidencia disponible |
 | Fuente RAG | Título, institución, versión, licencia, derechos, checksum | Campos y URL | Checksum, duplicado, derechos |
 | Panorama | Título, imagen, autor, licencia, crédito, fallback | Relación 2:1, tamaño | Checksum, derechos, estado |
@@ -858,6 +908,7 @@ No se usan mensajes que culpen al usuario ni términos como “error fatal”, �
 | W-15 | UC-19 | RF-11, RF-12 |
 | W-16 | Check-in válido | RF-95, RF-96, HU-28 |
 | W-17 | UC-20 | RF-15, RF-100 a RF-104, HU-06 |
+| W-18 | UC-22 | RF-105 a RF-109, HU-31 |
 
 ## 10. Decisiones pendientes
 
@@ -871,8 +922,8 @@ No se usan mensajes que culpen al usuario ni términos como “error fatal”, �
 - **OI-02/OI-03:** capacidad y endpoint de aprobación de intervenciones.
 - **Biblioteca 360°:** se elige tras verificar licencia y accesibilidad; no se declara en este
   documento.
-- **Historiador:** la mesa editorial `/contenido` quedó implementada con alcance inicial. Los
-  reportes histórico-documentales y la edición de datos técnicos siguen pendientes.
+- **Historiador:** la mesa editorial `/contenido` y los reportes histórico-documentales en
+  `/contenido/reportes` quedaron implementados. La edición de datos técnicos sigue pendiente.
 
 ## 11. Criterios de aceptación
 

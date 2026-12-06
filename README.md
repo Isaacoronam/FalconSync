@@ -37,6 +37,7 @@ flowchart LR
 - Gestión administrativa de POI, estados y validaciones
 - Flujo de conservación: reportes, inspecciones, hallazgos, intervenciones y cierre
 - Mesa editorial del historiador: propuestas de contenido, revisión por pares y actualización auditada de fichas
+- Reportes histórico-documentales del historiador: cola propia, revisión por pares y corrección mediante propuesta editorial
 - Reportes con destino único (activo o POI), adjuntos de imágenes/PDF y borrado lógico moderado por admin
 - Notificaciones en tiempo real con Socket.IO, aviso persistido y correo a inspectores y admins
 - Evidencia privada con hash, autorización por recurso y acceso auditado

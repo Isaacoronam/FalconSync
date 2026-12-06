@@ -6,6 +6,9 @@ export const NOTIFICATION_TYPES = [
   'inspection.updated',
   'content.submitted',
   'content.reviewed',
+  'historical_report.created',
+  'historical_report.reviewed',
+  'historical_report.resolved',
 ];
 
 const notificationSchema = new mongoose.Schema(

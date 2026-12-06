@@ -31,3 +31,15 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
   estado «En revisión», la aprobación por otro historiador y la ficha pública actualizada.
 - **Prevención:** el E2E recorre el alta, el envío, la revisión y la aplicación; la condición
   de envío cubre explícitamente el modo nuevo.
+
+## La tabla de reportes documentales no mostraba el título
+
+- **Síntoma:** el spec de la bandeja esperaba el título del reporte y la fila solo mostraba la
+  ficha; la incidencia no se identificaba en la lista.
+- **Causa confirmada:** la columna principal renderizaba `location.title`; el campo `title` del
+  reporte no se incluía en la tabla.
+- **Solución aplicada:** la columna «Reporte» muestra `report.title` y deja la ficha como
+  metadato con la versión; el encabezado y el `data-label` se ajustaron.
+- **Verificación:** `npm run test -- --watch=false --include=...historical-report-list...` →
+  2/2; suite frontend completa → 140/140.
+- **Prevención:** el spec exige el título y la ficha en la misma fila.

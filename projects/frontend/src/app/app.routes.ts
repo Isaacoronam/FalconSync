@@ -312,6 +312,25 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'contenido/reportes',
+    pathMatch: 'full',
+    title: 'Reportes documentales | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/historical-report-list/historical-report-list.component').then(
+        (module) => module.HistoricalReportListComponent,
+      ),
+  },
+  {
+    path: 'contenido/reportes/:id',
+    title: 'Reporte documental | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/historical-report-detail/historical-report-detail.component').then(
+        (module) => module.HistoricalReportDetailComponent,
+      ),
+  },
+  {
     path: 'contenido/:id',
     title: 'Propuesta editorial | FALCONSYNC',
     canActivate: [authGuard, historianGuard],

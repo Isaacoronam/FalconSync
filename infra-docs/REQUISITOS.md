@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.3 |
-| Fecha | 2026-12-05 |
-| Estado | Línea base actualizada; D-09 a D-17 aceptadas; D-18 a D-23 pendientes o parciales; Socket.IO y notificaciones implementados; reportes histórico-documentales pendientes |
+| Versión | 1.4 |
+| Fecha | 2026-12-06 |
+| Estado | Línea base actualizada; D-09 a D-17 aceptadas; D-18 a D-23 pendientes o parciales; Socket.IO y notificaciones implementados; mesa editorial y reportes histórico-documentales implementados |
 | Autoridad | [`SISTEMA.md`](./SISTEMA.md), [`ADR/README.md`](./ADR/README.md) y decisiones del responsable del proyecto |
 | Documentos relacionados | [`ARQUITECTURA.md`](./ARQUITECTURA.md), [`PRODUCTO.md`](./PRODUCTO.md), [`SEGURIDAD.md`](./SEGURIDAD.md), [`OPERACION.md`](./OPERACION.md), [`RAG.md`](./RAG.md), [`openapi.yaml`](./openapi.yaml), [`anexos/RBAC.md`](./anexos/RBAC.md), [`anexos/MODELO-DATOS.md`](./anexos/MODELO-DATOS.md), [`anexos/CASOS-USO.md`](./anexos/CASOS-USO.md), [`anexos/WIREFRAMES.md`](./anexos/WIREFRAMES.md), [`anexos/360.md`](./anexos/360.md), [`ADR/README.md`](./ADR/README.md) |
 
@@ -19,7 +19,7 @@ Coro, que el personal autorizado reporte daños, que un inspector gestione el ci
 conservación y que un administrador gobierne cuentas y configuración sin confundirse con un
 inspector. La visita 360° es obligatoria. Socket.IO está implementado para notificaciones de
 reportes y cambios de estado (ADR-004); los reportes histórico-documentales del historiador
-quedan para una entrega posterior.
+están implementados en una cola propia y se resuelven con la mesa editorial (ADR-014).
 
 ### Incluido
 
@@ -34,6 +34,8 @@ quedan para una entrega posterior.
 - Evidencia privada, con hash, acceso auditado y retención.
 - Notificaciones persistentes y Socket.IO implementados para reportes; la recuperación por
   cursor y el correo best-effort están cubiertos por pruebas.
+- Mesa editorial del historiador y reportes histórico-documentales con cola propia, revisión
+  por pares y resolución transaccional.
 - Asistentes RAG técnico y turístico, con citas y abstención.
 - Visita 360° con derechos, hotspots, fallback y accesibilidad.
 - Identidad visual FALCONSYNC y accesibilidad WCAG 2.2 AA.
@@ -157,6 +159,7 @@ quedan para una entrega posterior.
 | HU-28 | Turista | que Chivito celebre mi check-in y me muestre la insignia ganada | sentir la recompensa y continuar explorando | Alta | El modal solo aparece con `201` e insignia nueva; muestra badge y POI reales; incluye un balido suave silenciable; cierra con botón, Escape o fondo; enlaza al perfil; no aparece en error/duplicado/sin insignia; el doble envío se bloquea. |
 | HU-29 | Usuario con diversidad funcional | usar la identidad, el chat y la celebración con teclado, lector y movimiento reducido | participar sin barreras | Alta | Foco visible y atrapado en el modal; etiquetas; control de sonido con `aria-pressed`; contraste; estados no cromáticos; responsive; `prefers-reduced-motion` sin animación ni audio. |
 | HU-30 | `user` | aportar evidencia a reportes abiertos de historiadores e inspectores | colaborar con la conservación sin crear reportes | Alta | Solo veo reportes abiertos del personal, sin identidad, GPS ni notas internas; adjunto un archivo y recibo confirmación. No veo mi historial ni evidencia de terceros. |
+| HU-31 | `historian` | registrar y revisar incidencias documentales de una ficha | mantener la exactitud histórica y las fuentes | Alta | Creo reportes sobre fichas publicadas; otro historiador los acepta o rechaza. Un reporte aceptado se corrige con una propuesta editorial y se resuelve al aprobarla. No accedo a la cola de conservación. |
 
 ## 6. Requisitos funcionales
 
@@ -189,6 +192,11 @@ quedan para una entrega posterior.
 | RF-102 | Aprobar o rechazar con otro historiador; la aprobación aplica solo campos editoriales y actualiza `contentReviewedAt`. | Alta | HU-06 |
 | RF-103 | Rechazar la aprobación con `409 CONTENT_STALE` si la ficha cambió desde el snapshot. | Alta | HU-06 |
 | RF-104 | Notificar por Socket.IO/correo y auditar las transiciones de la mesa editorial. | Media | HU-06 |
+| RF-105 | Crear un reporte histórico-documental sobre un POI publicado con categoría, prioridad y hasta 5 fuentes URL. | Alta | HU-31 |
+| RF-106 | Separar la cola documental de conservación; el autor no revisa su reporte y el rechazo exige motivo. | Alta | HU-31 |
+| RF-107 | Vincular un reporte aceptado a una propuesta editorial y resolverlo en la misma transacción de aprobación. | Alta | HU-31 |
+| RF-108 | Auditar y notificar las transiciones del reporte documental. | Media | HU-31 |
+| RF-109 | Restringir `/contenido/reportes` y `/api/historical-reports` al historiador; admin e inspector reciben 403. | Alta | HU-31 |
 
 ### 6.3 Reportes e inspecciones
 
@@ -352,7 +360,7 @@ y la telemetría de frecuencia quedan pendientes.
 | RN | HU | RF / RNF |
 |---|---|---|
 | RN-01, RN-02 | HU-03, HU-06, HU-08, HU-19 | RF-02, RF-10, RNF-18 |
-| RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20 | RF-03, RF-15, RF-23, RF-24, RF-73, RF-74, RF-100 a RF-104 |
+| RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20, HU-31 | RF-03, RF-15, RF-23, RF-24, RF-73, RF-74, RF-100 a RF-109 |
 | RN-04, RN-05 | HU-19 | RF-05, RF-06, RF-07, RF-08 |
 | RN-06, RN-07 | HU-04, HU-05, HU-08, HU-30 | RF-16, RF-17, RF-18, RF-30, RF-99 |
 | RN-08, RN-09, RN-10 | HU-12, HU-13, HU-14 | RF-21, RF-23, RF-24, RF-26, RF-27 |

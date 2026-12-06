@@ -41,6 +41,62 @@
     <p class="conservation-alert" role="alert">{{ error() }}</p>
   }
 
+  @if (historicalReport(); as linkedReport) {
+    <section
+      class="conservation-panel conservation-panel--flat"
+      aria-labelledby="content-linked-report-title"
+    >
+      <div class="conservation-panel__header">
+        <h2 id="content-linked-report-title">Reporte documental vinculado</h2>
+        <span
+          class="conservation-badge"
+          [class]="'conservation-badge ' + historicalStatusBadgeClass(linkedReport.status)"
+        >
+          {{ historicalStatusLabel(linkedReport.status) }}
+        </span>
+      </div>
+      <p>
+        <strong>{{ linkedReport.title }}</strong>
+      </p>
+      <p>{{ linkedReport.description }}</p>
+      <p class="conservation-panel__hint">
+        {{ historicalCategoryLabel(linkedReport.category) }} ·
+        {{ linkedReport.location?.title ?? 'Ficha no disponible' }}
+      </p>
+      <a
+        class="button button--ghost button--small"
+        [routerLink]="['/contenido/reportes', linkedReport.id]"
+      >
+        Abrir el reporte
+      </a>
+    </section>
+  } @else if (proposal()?.historicalReport; as linkedReport) {
+    <section
+      class="conservation-panel conservation-panel--flat"
+      aria-labelledby="content-linked-report-title"
+    >
+      <div class="conservation-panel__header">
+        <h2 id="content-linked-report-title">Reporte documental vinculado</h2>
+        <span
+          class="conservation-badge"
+          [class]="'conservation-badge ' + historicalStatusBadgeClass(linkedReport.status)"
+        >
+          {{ historicalStatusLabel(linkedReport.status) }}
+        </span>
+      </div>
+      <p>
+        <strong>{{ linkedReport.title }}</strong>
+      </p>
+      <p class="conservation-panel__hint">{{ historicalCategoryLabel(linkedReport.category) }}</p>
+      <a
+        class="button button--ghost button--small"
+        [routerLink]="['/contenido/reportes', linkedReport.id]"
+      >
+        Abrir el reporte
+      </a>
+    </section>
+  }
+
   @if (loading()) {
     <app-page-skeleton variant="form" label="Cargando propuesta editorial…" />
   } @else {

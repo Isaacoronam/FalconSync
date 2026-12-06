@@ -47,6 +47,7 @@ inicia con `npm run dev`.
 | `api/check-ins/` | Check-in por QR y geocerca. |
 | `api/conservation/` | Activos, reportes, inspecciones, hallazgos e intervenciones. |
 | `api/content/` | Mesa editorial del historiador: propuestas, revisión y publicación de fichas. |
+| `api/historical-reports/` | Reportes histórico-documentales: cola propia, revisión y vínculo con propuestas. |
 | `api/evidence/` | Evidencia privada, hash, acceso autorizado y auditoría. |
 | `api/panoramas/` | Visitas 360°, originales privados y derivados públicos. |
 | `api/assistant/` | Consultas RAG turísticas y técnicas. |
@@ -58,7 +59,8 @@ inicia con `npm run dev`.
 Capas transversales:
 
 - `databases/db.js` y `databases/models/`: conexión y modelos Mongoose.
-- `microservices/`: servicios de negocio, evidencia, RAG, Telegram, MCP y tiempo real.
+- `microservices/`: servicios de negocio, evidencia, RAG, Telegram, MCP, tiempo real y
+  `historicalReportService.js` para la cola documental.
 - `middlewares/`: autenticación, errores, origen, límites y carga de archivos.
 - `helpers/`: configuración, geografía, validación y errores HTTP.
 - `bin/server.js` y `bin/telegramBot.js`: procesos de arranque.
@@ -176,10 +178,16 @@ al código son:
 - ADR-009: Telegram vía MCP.
 - ADR-010: consentimiento legal demostrable.
 - ADR-011: fuentes bajo demanda y contexto temporal.
+- ADR-012: curaduría 360° exclusiva de admin y catálogo patrimonial de solo lectura.
+- ADR-013: mesa editorial del historiador con revisión por pares.
+- ADR-014: reportes histórico-documentales del historiador.
 
 ## 10. Brechas y límites
 
-- Reportes histórico-documentales y notificaciones de inspección: pendientes.
+- Notificaciones específicas de inspección: pendientes.
+- Reapertura de reportes documentales resueltos y SLA automático de la cola documental:
+  pendientes.
+- Edición técnica auditada de `HeritageAsset` con versionado: pendiente.
 - Antimalware, cuarentena y retención de evidencia: pendientes.
 - Hosting, TLS, backups y monitoreo de producción: no provisionados.
 - App Android: solo esqueleto.

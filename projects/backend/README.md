@@ -24,6 +24,7 @@ projects/backend/
 │   ├── check-ins/            # Check-in por QR y geocerca (/api/check-ins)
 │   ├── conservation/         # Activos, reportes, inspecciones e intervenciones (/api)
 │   ├── content/              # Mesa editorial del historiador (/api/content)
+│   ├── historical-reports/   # Reportes histórico-documentales (/api/historical-reports)
 │   ├── evidence/             # Evidencia privada de conservación (/api/evidence)
 │   ├── locations/            # Catálogo público de POI (/api/locations)
 │   ├── realtime/             # Ticket Socket.IO y notificaciones propias (/api/realtime)
@@ -157,6 +158,16 @@ Mesa editorial (solo `historian`; `content.edit` / `content.review`):
 - `POST /api/content` (crea un borrador con snapshot)
 - `PATCH /api/content/:id`, `POST /api/content/:id/submit` y `POST /api/content/:id/review`
   con `If-Match`; el autor no revisa su propia propuesta.
+
+Reportes histórico-documentales (solo `historian`; `historical.report.create` /
+`historical.report.review`):
+
+- `GET /api/historical-reports?scope=mine|review&status=&category=&priority=&page=&limit=`
+- `GET /api/historical-reports/:id`
+- `POST /api/historical-reports` (POI publicado, categoría, prioridad y hasta 5 fuentes URL)
+- `PATCH /api/historical-reports/:id` y `POST /api/historical-reports/:id/review` con
+  `If-Match`; el autor no revisa su propio reporte. Un reporte aceptado se vincula a una
+  propuesta editorial y se resuelve al aprobarla.
 
 Asistente técnico (capacidad `assistant.inspection`):
 

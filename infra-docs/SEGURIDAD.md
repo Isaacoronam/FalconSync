@@ -80,6 +80,7 @@ Fronteras:
 | S-25 | Suplantación de cuenta | Vincular Telegram ajeno | Reportes a nombre de otro | Código de un solo uso con hash, TTL, índices únicos y auditoría | Pruebas de conflicto y expiración |
 | S-26 | Inyección de prompt en Telegram | Texto libre o foto | Herramientas no autorizadas | Flujos deterministas, herramientas de escritura con confirmación e idempotencia; sin acceso a secretos | Revisión de handlers y pruebas |
 | S-27 | Exceso de datos personales | Ubicación, chat, mensajes | Privacidad | Datos mínimos, sin historial, `/privacidad`, expiración de sesión y `/desvincular` | Revisión de modelos y retención |
+| S-28 | Acceso a reportes documentales ajenos | Consulta por ID o bandeja | Exposición de notas internas | `historical.report.review` solo para historiadores; admin e inspector reciben `403`; autor o revisor | `historicalReports.test.js` |
 
 ## 4. Controles por dominio
 
@@ -213,6 +214,7 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 | CSP de la SPA | Resuelto parcialmente | CSP base en `src/index.html`, verificado con el build de producción y un navegador real sin violaciones. Falta aplicar `frame-ancestors` y `X-Frame-Options` en las cabeceras del hosting. |
 | Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin, aislamiento de inspección y curaduría exclusiva de admin; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
 | Mesa editorial | Implementada: propuestas con snapshot, revisión por pares, `If-Match`, `CONTENT_STALE` y transacción de aprobación | Falta rebase automático de propuestas obsoletas y prueba de concurrencia con dos revisores. |
+| Reportes histórico-documentales | Implementado: cola propia, revisión por pares, `If-Match`, vínculo con `ContentProposal` y resolución transaccional | Falta reapertura de resueltos, SLA y prueba de concurrencia con dos revisores. |
 | Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Revisar la exportación de datos de usuario. |
 | CI remoto no verificado | Confirmada | Primera ejecución autorizada en Fase 0. |
 | Imágenes de POI con autoría pendiente | Confirmada | Bloquear publicación hasta verificar derechos. |

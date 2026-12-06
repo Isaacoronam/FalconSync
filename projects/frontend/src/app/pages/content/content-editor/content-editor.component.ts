@@ -20,8 +20,10 @@ import {
   ContentTarget,
   ContentTargetDetail,
 } from '../../../models/content.model';
+import { HistoricalReport } from '../../../models/historical-report.model';
 import { AuthService } from '../../../services/auth.service';
 import { ContentApiService } from '../../../services/content-api.service';
+import { HistoricalReportApiService } from '../../../services/historical-report-api.service';
 import { apiErrorMessage } from '../../../services/utils/api-error';
 import {
   CONTENT_FIELD_LABELS,
@@ -31,6 +33,11 @@ import {
   contentStatusBadgeClass,
   formatContentDate,
 } from '../../../services/utils/content-labels';
+import {
+  historicalReportCategoryLabel,
+  historicalReportStatusBadgeClass,
+  historicalReportStatusLabel,
+} from '../../../services/utils/historical-report-labels';
 
 const EDITORIAL_FIELDS: Array<keyof ContentFields> = [
   'historicalPeriod',
@@ -51,6 +58,7 @@ const EDITORIAL_FIELDS: Array<keyof ContentFields> = [
 })
 export class ContentEditorComponent implements OnInit {
   private readonly contentApi = inject(ContentApiService);
+  private readonly historicalApi = inject(HistoricalReportApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,6 +71,9 @@ export class ContentEditorComponent implements OnInit {
   protected readonly formatDate = formatContentDate;
   protected readonly statusBadgeClass = contentStatusBadgeClass;
   protected readonly fieldValue = contentFieldValue;
+  protected readonly historicalCategoryLabel = historicalReportCategoryLabel;
+  protected readonly historicalStatusLabel = historicalReportStatusLabel;
+  protected readonly historicalStatusBadgeClass = historicalReportStatusBadgeClass;
 
   protected readonly form = this.formBuilder.group({
     locationId: ['', Validators.required],
@@ -80,6 +91,8 @@ export class ContentEditorComponent implements OnInit {
   protected readonly targets = signal<ContentTarget[]>([]);
   protected readonly selectedTarget = signal<ContentTargetDetail | null>(null);
   protected readonly citations = signal<ContentCitation[]>([]);
+  protected readonly historicalReport = signal<HistoricalReport | null>(null);
+  protected readonly historicalReportId = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly submitting = signal(false);
@@ -91,12 +104,18 @@ export class ContentEditorComponent implements OnInit {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     const notice = this.route.snapshot.queryParamMap.get('aviso');
+    const reportId = this.route.snapshot.queryParamMap.get('reporte');
     this.editingId.set(id ?? null);
 
     if (notice === 'enviada') {
       this.notice.set('Propuesta enviada. Otra persona con revisión editorial la evaluará.');
     } else if (notice === 'guardada') {
       this.notice.set('Borrador guardado. Puedes seguir editándolo o enviarlo a revisión.');
+    }
+
+    if (reportId) {
+      this.historicalReportId.set(reportId);
+      this.loadHistoricalReport(reportId);
     }
 
     if (id) {
@@ -256,6 +275,7 @@ export class ContentEditorComponent implements OnInit {
         const { data } = await firstValueFrom(
           this.contentApi.create({
             locationId: this.form.controls.locationId.value,
+            historicalReportId: this.historicalReportId() ?? undefined,
             proposed,
             changeSummary,
           }),
@@ -403,8 +423,42 @@ export class ContentEditorComponent implements OnInit {
       });
   }
 
+  private loadHistoricalReport(reportId: string): void {
+    this.historicalApi
+      .get(reportId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => {
+          this.historicalReport.set(data);
+          this.historicalReportId.set(data.id);
+
+          if (this.isNew() && data.locationId) {
+            this.form.controls.locationId.setValue(data.locationId);
+            this.contentApi
+              .target(data.locationId)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: ({ data: target }) => {
+                  this.selectedTarget.set(target);
+                  this.patchFields(target.fields);
+                },
+                error: (error: unknown) => {
+                  this.error.set(apiErrorMessage(error, 'No se pudo cargar la ficha del reporte.'));
+                },
+              });
+          }
+        },
+        error: (error: unknown) => {
+          this.error.set(
+            apiErrorMessage(error, 'No se pudo cargar el reporte documental vinculado.'),
+          );
+        },
+      });
+  }
+
   private applyProposal(proposal: ContentProposal): void {
     this.proposal.set(proposal);
+    this.historicalReportId.set(proposal.historicalReportId ?? null);
     this.form.controls.locationId.setValue(proposal.location?.id ?? proposal.locationId ?? '');
     this.form.controls.locationId.disable();
     this.form.controls.changeSummary.setValue(proposal.changeSummary);

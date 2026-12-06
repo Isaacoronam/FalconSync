@@ -23,6 +23,7 @@ el índice oficial; las entradas globales se conservan completas debajo.
 | 2026-12-06 | Frontend | El envío de una propuesta nueva no era visible y el aviso se perdía al navegar | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
 | 2026-12-06 | Backend | `structure.test.js` no reconocía el módulo `api/content` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-12-06 | Backend | La eliminación de cuenta devolvía 429 al repetir la suite completa | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-06 | Frontend | La tabla de reportes documentales no mostraba el título | [projects/frontend/memory/error_solutions.md](../projects/frontend/memory/error_solutions.md) |
 
 ## Errores globales
 

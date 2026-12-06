@@ -80,3 +80,28 @@ y el despliegue del backend.
   [`contentRoutes.js`](../api/content/contentRoutes.js),
   [`content.test.js`](../test/content.test.js),
   [`ADR-013`](../../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md).
+
+## 2026-12-06 — Reportes histórico-documentales y resolución transaccional
+
+- **Contexto:** el historiador necesitaba una cola propia para incidencias documentales, sin
+  reutilizar `Report`, sus estados ni la evidencia de conservación.
+- **Decisión:** crear `HistoricalReport` con categorías `missing_source`, `date`, `attribution`,
+  `rights`, `classification` y `other`; estados `open`, `accepted`, `rejected` y `resolved`;
+  capacidades `historical.report.create` y `historical.report.review` exclusivas del
+  historiador. El autor no revisa su reporte. Un reporte aceptado se vincula a una
+  `ContentProposal` mediante `historicalReportId`; la aprobación de la propuesta ejecuta
+  `resolveHistoricalReportForProposal` dentro de la misma transacción y con auditoría
+  obligatoria.
+- **Alternativas:** reutilizar `Report` (descartada por mezclar conservación y documentación);
+  resolver con una nota manual (descartada por no corregir la ficha ni mantener revisión por
+  pares); permitir al admin revisar (descartada por separar la curaduría de textos del gobierno).
+- **Consecuencias:** nueva colección `historicalreports` y módulo `api/historical-reports/`;
+  `AuditLog` admite `historical_report.*`; `Notification` admite
+  `historical_report.created`, `historical_report.reviewed` y `historical_report.resolved`;
+  `ContentProposal` incorpora `historicalReportId`; la aprobación sigue requiriendo replica set;
+  no hay reapertura de reportes resueltos ni SLA automático.
+- **Enlaces:** [`historicalReportService.js`](../microservices/historicalReportService.js),
+  [`HistoricalReport.js`](../databases/models/HistoricalReport.js),
+  [`historicalReportRoutes.js`](../api/historical-reports/historicalReportRoutes.js),
+  [`historicalReports.test.js`](../test/historicalReports.test.js),
+  [`ADR-014`](../../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md).

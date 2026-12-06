@@ -120,8 +120,8 @@ El turista no conserva historial de reportes ni lee evidencia de terceros. Su ú
 - Un reporte nuevo notifica por Socket.IO y correo a inspectores y admins activos, excluyendo
   al autor. Un cambio de estado notifica al reportante. El correo es best-effort: un fallo de
   SMTP no revierte el reporte.
-- Los reportes histórico-documentales del historiador quedan para una entrega posterior; no
-  comparten estados ni colas con conservación en esta versión.
+- Los reportes histórico-documentales del historiador viven en una cola propia, separada de
+  conservación; su corrección se hace con la mesa editorial y no crea inspecciones.
 
 ## Mesa editorial del historiador
 
@@ -137,8 +137,23 @@ El turista no conserva historial de reportes ni lee evidencia de terceros. Su ú
   aplica cambios. La propuesta debe rehacerse.
 - La aprobación es transaccional y deja auditoría obligatoria. El envío y la decisión
   notifican por Socket.IO y correo de forma best-effort.
-- Los reportes histórico-documentales siguen fuera de alcance; la mesa editorial no crea
-  reportes de conservación ni reutiliza su cola.
+
+## Reportes histórico-documentales
+
+- Solo el rol `historian` accede a `/contenido/reportes` y a `/api/historical-reports` con
+  `historical.report.create` y `historical.report.review`. El admin y el inspector reciben
+  `403`.
+- Un reporte se crea sobre un POI publicado con una categoría (`missing_source`, `date`,
+  `attribution`, `rights`, `classification` u `other`), prioridad y hasta 5 fuentes URL.
+  Estados: `open`, `accepted`, `rejected` y `resolved`.
+- El autor edita un reporte abierto o rechazado; al editar uno rechazado vuelve a `open`.
+  Otro historiador lo acepta o rechaza; el autor no puede revisar el suyo. El rechazo exige
+  un motivo de al menos 10 caracteres.
+- Un reporte aceptado se corrige con una `ContentProposal` vinculada. La propuesta exige que
+  el reporte siga aceptado y que el destino coincida. La aprobación de la propuesta resuelve
+  el reporte en la misma transacción y deja auditoría obligatoria.
+- El reporte no captura GPS, no usa `Report`, `Inspection` ni `Evidence` y no comparte estados
+  con conservación. Un reporte resuelto no se reabre; una nueva incidencia crea otro reporte.
 
 ## Activos patrimoniales
 

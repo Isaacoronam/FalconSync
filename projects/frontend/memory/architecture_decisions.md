@@ -89,3 +89,27 @@ Chivito es la identidad del guía turístico; el apoyo técnico conserva su nomb
   [`content-api.service.ts`](../src/app/services/content-api.service.ts),
   [`app.routes.ts`](../src/app/app.routes.ts),
   [`ADR-013`](../../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md).
+
+## 2026-12-06 — Bandeja y detalle de reportes histórico-documentales
+
+- **Contexto:** la mesa editorial resolvía propuestas de contenido, pero el historiador no
+  tenía dónde registrar ni revisar incidencias documentales sobre una ficha publicada.
+- **Decisión:** añadir `/contenido/reportes` y `/contenido/reportes/:id` bajo
+  `authGuard` e `historianGuard`. La bandeja ofrece “Mis reportes” y “Por revisar”, filtros por
+  estado, categoría y prioridad, y un formulario de alta con POI publicado, prioridad y hasta
+  cinco fuentes URL. El detalle permite editar un reporte abierto o rechazado, aceptar o
+  rechazar el reporte de otro historiador y, si está aceptado, abrir
+  `/contenido/nuevo?reporte=:id` para crear la propuesta editorial vinculada.
+- **Alternativas:** resolver el reporte con una nota manual (descartada por no corregir la ficha
+  ni mantener revisión por pares); reutilizar `/reportes` de conservación (descartada por
+  mezclar roles y estados); usar un modal único para alta y detalle (descartada por perder
+  trazabilidad y enlaces directos).
+- **Consecuencias:** el editor de contenido preselecciona la ficha y envía
+  `historicalReportId`; el detalle muestra el estado, las fuentes, el revisor y la propuesta
+  vinculada; el E2E `historical-reports.spec.ts` recorre alta, aceptación, propuesta, aprobación
+  y resolución.
+- **Enlaces:** [`historical-report-list.component.ts`](../src/app/pages/content/historical-report-list/historical-report-list.component.ts),
+  [`historical-report-detail.component.ts`](../src/app/pages/content/historical-report-detail/historical-report-detail.component.ts),
+  [`historical-report-api.service.ts`](../src/app/services/historical-report-api.service.ts),
+  [`content-editor.component.ts`](../src/app/pages/content/content-editor/content-editor.component.ts),
+  [`ADR-014`](../../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md).

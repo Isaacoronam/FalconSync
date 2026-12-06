@@ -1,6 +1,15 @@
+import { HistoricalReportCategory, HistoricalReportStatus } from './historical-report.model';
+
 export type ContentProposalStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
 
 export type ContentReviewDecision = 'approve' | 'reject';
+
+export interface ContentHistoricalReport {
+  id: string;
+  title: string;
+  status: HistoricalReportStatus;
+  category: HistoricalReportCategory;
+}
 
 export interface ContentCitation {
   title: string;
@@ -53,6 +62,8 @@ export interface ContentProposalSummary {
   location: ContentLocation | null;
   author: ContentPerson | null;
   reviewer: ContentPerson | null;
+  historicalReportId: string | null;
+  historicalReport: ContentHistoricalReport | null;
   status: ContentProposalStatus;
   version: number;
   changeSummary: string;
@@ -71,6 +82,7 @@ export interface ContentProposal extends ContentProposalSummary {
 
 export interface ContentProposalPayload {
   locationId?: string;
+  historicalReportId?: string | null;
   proposed?: Partial<ContentFields>;
   changeSummary?: string;
 }

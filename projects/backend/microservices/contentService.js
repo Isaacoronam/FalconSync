@@ -7,8 +7,14 @@ import Location from '../databases/models/Location.js';
 import { HttpError } from '../helpers/HttpError.js';
 import { hasCapability } from './authorizationService.js';
 import {
+  attachProposalToHistoricalReport,
+  linkHistoricalReportToProposal,
+  resolveHistoricalReportForProposal,
+} from './historicalReportService.js';
+import {
   notifyContentReviewedSafely,
   notifyContentSubmittedSafely,
+  notifyHistoricalReportResolvedSafely,
 } from './realtime/notificationService.js';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -309,10 +315,12 @@ function publicProposal(document, { includeSnapshots = true } = {}) {
   const location = document.locationId;
   const author = document.authorId;
   const reviewer = document.reviewerId;
+  const historicalReport = document.historicalReportId;
 
   result.locationId = idOf(location);
   result.authorId = idOf(author);
   result.reviewerId = idOf(reviewer);
+  result.historicalReportId = idOf(historicalReport);
   result.location =
     location && typeof location === 'object' && location.title
       ? {
@@ -337,6 +345,17 @@ function publicProposal(document, { includeSnapshots = true } = {}) {
           surname: reviewer.surname ?? '',
         }
       : null;
+  result.historicalReport =
+    historicalReport &&
+    typeof historicalReport === 'object' &&
+    historicalReport.title
+      ? {
+          id: idOf(historicalReport),
+          title: historicalReport.title,
+          status: historicalReport.status ?? null,
+          category: historicalReport.category ?? null,
+        }
+      : null;
 
   if (!includeSnapshots) {
     delete result.baseSnapshot;
@@ -350,7 +369,8 @@ function proposalQuery(id) {
   return ContentProposal.findById(id)
     .populate('locationId', 'title slug')
     .populate('authorId', 'name surname')
-    .populate('reviewerId', 'name surname');
+    .populate('reviewerId', 'name surname')
+    .populate('historicalReportId', 'title status category');
 }
 
 async function loadProposal(id) {
@@ -400,6 +420,7 @@ async function writeAudit({
     summary,
     metadata: {
       locationId: idOf(proposal.locationId),
+      historicalReportId: idOf(proposal.historicalReportId),
       status: proposal.status,
       version: proposal.version,
       changedFields,
@@ -561,7 +582,8 @@ export async function listContentProposals(actor, query = {}) {
       .limit(limit)
       .populate('locationId', 'title slug')
       .populate('authorId', 'name surname')
-      .populate('reviewerId', 'name surname'),
+      .populate('reviewerId', 'name surname')
+      .populate('historicalReportId', 'title status category'),
     ContentProposal.countDocuments(filter),
   ]);
 
@@ -615,6 +637,14 @@ export async function createContentProposal(
     );
   }
 
+  const historicalReport = input.historicalReportId
+    ? await linkHistoricalReportToProposal(
+        input.historicalReportId,
+        location._id,
+        actor,
+      )
+    : null;
+
   const base = snapshotOf(location);
   const proposed = normalizeProposed(input.proposed, base);
   const changedFields = diffFields(base, proposed);
@@ -629,11 +659,16 @@ export async function createContentProposal(
 
   const proposal = await ContentProposal.create({
     locationId: location._id,
+    historicalReportId: historicalReport?._id ?? null,
     authorId: actor._id,
     baseSnapshot: base,
     proposed,
     changeSummary: textValue(input.changeSummary, 'changeSummary', 500),
   });
+
+  if (historicalReport) {
+    await attachProposalToHistoricalReport(historicalReport._id, proposal._id);
+  }
 
   await writeAudit({
     actor,
@@ -884,6 +919,13 @@ async function approveProposal(
     proposal.version += 1;
     await proposal.save({ session });
 
+    const historicalReport = await resolveHistoricalReportForProposal(
+      proposal,
+      actor,
+      session,
+      context,
+    );
+
     await writeAudit({
       actor,
       proposal,
@@ -895,11 +937,16 @@ async function approveProposal(
       required: true,
     });
 
-    return proposal;
+    return { proposal, historicalReport };
   });
 
-  const detail = await getContentProposal(result._id, actor);
+  const detail = await getContentProposal(result.proposal._id, actor);
   notifyContentReviewedSafely(detail, actor._id);
+
+  if (result.historicalReport) {
+    notifyHistoricalReportResolvedSafely(result.historicalReport, actor._id);
+  }
+
   return detail;
 }
 

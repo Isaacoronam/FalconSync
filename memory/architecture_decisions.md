@@ -100,6 +100,28 @@ Criterios:
   [`RBAC`](../infra-docs/anexos/RBAC.md), [`openapi.yaml`](../infra-docs/openapi.yaml),
   [`MODELO-DATOS`](../infra-docs/anexos/MODELO-DATOS.md).
 
+## 2026-12-06 — Reportes histórico-documentales con resolución editorial
+
+- **Contexto:** el historiador necesitaba registrar incidencias documentales (fuente faltante,
+  fecha, atribución, derechos o clasificación) sin usar la cola de conservación, que es técnica
+  y pertenece al inspector.
+- **Decisión:** crear `HistoricalReport` con estados `open`, `accepted`, `rejected` y
+  `resolved`, y una API `/api/historical-reports` exclusiva del historiador con
+  `historical.report.create` y `historical.report.review`. El autor no revisa su reporte. Un
+  reporte aceptado se corrige con una `ContentProposal` vinculada; la aprobación de la propuesta
+  resuelve el reporte en la misma transacción con auditoría obligatoria.
+- **Alternativas:** reutilizar `Report` (descartada por mezclar conservación y documentación);
+  resolver con una nota manual (descartada por no corregir la ficha ni mantener revisión por
+  pares); permitir que el admin revise textos (descartada por separar la curaduría histórica del
+  gobierno del sistema).
+- **Consecuencias:** nueva colección y módulo `api/historical-reports/`; `ContentProposal`
+  incorpora `historicalReportId`; la SPA añade `/contenido/reportes` y
+  `/contenido/reportes/:id`; la aprobación sigue requiriendo replica set; no hay reapertura de
+  reportes resueltos ni SLA automático.
+- **Enlaces:** [`ADR-014`](../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md),
+  [`RBAC`](../infra-docs/anexos/RBAC.md), [`openapi.yaml`](../infra-docs/openapi.yaml),
+  [`MODELO-DATOS`](../infra-docs/anexos/MODELO-DATOS.md).
+
 ## Índice de decisiones locales
 
 | Fecha | Decisión | Detalle |
@@ -111,6 +133,9 @@ Criterios:
 | 2026-12-06 | Mesa editorial: `ContentProposal`, API y revisión por pares | [ADR-013](../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md) |
 | 2026-12-06 | Backend de la mesa editorial | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-06 | UI de la mesa editorial | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
+| 2026-12-06 | Reportes histórico-documentales y resolución por propuesta | [ADR-014](../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md) |
+| 2026-12-06 | Backend de reportes histórico-documentales | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-06 | UI de reportes histórico-documentales | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

@@ -88,6 +88,7 @@ Principios:
 | `TouristConversation` | `touristconversations` | Implementada | Hasta seis respuestas turísticas y citas; TTL de 24 h desde última actividad. |
 | `Panorama` | `panoramas` | Implementada | Escena 360° pública o de inspección. |
 | `ContentProposal` | `contentproposals` | Implementada | Propuesta editorial sobre una ficha, con snapshots y revisión por pares. |
+| `HistoricalReport` | `historicalreports` | Implementada | Incidencia documental sobre una ficha, con cola y revisión propias. |
 | `AudioGuide` | `audioguides` | Condicional | Audio, transcripción e idioma. |
 | `IdempotencyRecord` | `idempotencyrecords` | Auxiliar | Respuesta almacenada para reintentos seguros. |
 | `AuditLog` | `auditlogs` | Existente | Auditoría administrativa no crítica. |
@@ -715,6 +716,31 @@ solo esos campos a `Location` y actualiza `contentReviewedAt` y `updatedBy`; no 
 coordenadas, categoría, estado, imágenes ni conservación. El detalle del flujo está en
 [`ADR-013`](../ADR/ADR-013-mesa-editorial-historiador.md).
 
+### 5.22 `HistoricalReport`
+
+| Campo | Tipo | Obligatorio | Regla / índice |
+|---|---|---|---|
+| `locationId` | ObjectId `Location` | Sí | POI publicado sobre el que se reporta la incidencia. |
+| `authorId` | ObjectId `User` | Sí | Historiador autor; solo él edita y reabre. |
+| `category` | Enum `HISTORICAL_REPORT_CATEGORIES` | Sí | `missing_source`, `date`, `attribution`, `rights`, `classification` u `other`; índice. |
+| `title` | String(5–120) | Sí | Resumen breve de la incidencia. |
+| `description` | String(20–2000) | Sí | Explicación y evidencia del problema documental. |
+| `priority` | Enum `HISTORICAL_REPORT_PRIORITIES` | Sí | `low`, `normal` o `high`; por defecto `normal`; índice. |
+| `sourceRefs` | Array de fuentes | No | Hasta 5 objetos `{ title, url, author, publisher }`; URL http(s) válida. |
+| `status` | Enum `HISTORICAL_REPORT_STATUSES` | Sí | `open`, `accepted`, `rejected` o `resolved`; índice. |
+| `version` | Number | Sí | Versión optimista para `If-Match`; inicia en 0. |
+| `reviewerId` | ObjectId `User` \| null | No | Historiador que acepta o rechaza; distinto del autor. |
+| `reviewComment` | String(1000) | No | Motivo de la decisión; obligatorio al rechazar. |
+| `reviewedAt` | Date \| null | No | Fecha de la decisión. |
+| `contentProposalId` | ObjectId `ContentProposal` \| null | No | Propuesta editorial vinculada; se actualiza al crearla y al resolver. |
+| `resolvedAt` | Date \| null | No | Fecha en que la propuesta aprobada resolvió el reporte. |
+| `resolvedBy` | ObjectId `User` \| null | No | Historiador que aprobó la propuesta. |
+| `createdAt` / `updatedAt` | Date | Sí | Timestamps. |
+
+El reporte no captura GPS ni adjuntos binarios. No reutiliza `Report`, `Inspection` ni
+`Evidence`: su cola es editorial y su corrección se aplica con `ContentProposal`. El detalle
+está en [`ADR-014`](../ADR/ADR-014-reportes-historicos-documentales.md).
+
 ## 6. Relaciones y cardinalidades
 
 | Relación | Cardinalidad | Regla |
@@ -739,6 +765,9 @@ coordenadas, categoría, estado, imágenes ni conservación. El detalle del fluj
 | `HeritageAsset`/`Location` → `Panorama` | 1:N | Público o inspección. |
 | `Location` → `ContentProposal` | 1:N | Varias propuestas editoriales por ficha; solo una se aplica por aprobación. |
 | `User` → `ContentProposal` | 1:N | Autor y revisor; el revisor debe ser distinto del autor. |
+| `Location` → `HistoricalReport` | 1:N | Varias incidencias documentales por ficha; cada una conserva su historial. |
+| `User` → `HistoricalReport` | 1:N | Autor y revisor; el revisor debe ser distinto del autor. |
+| `HistoricalReport` → `ContentProposal` | 1:N | Un reporte aceptado puede tener varias propuestas; solo la aprobada lo resuelve. |
 
 ## 7. Índices
 
@@ -792,6 +821,10 @@ coordenadas, categoría, estado, imágenes ni conservación. El detalle del fluj
 | `contentproposals` | `{ status: 1, updatedAt: -1 }` | Bandeja de revisión. |
 | `contentproposals` | `{ authorId: 1, updatedAt: -1 }` | Propuestas del autor. |
 | `contentproposals` | `{ locationId: 1, status: 1, updatedAt: -1 }` | Historial por ficha. |
+| `historicalreports` | `{ status: 1, createdAt: -1 }` | Cola documental. |
+| `historicalreports` | `{ authorId: 1, createdAt: -1 }` | Reportes del autor. |
+| `historicalreports` | `{ locationId: 1, status: 1, createdAt: -1 }` | Historial documental por ficha. |
+| `historicalreports` | `{ reviewerId: 1, updatedAt: -1 }` | Reportes revisados por el actor. |
 | `idempotencyrecords` | `{ actorId: 1, key: 1 }` único | Reintentos seguros. |
 | `idempotencyrecords` | `{ expiresAt: 1 }` TTL | Limpieza. |
 
@@ -994,6 +1027,26 @@ La aprobación se ejecuta en una transacción: la ficha y la propuesta cambian j
 ficha cambió desde el `baseSnapshot`, responde `409 CONTENT_STALE` con los campos afectados y
 no aplica ningún cambio.
 
+### 8.9 `HistoricalReport`
+
+```mermaid
+stateDiagram-v2
+    [*] --> open
+    open --> accepted: accept
+    open --> rejected: reject
+    rejected --> open: edit
+    accepted --> resolved: approve linked proposal
+    resolved --> [*]
+```
+
+| Desde | Hasta | Actor / capacidad | Precondiciones | Efectos | Error |
+|---|---|---|---|---|---|
+| `open` | `accepted` | Historiador con `historical.report.review`, distinto del autor | Versión correcta | `reviewerId`, `reviewedAt`, `reviewComment`; auditoría y notificación al autor. | `SELF_REVIEW_FORBIDDEN`, `VERSION_CONFLICT` |
+| `open` | `rejected` | Historiador con `historical.report.review`, distinto del autor | Comentario ≥ 10; versión correcta | `reviewerId`, `reviewedAt`, `reviewComment`; auditoría y notificación. | `SELF_REVIEW_FORBIDDEN`, `VALIDATION_ERROR` |
+| `rejected` | `open` | Autor con `historical.report.create` | Edición del reporte; versión correcta | Limpia `reviewerId`, `reviewComment` y `reviewedAt`; vuelve a la cola. | `VERSION_CONFLICT` |
+| `accepted` | `resolved` | Historiador con `content.review`, dentro de la aprobación de la propuesta | Propuesta enviada, reporte aceptado, mismo `locationId` | `resolvedAt`, `resolvedBy`, `contentProposalId`; auditoría obligatoria y notificación al autor. | `HISTORICAL_REPORT_NOT_RESOLVABLE`, `HISTORICAL_REPORT_LOCATION_MISMATCH` |
+| `resolved` | — | — | No se edita ni reabre en esta fase | Conserva el historial; una nueva incidencia crea otro reporte. | `HISTORICAL_REPORT_NOT_EDITABLE` |
+
 ## 9. Invariantes
 
 | ID | Invariante | Verificación |
@@ -1028,6 +1081,12 @@ no aplica ningún cambio.
 | INV-28 | Un revisor no aprueba su propia intervención. | Prueba de separación. |
 | INV-29 | Un reporte tiene al menos un destino (`heritageAssetId` o `locationId`). | Validación. |
 | INV-30 | Un POI tiene como máximo un activo primario en Fase 3. | Índice único sparse (FD-01). |
+| INV-31 | Un `HistoricalReport` pertenece a un POI publicado y no cambia de destino después de crearse. | Servicio + prueba. |
+| INV-32 | El autor de un `HistoricalReport` no puede aceptarlo ni rechazarlo. | Servicio + prueba. |
+| INV-33 | Solo un reporte `accepted` se vincula a una `ContentProposal`; el destino debe coincidir. | Servicio + prueba. |
+| INV-34 | La aprobación de una propuesta vinculada resuelve el reporte en la misma transacción; si falla, no se aplica nada. | Prueba de transacción. |
+| INV-35 | Un reporte `resolved` no se edita ni se reabre; una nueva incidencia crea otro reporte. | Servicio + prueba. |
+| INV-36 | Los reportes documentales no crean `Report`, `Inspection` ni `Evidence`, ni capturan GPS. | Revisión de modelo + prueba. |
 
 ## 10. Proyección pública de conservación
 
@@ -1139,7 +1198,9 @@ Sin D-09:
 
 La notificación se persiste antes de emitirse. Si la emisión Socket.IO falla, la notificación
 sigue disponible por `GET /api/notifications` y el cliente la recupera por cursor. El evento
-de dominio no se elimina.
+de dominio no se elimina. Los tipos `historical_report.created`, `historical_report.reviewed`
+y `historical_report.resolved` siguen la misma regla y se emiten de forma best-effort; la
+resolución del reporte no depende del correo.
 
 ## 12. Evidencia, integridad y retención
 

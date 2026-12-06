@@ -16,6 +16,7 @@ controladores y validadores son la referencia para payloads, errores y permisos.
 | `/api/heritage-assets` | Catálogo patrimonial de solo lectura | `GET /` público; el alta se hace por seed/importación oficial |
 | `/api/reports` | Reportes de conservación | `POST /`; `GET /mine`, `/queue`, `/admin`, `/evidence-queue`, `/evidence-queue/:id`, `/:id`; `PATCH /:id/triage`; `POST /:id/convert`, `/:id/restore`; `DELETE /:id` |
 | `/api/content` | Mesa editorial del historiador | `GET /`, `/targets`, `/targets/:id`, `/:id`; `POST /`, `/:id/submit`, `/:id/review`; `PATCH /:id` |
+| `/api/historical-reports` | Reportes histórico-documentales del historiador | `GET /`, `/:id`; `POST /`, `/:id/review`; `PATCH /:id` |
 | `/api/realtime` | Notificaciones y ticket Socket.IO | `POST /ticket`; `GET /notifications`, `/notifications/unread-count`; `PATCH /notifications/:id/read`; `POST /notifications/read-all` |
 | `/api/inspections` | Inspecciones de campo | `GET /`, `/inspectors`, `/:id`; `POST /`, `/:id/start`, `/resume`, `/findings`, `/submit`, `/review`, `/close`, `/:id/interventions` |
 | `/api/interventions` | Transiciones de intervenciones | `PATCH /:id` |
@@ -75,6 +76,12 @@ Las rutas de detalle son:
   /content/:id`, `POST /content/:id/submit` y `POST /content/:id/review` con `If-Match`. El
   autor no revisa su propuesta; la aprobación aplica solo campos editoriales y responde `409
   CONTENT_STALE` si la ficha cambió. Ver [`../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md`](../infra-docs/ADR/ADR-013-mesa-editorial-historiador.md).
+- Reportes histórico-documentales (solo `historian`): `GET /historical-reports` con
+  `scope=mine|review`; `GET /historical-reports/:id`; `POST /historical-reports`; `PATCH
+  /historical-reports/:id` y `POST /historical-reports/:id/review` con `If-Match`. El autor no
+  revisa su reporte; un reporte aceptado se corrige con una propuesta editorial y su
+  aprobación lo resuelve en la misma transacción. Ver
+  [`../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md`](../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md).
 - Fuentes: `GET /sources` exige `source.read` y devuelve solo metadatos paginados, nunca
   fragmentos ni `storageKey`.
 - Canales: `GET /channels/telegram` consulta el vínculo, `POST /channels/telegram/link-code`
