@@ -122,6 +122,25 @@ Criterios:
   [`RBAC`](../infra-docs/anexos/RBAC.md), [`openapi.yaml`](../infra-docs/openapi.yaml),
   [`MODELO-DATOS`](../infra-docs/anexos/MODELO-DATOS.md).
 
+## 2026-12-06 — Edición técnica versionada de activos patrimoniales
+
+- **Contexto:** el ADR-012 retiró el alta libre y dejó el catálogo en solo lectura; una
+  corrección técnica seguía dependiendo de editar el seed y volver a desplegar.
+- **Decisión:** añadir `HeritageAsset.version` y `HeritageAssetVersion`; exponer
+  `PATCH /api/heritage-assets/:id` con `asset.edit` (solo admin), `If-Match`, motivo ≥ 10 y
+  auditoría obligatoria. `code`, `locationId`, `status`, `notes` y `createdBy` son inmutables.
+  El alta sigue siendo por seed o importación oficial. La edición se ejecuta en transacción y
+  crea un snapshot inmutable por versión.
+- **Alternativas:** restaurar `asset.manage` para crear y editar (descartada por reabrir el alta
+  libre); editar sin versionado (descartada por falta de trazabilidad); permitir que inspector o
+  historiador editen el catálogo (descartada por la gobernanza administrativa del inventario).
+- **Consecuencias:** nueva colección `heritageassetversions` y módulo `api/heritage-assets/`;
+  la SPA añade `/admin/activos` y `/admin/activos/:id/editar`; la edición requiere replica set;
+  no hay rollback ni archivo lógico desde la UI; la geometría `Polygon` se conserva sin editar.
+- **Enlaces:** [`ADR-015`](../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md),
+  [`RBAC`](../infra-docs/anexos/RBAC.md), [`openapi.yaml`](../infra-docs/openapi.yaml),
+  [`MODELO-DATOS`](../infra-docs/anexos/MODELO-DATOS.md).
+
 ## Índice de decisiones locales
 
 | Fecha | Decisión | Detalle |
@@ -136,6 +155,9 @@ Criterios:
 | 2026-12-06 | Reportes histórico-documentales y resolución por propuesta | [ADR-014](../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md) |
 | 2026-12-06 | Backend de reportes histórico-documentales | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-06 | UI de reportes histórico-documentales | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
+| 2026-12-06 | Edición técnica versionada de activos patrimoniales | [ADR-015](../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md) |
+| 2026-12-06 | Backend de activos versionados | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-06 | UI de activos versionados | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

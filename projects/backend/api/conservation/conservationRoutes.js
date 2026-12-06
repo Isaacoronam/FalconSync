@@ -14,7 +14,6 @@ import {
   listEvidenceQueueController,
   listInspectionsController,
   listOwnReportsController,
-  listPublicHeritageAssets,
   listReportsForTriageController,
   proposeInterventionController,
   restoreReportController,
@@ -30,8 +29,6 @@ import { reportLimiter } from '../../middlewares/rateLimiters.js';
 import { requireAnyCapability } from '../../microservices/authorizationService.js';
 
 const router = Router();
-
-router.get('/heritage-assets', listPublicHeritageAssets);
 
 router.post(
   '/reports',

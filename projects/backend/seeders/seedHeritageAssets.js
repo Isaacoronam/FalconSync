@@ -204,6 +204,7 @@ async function seedHeritageAssets({ quiet = false } = {}) {
           description: asset.description,
           sourceRefs: asset.sourceRefs,
           status: "active",
+          version: 0,
           createdBy,
         },
       },

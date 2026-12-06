@@ -235,7 +235,8 @@
   white-space: nowrap;
 }
 
-.admin-badge--published {
+.admin-badge--published,
+.admin-badge--active {
   color: #395c33;
   background: #eef6ec;
 }

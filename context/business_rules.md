@@ -158,7 +158,12 @@ El turista no conserva historial de reportes ni lee evidencia de terceros. Su ú
 ## Activos patrimoniales
 
 - Un activo se carga desde una fuente oficial y se enlaza opcionalmente a un POI.
-- El inspector y el admin solo consultan el catálogo; no lo crean ni lo editan desde la web.
+- El inspector y el historiador solo consultan el catálogo. El admin corrige la ficha técnica
+  con `asset.edit`, `If-Match`, un motivo de al menos 10 caracteres, versión y auditoría; no
+  crea ni archiva activos desde la web.
+- Cada edición crea `HeritageAssetVersion` con snapshot, campos, motivo y actor. `code`,
+  `locationId`, `status`, `notes` y `createdBy` no cambian desde la edición técnica.
+- Un estado UNESCO `inscribed` o `buffer_zone` exige al menos una fuente verificable.
 - Si falta un activo, el inspector registra un hallazgo o solicitud de inventario. La
   incorporación se hace por seed o importación controlada.
 - Los campos `unescoStatus` y `protectionLevel` solo cambian con una fuente verificable; el

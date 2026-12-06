@@ -62,6 +62,7 @@ Reglas de separación:
 | UC-20 | Aportar evidencia a un reporte del personal | Turista | HU-30, RF-99 |
 | UC-21 | Proponer y revisar contenido editorial | Historiador | HU-06, RF-15, RF-100 a RF-104 |
 | UC-22 | Reportar y resolver una incidencia histórico-documental | Historiador | HU-31, RF-105 a RF-109 |
+| UC-23 | Corregir la ficha técnica de un activo patrimonial | Admin | HU-32, RF-110 a RF-114 |
 
 ## 3. Casos detallados
 
@@ -692,6 +693,36 @@ Alternativas:
 Postcondiciones: el reporte conserva su historial, no crea `Report`, `Inspection` ni
 `Evidence`, no captura GPS y la ficha pública refleja la corrección aprobada.
 
+### UC-23 — Corregir la ficha técnica de un activo patrimonial
+
+| Campo | Valor |
+|---|---|
+| Actor | Admin |
+| Capacidad | `asset.edit` |
+| Precondiciones | Sesión activa; activo vigente; motivo verificable. |
+| Resultado | Activo actualizado con versión, snapshot y auditoría. |
+
+Flujo principal:
+
+1. El admin abre `/admin/activos`, selecciona el activo y pulsa “Editar”.
+2. Corrige nombre, tipo, estado UNESCO, protección, dirección, descripción, fuentes o la
+   geometría `Point`.
+3. Escribe un motivo de al menos 10 caracteres y guarda con `If-Match`.
+4. `PATCH /api/heritage-assets/:id` valida, actualiza el activo, crea `HeritageAssetVersion` y
+   registra `asset.updated` en la misma transacción.
+5. El historial muestra la versión, el motivo, el actor, los campos y el snapshot técnico.
+
+Alternativas:
+
+- Sin cambios reales: `409 NO_ASSET_CHANGES`.
+- Versión desactualizada: `409 VERSION_CONFLICT`; falta `If-Match`: `428 VERSION_REQUIRED`.
+- Inspector o historiador intentan editar: `403 FORBIDDEN`.
+- UNESCO inscrito o zona de amortiguamiento sin fuente: `422 UNESCO_SOURCE_REQUIRED`.
+- Motivo corto o geometría inválida: `422 VALIDATION_ERROR`.
+
+Postcondiciones: `code`, `locationId`, `status`, `notes` y `createdBy` no cambian; el catálogo
+público conserva el activo; no se crea ni se archiva desde la web.
+
 ## 4. Secuencias
 
 ### S-01 — Reporte con evidencia
@@ -1070,6 +1101,7 @@ El sobre es siempre:
 | UC-19 | Código único; UNESCO con fuente; archivado; admin sin inspección. | Integración. |
 | UC-21 | Crear, editar, enviar, aprobar y rechazar; autor no revisa; ficha cambiada. | Integración + E2E. |
 | UC-22 | Crear, aceptar, rechazar y reabrir; autor no revisa; propuesta vinculada resuelve; admin/inspector 403. | Integración + E2E. |
+| UC-23 | Editar con motivo y versión; snapshot; inspector/historiador 403; UNESCO sin fuente; geometría inválida. | Integración + E2E. |
 
 ## 7. Trazabilidad y pendientes
 

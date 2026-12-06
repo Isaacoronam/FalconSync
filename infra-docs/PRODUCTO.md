@@ -125,6 +125,9 @@ Reporte recibido → triaje → aceptado → inspección → hallazgos → inter
   conserva evidencia, eventos e inspecciones.
 - El catálogo patrimonial se carga desde una fuente oficial con `seedHeritageAssets.js`; ni el
   inspector ni el admin pueden declarar un activo nuevo desde la web.
+- La ficha técnica de un activo se corrige desde `/admin/activos` con `asset.edit`, `If-Match`,
+  un motivo obligatorio y versionado. Cada edición crea `HeritageAssetVersion` con snapshot y
+  auditoría; el alta y el archivo siguen fuera de la web.
 - Un reporte nuevo avisa por Socket.IO y correo a inspectores y admins activos; un cambio de
   estado avisa al reportante.
 - La mesa editorial del historiador está implementada en `/contenido`: crea propuestas sobre
@@ -205,6 +208,7 @@ El detalle está en [`RAG.md`](RAG.md).
 - Sin recuperación de contraseña, MFA, exportación de datos ni cambio de correo.
 - Sin notificaciones de inspección.
 - Sin reapertura de reportes documentales resueltos ni SLA automático para la cola documental.
+- Sin rollback de versiones de activos ni archivo lógico desde la UI.
 - Sin app Android.
 - Sin audio ni multilingüe.
 - Sin antimalware para evidencia.

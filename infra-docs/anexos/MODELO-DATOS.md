@@ -74,6 +74,7 @@ Principios:
 | `User` | `users` | Existente | Identidad, rol, estado y versión de sesión. |
 | `Location` | `locations` | Existente | POI público y ficha turística. |
 | `HeritageAsset` | `heritageassets` | Nueva | Unidad patrimonial inspeccionable. |
+| `HeritageAssetVersion` | `heritageassetversions` | Implementada | Snapshot inmutable de cada edición técnica del activo. |
 | `Report` | `reports` | Nueva | Aviso autenticado, no diagnóstico. |
 | `Inspection` | `inspections` | Nueva | Agregado de inspección; embebe `Finding` e historial. |
 | `Intervention` | `interventions` | Nueva | Obra o acción de conservación verificable. |
@@ -232,6 +233,7 @@ es rechazarlo para no dar una falsa sensación de control.
 | `geometry` | GeoJSON `Point` \| `Polygon` | Condicional | Obligatorio para `active`; índice `2dsphere`. |
 | `description` | String(5000) | No | Descripción técnica breve. |
 | `status` | Enum `HERITAGE_ASSET_STATUSES` | Sí | Por defecto `draft`; índice. |
+| `version` | Number | Sí | Versión optimista para `If-Match`; inicia en 0 y sube con cada edición. |
 | `sourceRefs` | Array<String(500)> | No | URLs o referencias documentales; máximo 10. |
 | `notes` | String(4000) | No | Notas internas; no públicas. |
 | `createdBy` | ObjectId `User` | Sí | Actor que registra. |
@@ -246,6 +248,9 @@ Reglas:
 - `unescoStatus` requiere `sourceRefs` cuando es `inscribed` o `buffer_zone`.
 - `locationId` único sparse: un POI tiene como máximo un activo primario en Fase 3. Si se
   necesita más de uno, se decide una regla explícita antes de implementar (FD-01).
+- La edición técnica administrativa no cambia `code`, `locationId`, `status`, `notes` ni
+  `createdBy`; solo los campos editables del ADR-015. Cada cambio crea una
+  `HeritageAssetVersion` y una entrada `asset.updated` en `AuditLog`.
 
 ### 5.4 `Report`
 
@@ -741,6 +746,23 @@ El reporte no captura GPS ni adjuntos binarios. No reutiliza `Report`, `Inspecti
 `Evidence`: su cola es editorial y su corrección se aplica con `ContentProposal`. El detalle
 está en [`ADR-014`](../ADR/ADR-014-reportes-historicos-documentales.md).
 
+### 5.23 `HeritageAssetVersion`
+
+| Campo | Tipo | Obligatorio | Regla / índice |
+|---|---|---|---|
+| `assetId` | ObjectId `HeritageAsset` | Sí | Activo versionado; índice con `version`. |
+| `version` | Number | Sí | Versión resultante; único con `assetId`; mínimo 1. |
+| `snapshot` | Object | Sí | Estado completo del activo después del cambio, sin `notes`. |
+| `changedFields` | Array<String> | Sí | Campos modificados en la transición. |
+| `reason` | String(10–500) | Sí | Motivo obligatorio del cambio. |
+| `actorId` | ObjectId `User` | Sí | Administrador que ejecutó la edición. |
+| `actorEmail` | String(254) | Sí | Correo del actor para auditoría. |
+| `createdAt` | Date | Sí | Fecha de la versión; no se actualiza. |
+
+La colección es append-only. No se edita ni se elimina una versión; el estado actual vive en
+`HeritageAsset` y la versión correspondiente se conserva como snapshot. El detalle está en
+[`ADR-015`](../ADR/ADR-015-edicion-tecnica-activos.md).
+
 ## 6. Relaciones y cardinalidades
 
 | Relación | Cardinalidad | Regla |
@@ -768,6 +790,7 @@ está en [`ADR-014`](../ADR/ADR-014-reportes-historicos-documentales.md).
 | `Location` → `HistoricalReport` | 1:N | Varias incidencias documentales por ficha; cada una conserva su historial. |
 | `User` → `HistoricalReport` | 1:N | Autor y revisor; el revisor debe ser distinto del autor. |
 | `HistoricalReport` → `ContentProposal` | 1:N | Un reporte aceptado puede tener varias propuestas; solo la aprobada lo resuelve. |
+| `HeritageAsset` → `HeritageAssetVersion` | 1:N | Cada edición técnica conserva un snapshot inmutable; la versión actual vive en el activo. |
 
 ## 7. Índices
 
@@ -825,6 +848,8 @@ está en [`ADR-014`](../ADR/ADR-014-reportes-historicos-documentales.md).
 | `historicalreports` | `{ authorId: 1, createdAt: -1 }` | Reportes del autor. |
 | `historicalreports` | `{ locationId: 1, status: 1, createdAt: -1 }` | Historial documental por ficha. |
 | `historicalreports` | `{ reviewerId: 1, updatedAt: -1 }` | Reportes revisados por el actor. |
+| `heritageassetversions` | `{ assetId: 1, version: 1 }` único | Una versión por activo y número. |
+| `heritageassetversions` | `{ assetId: 1, createdAt: -1 }` | Historial del activo. |
 | `idempotencyrecords` | `{ actorId: 1, key: 1 }` único | Reintentos seguros. |
 | `idempotencyrecords` | `{ expiresAt: 1 }` TTL | Limpieza. |
 
@@ -1047,6 +1072,17 @@ stateDiagram-v2
 | `accepted` | `resolved` | Historiador con `content.review`, dentro de la aprobación de la propuesta | Propuesta enviada, reporte aceptado, mismo `locationId` | `resolvedAt`, `resolvedBy`, `contentProposalId`; auditoría obligatoria y notificación al autor. | `HISTORICAL_REPORT_NOT_RESOLVABLE`, `HISTORICAL_REPORT_LOCATION_MISMATCH` |
 | `resolved` | — | — | No se edita ni reabre en esta fase | Conserva el historial; una nueva incidencia crea otro reporte. | `HISTORICAL_REPORT_NOT_EDITABLE` |
 
+### 8.10 Versionado de `HeritageAsset`
+
+- `version` inicia en 0. El `PATCH` exige `If-Match` con el valor actual; si no coincide,
+  responde `409 VERSION_CONFLICT`.
+- Cada edición exitosa incrementa la versión en 1 y crea una `HeritageAssetVersion` con el
+  snapshot del estado resultante, los campos modificados, el motivo y el actor.
+- La edición se ejecuta en una transacción: activo, versión y `AuditLog` cambian juntos.
+- No hay rollback automático en esta fase. Un cambio posterior crea una versión nueva; el
+  historial no se sobrescribe.
+- `code`, `locationId`, `status`, `notes`, `createdBy` y `version` no se editan desde el PATCH.
+
 ## 9. Invariantes
 
 | ID | Invariante | Verificación |
@@ -1087,6 +1123,12 @@ stateDiagram-v2
 | INV-34 | La aprobación de una propuesta vinculada resuelve el reporte en la misma transacción; si falla, no se aplica nada. | Prueba de transacción. |
 | INV-35 | Un reporte `resolved` no se edita ni se reabre; una nueva incidencia crea otro reporte. | Servicio + prueba. |
 | INV-36 | Los reportes documentales no crean `Report`, `Inspection` ni `Evidence`, ni capturan GPS. | Revisión de modelo + prueba. |
+| INV-37 | `HeritageAsset.version` inicia en 0 y cada edición exitosa la incrementa exactamente en 1. | Servicio + prueba. |
+| INV-38 | Cada edición de un activo crea una `HeritageAssetVersion` con `{ assetId, version }` único y snapshot del estado resultante. | Índice + prueba. |
+| INV-39 | El PATCH de un activo exige `If-Match`, motivo ≥ 10 y deja auditoría obligatoria en la misma transacción. | Servicio + prueba de fallo. |
+| INV-40 | La edición técnica no cambia `code`, `locationId`, `status`, `notes`, `createdBy` ni `version` fuera del servicio. | Servicio + prueba. |
+| INV-41 | Un estado UNESCO `inscribed` o `buffer_zone` exige al menos una fuente verificable. | Validación + prueba. |
+| INV-42 | No se crean ni se archivan activos desde la web; el alta sigue siendo por seed o importación oficial. | Revisión de rutas + prueba. |
 
 ## 10. Proyección pública de conservación
 
@@ -1281,6 +1323,10 @@ sin bloqueo legal.
 - `unescoStatus=unknown` por defecto. Catedral de Coro y Plaza Bolívar no se etiquetan como
   UNESCO sin fuente explícita.
 - `seeders/seedHeritageAssets.js --dry-run|--apply` debe reportar altas, omisiones y enlaces.
+- Los activos existentes sin `version` se leen como 0; la primera edición crea la versión 1.
+  No se requiere backfill porque el campo es aditivo.
+- La edición técnica no cambia el seed ni el vínculo con el POI; el alta y el archivo siguen
+  fuera de la web (ADR-015).
 
 ### 14.3 `User` y `AuditLog`
 

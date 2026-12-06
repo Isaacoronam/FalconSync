@@ -113,3 +113,24 @@ Chivito es la identidad del guía turístico; el apoyo técnico conserva su nomb
   [`historical-report-api.service.ts`](../src/app/services/historical-report-api.service.ts),
   [`content-editor.component.ts`](../src/app/pages/content/content-editor/content-editor.component.ts),
   [`ADR-014`](../../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md).
+
+## 2026-12-06 — Administración de activos versionados
+
+- **Contexto:** el catálogo solo se podía consultar; una corrección técnica no tenía pantalla,
+  motivo ni historial y dependía del seed.
+- **Decisión:** añadir `/admin/activos` y `/admin/activos/:id/editar` bajo `adminGuard`. La
+  lista muestra nombre, código, tipo, UNESCO, protección, dirección y versión. El formulario
+  edita los campos técnicos, exige un motivo de al menos 10 caracteres, usa `If-Match` y
+  conserva la geometría `Polygon` sin modificarla. El historial muestra versión, fecha, actor,
+  motivo, campos y snapshot. `AuthService` expone `canEditAssets()` para admin.
+- **Alternativas:** editar el seed (descartada por falta de trazabilidad y despliegue);
+  formulario sin motivo (descartada por auditoría insuficiente); editar `Polygon` en la misma
+  tabla (descartada por complejidad y riesgo de corromper el levantamiento).
+- **Consecuencias:** el E2E `admin-assets.spec.ts` edita la Plaza Antillana, verifica la versión
+  1, el historial y la persistencia en la lista; el catálogo público conserva el activo y el
+  alta sigue fuera de la web.
+- **Enlaces:** [`admin-asset-list.component.ts`](../src/app/pages/admin/activos/admin-asset-list/admin-asset-list.component.ts),
+  [`admin-asset-form.component.ts`](../src/app/pages/admin/activos/admin-asset-form/admin-asset-form.component.ts),
+  [`heritage-asset-api.service.ts`](../src/app/services/heritage-asset-api.service.ts),
+  [`app.routes.ts`](../src/app/app.routes.ts),
+  [`ADR-015`](../../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md).

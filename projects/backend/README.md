@@ -24,6 +24,7 @@ projects/backend/
 │   ├── check-ins/            # Check-in por QR y geocerca (/api/check-ins)
 │   ├── conservation/         # Activos, reportes, inspecciones e intervenciones (/api)
 │   ├── content/              # Mesa editorial del historiador (/api/content)
+│   ├── heritage-assets/      # Catálogo y edición técnica versionada (/api/heritage-assets)
 │   ├── historical-reports/   # Reportes histórico-documentales (/api/historical-reports)
 │   ├── evidence/             # Evidencia privada de conservación (/api/evidence)
 │   ├── locations/            # Catálogo público de POI (/api/locations)
@@ -168,6 +169,13 @@ Reportes histórico-documentales (solo `historian`; `historical.report.create` /
 - `PATCH /api/historical-reports/:id` y `POST /api/historical-reports/:id/review` con
   `If-Match`; el autor no revisa su propio reporte. Un reporte aceptado se vincula a una
   propuesta editorial y se resuelve al aprobarla.
+
+Activos patrimoniales (consulta pública; edición solo admin con `asset.edit`):
+
+- `GET /api/heritage-assets` y `GET /api/heritage-assets/:id`
+- `PATCH /api/heritage-assets/:id` con `If-Match`, `changeReason` ≥ 10 y campos técnicos;
+  incrementa `version`, crea `HeritageAssetVersion` y auditoría.
+- `GET /api/heritage-assets/:id/versions` con `asset.edit` o `audit.read`.
 
 Asistente técnico (capacidad `assistant.inspection`):
 

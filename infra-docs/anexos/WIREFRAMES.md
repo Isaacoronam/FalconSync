@@ -66,6 +66,8 @@
 | `/admin/auditoria` | Auditoría | `admin` | Existente |
 | `/admin/fuentes` | Registro de fuentes RAG | `source.manage` | Propuesta |
 | `/admin/panoramas` | Inventario, alta, aprobación, publicación y archivo 360 | `panorama.manage` (admin) | Implementada |
+| `/admin/activos` | Catálogo técnico y edición versionada | `asset.edit` (admin) | Implementada |
+| `/admin/activos/:id/editar` | Ficha técnica, motivo e historial de versiones | `asset.edit` (admin) | Implementada |
 | `/contenido` | Mesa editorial del historiador | `content.edit` / `content.review` | Implementada |
 | `/contenido/reportes` | Cola de reportes histórico-documentales | `historical.report.create` / `historical.report.review` | Implementada |
 | `/contenido/reportes/:id` | Detalle y revisión de un reporte documental | Autor o historiador revisor | Implementada |
@@ -807,6 +809,52 @@ Reglas:
   transacción. Un reporte resuelto no se edita: una nueva incidencia crea otro reporte.
 - El reporte no comparte cola, estados ni evidencia con conservación.
 
+### W-19 — Edición técnica versionada de activos
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Administración › Activos patrimoniales       [Volver panel]  │
+├──────────────────────────────────────────────────────────────┤
+│ Activo              Tipo       UNESCO     Protección  Versión│
+│ Catedral de Coro    Monumento  No listado Sin verif.  v0     │
+│ Casa del Sol        Edificio   Sin verif. Sin verif.  v0     │
+│ …                                                            │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Detalle y versiones:
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Editar activo patrimonial                                    │
+│ Catedral de Coro · FS-CATEDRAL · versión actual 0            │
+├──────────────────────────────────────────────────────────────┤
+│ Nombre [....................]  Tipo [Monumento ▾]            │
+│ UNESCO [No listado ▾]         Protección [Sin verificar ▾]   │
+│ Dirección [.................] Descripción [.................]│
+│ Fuentes [https://…]                                          │
+│ Geometría: Latitud [..] Longitud [..]                        │
+│ Motivo del cambio [.......................................]  │
+│ [Guardar nueva versión] [Cancelar]                           │
+├──────────────────────────────────────────────────────────────┤
+│ Historial: Versión 1 · motivo · campos · actor · snapshot    │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Reglas:
+
+- Solo admin accede; `/admin/activos` y `/admin/activos/:id/editar` están bajo `adminGuard` y
+  la API exige `asset.edit`.
+- Campos editables: nombre, tipo, estado UNESCO, protección, dirección, descripción, fuentes y
+  geometría. `code`, `locationId`, `status`, `notes` y `createdBy` son inmutables.
+- El motivo es obligatorio (≥ 10) y se guarda con la versión, el snapshot y la auditoría.
+- Cada guardado crea una `HeritageAssetVersion` y una entrada `asset.updated`; el historial
+  muestra los snapshots y no se puede editar.
+- Un `Point` se corrige con latitud/longitud. Un `Polygon` se conserva desde el levantamiento
+  oficial y no se modifica en esta pantalla.
+- Un estado UNESCO inscrito o de zona de amortiguamiento exige al menos una fuente.
+- No se crea ni se archiva un activo desde la web; el alta sigue siendo por seed/importación.
+
 ## 5. Estados obligatorios por pantalla
 
 | Pantalla | Carga | Vacío | Error | Sin permiso | Sin conexión |
@@ -830,6 +878,8 @@ Reglas:
 | Detalle editorial | Esqueleto | “La propuesta no tiene diferencias” | “No se pudo cargar la propuesta” | 404/403 | Solo lectura; no aprobar sin conexión |
 | Reportes documentales | Filas esqueleto | “No tienes reportes” / “No hay pendientes” | “No se pudieron cargar los reportes” | “Solo el historiador accede” | Última lista si existe |
 | Detalle documental | Esqueleto | “Sin fuentes de respaldo” | “No se pudo cargar el reporte” | 404/403 | Solo lectura; no revisar sin conexión |
+| Activos patrimoniales | Filas esqueleto | “No hay activos activos” | “No se pudieron cargar los activos” | “Solo administración” | Última lista si existe |
+| Edición de activo | Esqueleto | “Sin cambios registrados desde el seed” | “No se pudo cargar el activo” | 404/403 | Solo lectura; no guardar sin conexión |
 
 ## 6. Formularios y validación
 
@@ -843,6 +893,7 @@ Reglas:
 | Intervención | Inspección, hallazgos, tipo, descripción, ejecutor | Al menos un hallazgo | Pertenencia, estado, separación |
 | Propuesta editorial | POI publicado, resumen al enviar | Longitudes, URLs, resumen ≥ 10 | Snapshot, cambios reales, versión, revisor distinto |
 | Reporte documental | POI, categoría, prioridad, título, descripción | Longitudes y fuentes URL | POI publicado, hasta 5 fuentes, revisor distinto del autor |
+| Activo patrimonial | Nombre, tipo, UNESCO, protección, motivo | Longitudes, coordenadas, motivo ≥ 10 | UNESCO con fuente, versión, campos inmutables |
 | Verificación | Notas | Longitud | Verificador ≠ ejecutor, evidencia disponible |
 | Fuente RAG | Título, institución, versión, licencia, derechos, checksum | Campos y URL | Checksum, duplicado, derechos |
 | Panorama | Título, imagen, autor, licencia, crédito, fallback | Relación 2:1, tamaño | Checksum, derechos, estado |
@@ -909,6 +960,7 @@ No se usan mensajes que culpen al usuario ni términos como “error fatal”, �
 | W-16 | Check-in válido | RF-95, RF-96, HU-28 |
 | W-17 | UC-20 | RF-15, RF-100 a RF-104, HU-06 |
 | W-18 | UC-22 | RF-105 a RF-109, HU-31 |
+| W-19 | UC-23 | RF-110 a RF-114, HU-32 |
 
 ## 10. Decisiones pendientes
 
@@ -923,7 +975,8 @@ No se usan mensajes que culpen al usuario ni términos como “error fatal”, �
 - **Biblioteca 360°:** se elige tras verificar licencia y accesibilidad; no se declara en este
   documento.
 - **Historiador:** la mesa editorial `/contenido` y los reportes histórico-documentales en
-  `/contenido/reportes` quedaron implementados. La edición de datos técnicos sigue pendiente.
+  `/contenido/reportes` quedaron implementados. La edición técnica de activos está en
+  `/admin/activos`; el rollback y el archivo lógico siguen pendientes.
 
 ## 11. Criterios de aceptación
 

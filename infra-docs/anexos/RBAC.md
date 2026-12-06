@@ -7,7 +7,7 @@
 |---|---|
 | Versión | 1.8 |
 | Fecha | 2026-12-06 |
-| Estado | Autorización por capacidades aplicada a conservación, reportes, notificaciones, tiempo real, mesa editorial y reportes histórico-documentales. D-18 a D-20, D-22 y la parte de evidencia de D-23 siguen pendientes; D-24 a D-35 aceptadas entre el 2026-11-20 y el 2026-12-06. |
+| Estado | Autorización por capacidades aplicada a conservación, reportes, notificaciones, tiempo real, mesa editorial, reportes histórico-documentales y edición técnica de activos. D-18 a D-20, D-22 y la parte de evidencia de D-23 siguen pendientes; D-24 a D-36 aceptadas entre el 2026-11-20 y el 2026-12-06. |
 | Documentos relacionados | [`REQUISITOS.md`](../REQUISITOS.md), [`PLAN-IMPLEMENTACION.md`](../archivo/PLAN-IMPLEMENTACION.md), [`SEGURIDAD.md`](../SEGURIDAD.md) |
 
 > La autorización se aplica en el servidor. Un guard de Angular solo mejora la experiencia;
@@ -65,6 +65,7 @@ de `user`.
 | CAP-35 | `report.delete` | Eliminar lógicamente cualquier reporte con motivo y restaurarlo. Exclusiva de admin. |
 | CAP-36 | `historical.report.create` | Crear y editar reportes histórico-documentales sobre fichas publicadas. Exclusiva de historiador. |
 | CAP-37 | `historical.report.review` | Aceptar o rechazar reportes histórico-documentales de otro historiador. Exclusiva de historiador. |
+| CAP-38 | `asset.edit` | Corregir la ficha técnica de un activo con motivo, versión y auditoría. Exclusiva de admin. |
 
 > **CAP-19 `asset.manage` retirada el 2026-12-05.** El catálogo patrimonial no se crea desde
 > la aplicación: se carga desde una fuente oficial mediante `seedHeritageAssets.js` o un
@@ -110,6 +111,7 @@ de `user`.
 | CAP-35 `report.delete` | No | No | No | No | Sí |
 | CAP-36 `historical.report.create` | No | No | Sí | No | No |
 | CAP-37 `historical.report.review` | No | No | Sí | No | No |
+| CAP-38 `asset.edit` | No | No | No | No | Sí |
 
 Notas:
 
@@ -128,6 +130,9 @@ Notas:
 - `historical.report.create` y `historical.report.review` pertenecen al historiador. El autor
   no revisa su reporte; el admin y el inspector reciben `403`. Un reporte aceptado se corrige
   con una propuesta editorial y la aprobación de la propuesta lo resuelve (D-35).
+- `asset.edit` es exclusivo de admin. El alta sigue siendo por seed o importación oficial; la
+  edición crea `HeritageAssetVersion` y no cambia `code`, `locationId`, `status` ni `notes`
+  (D-36). Inspector y historiador solo consultan el catálogo.
 - `source.manage` sigue siendo exclusivo de admin. El historiador valida y propone con
   `source.read`; la ingesta CLI se ejecuta con un actor que tenga `source.manage` y queda
   auditada (D-27).
@@ -195,6 +200,9 @@ Reglas adicionales:
 | `GET/PATCH /api/profile/me`, `/avatar`, `/check-ins` | Dueño | Recurso privado. |
 | `GET /api/panoramas`, `/:id`, `/:id/image`, `/:id/thumbnail` | Público | Solo `published` + `visibility=public`; el resto responde `404`. |
 | `GET /api/heritage-assets` | Público | Activos activos del catálogo oficial; `POST` retirado. |
+| `GET /api/heritage-assets/:id` | Público | Detalle de un activo vigente. |
+| `GET /api/heritage-assets/:id/versions` | `asset.edit` o `audit.read` | Admin; snapshots inmutables y motivo. |
+| `PATCH /api/heritage-assets/:id` | `asset.edit` | Admin; `If-Match`, motivo ≥ 10, versión y auditoría. |
 | `/api/admin/panoramas*` | `panorama.manage` | Solo admin. Gestiona creación, configuración, aprobación, publicación y archivo de panoramas turísticos y de inspección. |
 | `/api/admin/*` | `admin` | Se amplía con roles, estado y fuentes. |
 | `/api/adventures/*` | Público/autenticado | Compatibilidad heredada. |
@@ -297,6 +305,7 @@ Reglas adicionales:
 | Revisión por pares del contenido | Implementado | El autor no revisa su propuesta; `SELF_REVIEW_FORBIDDEN`; obsolescencia con `CONTENT_STALE` |
 | Reportes histórico-documentales | Implementado | `HistoricalReport`, `/api/historical-reports`, `/contenido/reportes`; `test/historicalReports.test.js` y E2E `historical-reports.spec.ts` |
 | Resolución de reportes por propuesta | Implementado | `ContentProposal.historicalReportId`; `resolveHistoricalReportForProposal` en la transacción de aprobación |
+| Edición técnica versionada de activos | Implementado | `HeritageAsset.version`, `HeritageAssetVersion`, `/api/heritage-assets/:id` y `/admin/activos`; `test/heritageAssets.test.js` y E2E `admin-assets.spec.ts` |
 | `assistant.inspection` para admin | Implementado | El admin puede consultar el asistente técnico; el corpus sigue cerrado hasta aprobación |
 | `break_glass.inspection` | No concedida | Denegada hasta implementar motivo, aprobador, vigencia y auditoría |
 
@@ -360,6 +369,12 @@ fuera del catálogo y que existe un administrador activo.
 | Vincular propuesta a reporte rechazado | `historian` | 409 `HISTORICAL_REPORT_NOT_LINKABLE` |
 | Vincular propuesta a otro POI | `historian` | 409 `HISTORICAL_REPORT_LOCATION_MISMATCH` |
 | Aprobar propuesta vinculada a reporte aceptado | `historian` revisor | 200 y reporte `resolved` |
+| Editar activo con motivo y versión | `admin` | 200, versión +1 y snapshot |
+| Editar activo | `inspector` o `historian` | 403 |
+| Editar activo sin motivo | `admin` | 422 |
+| Editar activo con versión desactualizada | `admin` | 409 `VERSION_CONFLICT` |
+| Declarar UNESCO sin fuente | `admin` | 422 `UNESCO_SOURCE_REQUIRED` |
+| Consultar versiones de un activo | `inspector` | 403 |
 | Inspeccionar por defecto | `admin` | 403 |
 | Entrar a sala Socket.IO ajena | `user` | Conexión/evento denegado |
 | Reutilizar ticket realtime | Cualquiera | 401 |
@@ -397,6 +412,9 @@ fuera del catálogo y que existe un administrador activo.
 - En los reportes histórico-documentales, el autor ve los suyos y cualquier historiador con
   `historical.report.review` puede leer la cola por ID; la bandeja `review` solo lista los
   abiertos ajenos y los que el actor ya revisó. El admin y el inspector reciben `403`.
+- En la edición técnica de activos, solo admin con `asset.edit` puede escribir; inspector,
+  historiador y turista reciben `403`. El código, el vínculo al POI y el estado no se cambian
+  desde el PATCH; cada edición deja un snapshot y auditoría.
 
 ## 9. Frontend
 
@@ -408,6 +426,7 @@ fuera del catálogo y que existe un administrador activo.
   `/admin/panoramas`, protegida por `adminGuard`.
 - `/admin` queda para admin; `/inspecciones` para inspector/revisor; `/contenido` para el
   historiador; `/contenido/reportes` y `/contenido/reportes/:id` para su cola documental;
+  `/admin/activos` y `/admin/activos/:id/editar` para la edición técnica versionada;
   `/reportes` queda para `historian`, `inspector` o `admin`; `/evidencias` es el acceso del
   turista para aportar evidencia a reportes abiertos del personal.
 - El menú y los botones se ocultan por capacidad, pero la API vuelve a verificar.
@@ -426,3 +445,4 @@ fuera del catálogo y que existe un administrador activo.
 | D-33 | Curaduría 360° exclusiva de admin y catálogo patrimonial de solo lectura. | Aceptada el 2026-12-05; retira `asset.manage`, `/curaduria/panoramas` y la publicación 360° del historiador. |
 | D-34 | Mesa editorial del historiador con revisión por pares. | Aceptada el 2026-12-06 por ADR-013; `content.edit` y `content.review` implementadas. |
 | D-35 | Reportes histórico-documentales con cola propia y resolución por propuesta editorial. | Aceptada el 2026-12-06 por ADR-014; `historical.report.create` y `historical.report.review` implementadas. |
+| D-36 | Edición técnica versionada de activos patrimoniales. | Aceptada el 2026-12-06 por ADR-015; `asset.edit`, `HeritageAsset.version` y `HeritageAssetVersion` implementados. |

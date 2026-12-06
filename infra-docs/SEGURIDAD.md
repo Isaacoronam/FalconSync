@@ -81,6 +81,7 @@ Fronteras:
 | S-26 | Inyección de prompt en Telegram | Texto libre o foto | Herramientas no autorizadas | Flujos deterministas, herramientas de escritura con confirmación e idempotencia; sin acceso a secretos | Revisión de handlers y pruebas |
 | S-27 | Exceso de datos personales | Ubicación, chat, mensajes | Privacidad | Datos mínimos, sin historial, `/privacidad`, expiración de sesión y `/desvincular` | Revisión de modelos y retención |
 | S-28 | Acceso a reportes documentales ajenos | Consulta por ID o bandeja | Exposición de notas internas | `historical.report.review` solo para historiadores; admin e inspector reciben `403`; autor o revisor | `historicalReports.test.js` |
+| S-29 | Alteración silenciosa del catálogo patrimonial | PATCH de un activo sin control | Pérdida de exactitud y trazabilidad | `asset.edit` solo admin, `If-Match`, motivo ≥ 10, snapshot en `HeritageAssetVersion` y auditoría obligatoria | `heritageAssets.test.js` |
 
 ## 4. Controles por dominio
 
@@ -215,6 +216,7 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 | Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin, aislamiento de inspección y curaduría exclusiva de admin; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
 | Mesa editorial | Implementada: propuestas con snapshot, revisión por pares, `If-Match`, `CONTENT_STALE` y transacción de aprobación | Falta rebase automático de propuestas obsoletas y prueba de concurrencia con dos revisores. |
 | Reportes histórico-documentales | Implementado: cola propia, revisión por pares, `If-Match`, vínculo con `ContentProposal` y resolución transaccional | Falta reapertura de resueltos, SLA y prueba de concurrencia con dos revisores. |
+| Edición técnica de activos | Implementado: `asset.edit` solo admin, `HeritageAsset.version`, snapshot inmutable y auditoría transaccional | Falta rollback controlado y archivo lógico desde la UI; la geometría Polygon no se edita. |
 | Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Revisar la exportación de datos de usuario. |
 | CI remoto no verificado | Confirmada | Primera ejecución autorizada en Fase 0. |
 | Imágenes de POI con autoría pendiente | Confirmada | Bloquear publicación hasta verificar derechos. |

@@ -201,6 +201,23 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'activos',
+        pathMatch: 'full',
+        title: 'Activos patrimoniales | FALCONSYNC',
+        loadComponent: () =>
+          import('./pages/admin/activos/admin-asset-list/admin-asset-list.component').then(
+            (module) => module.AdminAssetListComponent,
+          ),
+      },
+      {
+        path: 'activos/:id/editar',
+        title: 'Editar activo patrimonial | FALCONSYNC',
+        loadComponent: () =>
+          import('./pages/admin/activos/admin-asset-form/admin-asset-form.component').then(
+            (module) => module.AdminAssetFormComponent,
+          ),
+      },
+      {
         path: 'panoramas',
         pathMatch: 'full',
         title: 'Panoramas 360° | FALCONSYNC',

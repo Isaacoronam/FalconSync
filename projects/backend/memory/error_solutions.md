@@ -253,3 +253,16 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
   `npm run verify` → 237/237 en backend.
 - **Prevención:** la limpieza de pruebas incluye el estado de seguridad efímero que no es
   contenido del usuario.
+
+## Los fixtures de HeritageAsset sin locationId chocan con el índice único sparse
+
+- **Síntoma:** la prueba nueva `heritageAssets.test.js` fallaba al crear dos activos con
+  `E11000 duplicate key ... index: locationId_1 dup key: { locationId: null }`.
+- **Causa confirmada:** el modelo `HeritageAsset` declara `locationId` con `default: null` y un
+  índice único sparse. Los fixtures creaban varios activos sin un POI real, por lo que todos
+  compartían `locationId: null` y el índice los rechazaba.
+- **Solución aplicada:** el helper de fixtures asigna un `ObjectId` único a `locationId`; los
+  activos de la prueba no necesitan un `Location` real porque no se valida la referencia.
+- **Verificación:** `node --test --test-concurrency=1 test/heritageAssets.test.js` → 8/8.
+- **Prevención:** todo fixture de `HeritageAsset` debe usar un `locationId` único o un POI real;
+  el índice sparse protege la regla de un activo primario por POI.

@@ -65,6 +65,7 @@ export class AuthService {
     ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
   readonly canManagePanoramas = computed(() => this.currentUserState()?.role === 'admin');
+  readonly canEditAssets = computed(() => this.currentUserState()?.role === 'admin');
   readonly canEditContent = computed(() => this.currentUserState()?.role === 'historian');
   readonly canReviewContent = computed(() => this.currentUserState()?.role === 'historian');
   readonly mustChangePassword = computed(

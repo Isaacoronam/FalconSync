@@ -43,3 +43,15 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
 - **Verificación:** `npm run test -- --watch=false --include=...historical-report-list...` →
   2/2; suite frontend completa → 140/140.
 - **Prevención:** el spec exige el título y la ficha en la misma fila.
+
+## Las páginas de activos no resolvían sus imports relativos
+
+- **Síntoma:** el build falló con `Could not resolve "../../../components/..."` en
+  `admin-asset-list` y `admin-asset-form`.
+- **Causa confirmada:** las páginas están en `pages/admin/activos/<pagina>/`, un nivel más
+  profundo que `pages/admin/poi/`; `../../../` apuntaba a `pages`, no a `app`.
+- **Solución aplicada:** cambiar los imports a `../../../../components`, `../../../../models` y
+  `../../../../services`.
+- **Verificación:** `npm run build` correcto y `npm run test -- --watch=false` → 142/142.
+- **Prevención:** el build de Angular resuelve todos los imports; las páginas nuevas anidadas
+  deben contar los niveles desde `src/app/`.

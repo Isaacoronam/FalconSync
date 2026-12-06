@@ -1,0 +1,209 @@
+<section class="admin-page" aria-labelledby="asset-form-title">
+  <header class="admin-page__header">
+    <div>
+      <p class="admin-page__eyebrow">Administración</p>
+      <h1 id="asset-form-title">Editar activo patrimonial</h1>
+      <p class="admin-page__lead">
+        @if (asset(); as item) {
+          {{ item.name }} · {{ item.code }} · versión actual {{ item.version }}
+        } @else {
+          Cargando ficha técnica…
+        }
+      </p>
+    </div>
+    <a class="button button--ghost" routerLink="/admin/activos">Volver al listado</a>
+  </header>
+
+  @if (notice()) {
+    <p class="form-success" role="status">{{ notice() }}</p>
+  }
+
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <app-page-skeleton variant="form" label="Cargando activo patrimonial…" />
+  } @else if (asset(); as item) {
+    <form class="admin-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset class="admin-panel admin-fieldset">
+        <legend>Ficha técnica</legend>
+
+        <div class="admin-form-grid">
+          <div class="admin-field admin-form-grid__full">
+            <label for="asset-name">Nombre</label>
+            <input id="asset-name" type="text" formControlName="name" maxlength="160" />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <p class="form-field__error">
+                El nombre es obligatorio y admite hasta 160 caracteres.
+              </p>
+            }
+          </div>
+
+          <div class="admin-field">
+            <label for="asset-type">Tipo</label>
+            <select id="asset-type" formControlName="type">
+              @for (option of typeOptions; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="admin-field">
+            <label for="asset-unesco">Estado UNESCO</label>
+            <select id="asset-unesco" formControlName="unescoStatus">
+              @for (option of unescoOptions; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="admin-field">
+            <label for="asset-protection">Nivel de protección</label>
+            <select id="asset-protection" formControlName="protectionLevel">
+              @for (option of protectionOptions; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="admin-field">
+            <label for="asset-address">Dirección</label>
+            <input id="asset-address" type="text" formControlName="address" maxlength="240" />
+          </div>
+
+          <div class="admin-field admin-form-grid__full">
+            <label for="asset-description">Descripción</label>
+            <textarea
+              id="asset-description"
+              formControlName="description"
+              rows="5"
+              maxlength="5000"
+            ></textarea>
+          </div>
+
+          <div class="admin-field admin-form-grid__full">
+            <label for="asset-sources">Fuentes verificables</label>
+            <textarea
+              id="asset-sources"
+              formControlName="sourceRefsText"
+              rows="4"
+              maxlength="5500"
+              placeholder="https://example.org/fuente"
+            ></textarea>
+            <p class="form-field__help">
+              Una URL http(s) por línea. Máximo 10. Un estado UNESCO inscrito o de zona de
+              amortiguamiento exige al menos una fuente.
+            </p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="admin-panel admin-fieldset">
+        <legend>Geometría</legend>
+
+        @if (geometryType() === 'Point') {
+          <div class="admin-form-grid">
+            <div class="admin-field">
+              <label for="asset-latitude">Latitud</label>
+              <input
+                id="asset-latitude"
+                type="number"
+                step="any"
+                formControlName="latitude"
+                min="-90"
+                max="90"
+              />
+            </div>
+
+            <div class="admin-field">
+              <label for="asset-longitude">Longitud</label>
+              <input
+                id="asset-longitude"
+                type="number"
+                step="any"
+                formControlName="longitude"
+                min="-180"
+                max="180"
+              />
+            </div>
+          </div>
+          <p class="form-field__help">
+            Coordenadas del punto en orden longitud/latitud. Se guardan como geometría GeoJSON.
+          </p>
+        } @else if (isPolygon()) {
+          <p class="admin-panel__note">
+            La geometría Polygon se conserva desde el levantamiento oficial. Esta pantalla no
+            modifica sus anillos; las demás correcciones sí quedan versionadas.
+          </p>
+        } @else {
+          <p class="admin-panel__note">
+            El activo no tiene una geometría editable en esta pantalla.
+          </p>
+        }
+      </fieldset>
+
+      <fieldset class="admin-panel admin-fieldset">
+        <legend>Motivo del cambio</legend>
+
+        <div class="admin-field">
+          <label for="asset-change-reason">Explica la corrección</label>
+          <textarea
+            id="asset-change-reason"
+            formControlName="changeReason"
+            rows="4"
+            maxlength="500"
+            placeholder="Ej.: Corrige la dirección según la ficha oficial verificada."
+          ></textarea>
+          <p class="form-field__help">
+            Obligatorio, mínimo 10 caracteres. Se guarda con la versión, el snapshot y la auditoría.
+          </p>
+          @if (form.controls.changeReason.touched && form.controls.changeReason.invalid) {
+            <p class="form-field__error">
+              El motivo es obligatorio y debe tener al menos 10 caracteres.
+            </p>
+          }
+        </div>
+      </fieldset>
+
+      <div class="admin-form__actions">
+        <button type="submit" class="button button--primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar nueva versión' }}
+        </button>
+        <a class="button button--ghost" routerLink="/admin/activos">Cancelar</a>
+      </div>
+    </form>
+
+    <section class="admin-panel" aria-labelledby="asset-versions-title">
+      <h2 id="asset-versions-title">Historial de versiones</h2>
+      <p class="admin-panel__note">
+        La versión actual es la {{ item.version }}. Cada cambio conserva un snapshot inmutable con
+        su motivo, autor y fecha.
+      </p>
+
+      @if (versions().length === 0) {
+        <p class="admin-panel__note">Sin cambios registrados desde el seed oficial.</p>
+      } @else {
+        <ol class="asset-versions">
+          @for (version of versions(); track version.id) {
+            <li class="asset-versions__item">
+              <div class="asset-versions__header">
+                <strong>Versión {{ version.version }}</strong>
+                <span class="asset-versions__meta">{{ formatDate(version.createdAt) }}</span>
+              </div>
+              <p class="asset-versions__reason">{{ version.reason }}</p>
+              <p class="asset-versions__meta">
+                Campos: {{ changedFieldsLabel(version.changedFields) }}
+              </p>
+              <p class="asset-versions__meta">Autor: {{ actorName(version.actor) }}</p>
+              <details>
+                <summary>Ver snapshot técnico</summary>
+                <pre>{{ snapshotJson(version) }}</pre>
+              </details>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</section>

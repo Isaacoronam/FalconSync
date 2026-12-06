@@ -161,3 +161,14 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
   y D-35.
 - Verificación ejecutada: `npm run verify` completo → 248/248 pruebas de backend, 140/140 de
   frontend, build de producción correcto y 53/53 E2E aprobadas (6 omitidas por diseño).
+
+## 2026-12-06 — Edición técnica versionada de activos
+
+- Se añadió `HeritageAsset.version` y `HeritageAssetVersion`; `PATCH /api/heritage-assets/:id`
+  es exclusivo de admin (`asset.edit`), exige `If-Match`, motivo ≥ 10 y crea snapshot y
+  auditoría en la misma transacción.
+- La SPA incorpora `/admin/activos` y `/admin/activos/:id/editar`, con formulario, motivo e
+  historial de versiones; la geometría `Polygon` se conserva sin editar.
+- Decisión formal en [`ADR-015`](../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md) y D-36.
+- Verificación ejecutada: `npm run verify` completo → 256/256 pruebas de backend, 142/142 de
+  frontend, build de producción correcto y 54/54 E2E aprobadas (6 omitidas por diseño).

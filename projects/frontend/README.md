@@ -51,12 +51,14 @@ projects/frontend/
 - `src/app/pages/admin/aventuras/`: listado, creación/edición, paradas y QR de aventuras.
 - `src/app/pages/conservation/`: reportes, triaje, inspecciones, hallazgos, evidencia, intervenciones, revisión y cierre. El panel de evidencia reutilizable está en `src/app/components/conservation/`.
 - `src/app/pages/content/`: mesa editorial del historiador (`content-list`, `content-editor`) y reportes histórico-documentales (`historical-report-list`, `historical-report-detail`).
+- `src/app/pages/admin/activos/`: catálogo técnico, edición versionada y historial de snapshots de activos patrimoniales.
 - `src/app/services/conservation-api.service.ts`: cliente HTTP de reportes, inspecciones e intervenciones.
 - `src/app/services/evidence-api.service.ts`: carga, listado y descarga privada de evidencia.
 - `src/app/services/realtime.service.ts`: ticket Socket.IO, reconexión, contador y centro de notificaciones.
 - `src/app/services/notification-api.service.ts`: notificaciones persistidas del usuario.
 - `src/app/services/content-api.service.ts`: propuestas editoriales, fichas y revisión por pares.
 - `src/app/services/historical-report-api.service.ts`: reportes histórico-documentales y su revisión.
+- `src/app/services/heritage-asset-api.service.ts`: catálogo, edición con `If-Match` e historial de activos.
 - `src/app/services/location-api.service.ts`: cliente HTTP de lugares.
 - `src/app/services/admin-api.service.ts`: cliente HTTP del CRUD administrativo.
 - `src/app/services/adventure-api.service.ts`: cliente HTTP de aventuras y paradas.
@@ -78,7 +80,7 @@ projects/frontend/
 - `src/assets/audio/`: balido corto de Chivito para la celebración, reproducido a volumen bajo.
 - `design/source/`: maestros locales del logo, la hoja de Chivito y el fondo; no se publican.
 - `src/assets/favicon.ico`: favicon de FalconSync usado por `src/index.html`.
-- `e2e/`: suite Playwright de mapa, autenticación, administración de POI, aventuras, perfil, flujo de conservación con denegaciones/IDOR, mesa editorial y reportes histórico-documentales.
+- `e2e/`: suite Playwright de mapa, autenticación, administración de POI, activos patrimoniales, aventuras, perfil, flujo de conservación con denegaciones/IDOR, mesa editorial y reportes histórico-documentales.
 
 ## Administración
 

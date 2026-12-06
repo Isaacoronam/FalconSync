@@ -10,7 +10,6 @@ import {
   getEvidenceQueueItem,
   getInspection,
   getReport,
-  listActiveHeritageAssets,
   listActiveInspectors,
   listEvidenceQueue,
   listInspections,
@@ -61,10 +60,6 @@ function pick(value, fields) {
     }
   }
   return result;
-}
-
-export async function listPublicHeritageAssets(_request, response) {
-  response.json({ data: await listActiveHeritageAssets() });
 }
 
 export async function createReportController(request, response) {

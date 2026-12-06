@@ -208,17 +208,6 @@ export function expectedVersionFromHeader(header) {
   return parseVersion(header);
 }
 
-export async function listActiveHeritageAssets() {
-  const assets = await HeritageAsset.find({
-    status: 'active',
-    deletedAt: null,
-  })
-    .select('-notes')
-    .sort({ name: 1 })
-    .limit(200);
-  return assets.map((asset) => asset.toJSON());
-}
-
 async function validateReportTarget(input, session) {
   const assetId = input.heritageAssetId;
   const locationId = input.locationId;

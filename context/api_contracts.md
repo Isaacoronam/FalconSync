@@ -13,7 +13,7 @@ controladores y validadores son la referencia para payloads, errores y permisos.
 | `/api/profile` | Perfil, avatar, check-ins y fotos privadas | `GET/PATCH /me`, rutas `/avatar` y `/check-ins` |
 | `/api/admin` | Administración de POI, usuarios, QR, auditoría y evidencia de consentimiento | Restringido a administradores |
 | `/api/adventures` | API heredada de recorridos | `GET /`, `/:slug` y `/:slug/progress` |
-| `/api/heritage-assets` | Catálogo patrimonial de solo lectura | `GET /` público; el alta se hace por seed/importación oficial |
+| `/api/heritage-assets` | Catálogo patrimonial y edición técnica versionada | `GET /` y `/:id` públicos; `GET /:id/versions` y `PATCH /:id` solo admin |
 | `/api/reports` | Reportes de conservación | `POST /`; `GET /mine`, `/queue`, `/admin`, `/evidence-queue`, `/evidence-queue/:id`, `/:id`; `PATCH /:id/triage`; `POST /:id/convert`, `/:id/restore`; `DELETE /:id` |
 | `/api/content` | Mesa editorial del historiador | `GET /`, `/targets`, `/targets/:id`, `/:id`; `POST /`, `/:id/submit`, `/:id/review`; `PATCH /:id` |
 | `/api/historical-reports` | Reportes histórico-documentales del historiador | `GET /`, `/:id`; `POST /`, `/:id/review`; `PATCH /:id` |
@@ -82,6 +82,11 @@ Las rutas de detalle son:
   revisa su reporte; un reporte aceptado se corrige con una propuesta editorial y su
   aprobación lo resuelve en la misma transacción. Ver
   [`../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md`](../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md).
+- Activos patrimoniales: `GET /heritage-assets` y `/heritage-assets/:id` son públicos;
+  `PATCH /heritage-assets/:id` exige `asset.edit`, `If-Match` y un motivo de al menos 10
+  caracteres; `GET /heritage-assets/:id/versions` exige `asset.edit` o `audit.read`. Cada
+  edición crea `HeritageAssetVersion` y auditoría; el alta sigue siendo por seed/importación.
+  Ver [`../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md`](../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md).
 - Fuentes: `GET /sources` exige `source.read` y devuelve solo metadatos paginados, nunca
   fragmentos ni `storageKey`.
 - Canales: `GET /channels/telegram` consulta el vínculo, `POST /channels/telegram/link-code`

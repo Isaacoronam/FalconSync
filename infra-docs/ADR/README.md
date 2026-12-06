@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Fecha | 2026-12-06 |
-| Estado | D-01 a D-17 aceptadas (D-09 a D-17 aprobadas el 2026-11-13); D-03 revisada el 2026-11-17; D-18 a D-20 y D-22 pendientes; D-21 retirada; D-23 parcial; D-24 a D-35 aceptadas entre el 2026-11-20 y el 2026-12-06 |
+| Estado | D-01 a D-17 aceptadas (D-09 a D-17 aprobadas el 2026-11-13); D-03 revisada el 2026-11-17; D-18 a D-20 y D-22 pendientes; D-21 retirada; D-23 parcial; D-24 a D-36 aceptadas entre el 2026-11-20 y el 2026-12-06 |
 | Documentos relacionados | [`../PLAN-IMPLEMENTACION.md`](../archivo/PLAN-IMPLEMENTACION.md), [`../REQUISITOS.md`](../REQUISITOS.md), [`../RBAC.md`](../anexos/RBAC.md) |
 
 ## Estados
@@ -31,6 +31,7 @@
 | [ADR-012](./ADR-012-curaduria-360-admin.md) | Curaduría 360° exclusiva de admin y catálogo patrimonial de solo lectura | Aceptada e implementada |
 | [ADR-013](./ADR-013-mesa-editorial-historiador.md) | Mesa editorial del historiador con revisión por pares | Aceptada e implementada |
 | [ADR-014](./ADR-014-reportes-historicos-documentales.md) | Reportes histórico-documentales del historiador | Aceptada e implementada |
+| [ADR-015](./ADR-015-edicion-tecnica-activos.md) | Edición técnica versionada de activos patrimoniales | Aceptada e implementada |
 
 ## Diseño de Fase 1
 
@@ -85,6 +86,7 @@ corresponde, indican qué partes ya están implementadas y cuáles siguen pendie
 | D-33 | Curaduría 360° exclusiva de admin y catálogo patrimonial de solo lectura. | Aceptada por ADR-012 (2026-12-05) | Se retiran `asset.manage`, `/curaduria/panoramas` y la publicación 360° del historiador. |
 | D-34 | Mesa editorial del historiador con propuestas versionadas y revisión por pares. | Aceptada por ADR-013 (2026-12-06) | `content.edit` y `content.review` pasan a tener API y pantalla; el autor no revisa su propuesta. |
 | D-35 | Reportes histórico-documentales con cola propia y resolución mediante propuesta editorial. | Aceptada por ADR-014 (2026-12-06) | `HistoricalReport` y `historical.report.*` exclusivos del historiador; la aprobación de la propuesta resuelve el reporte en transacción. |
+| D-36 | Edición técnica versionada de activos patrimoniales con motivo y auditoría. | Aceptada por ADR-015 (2026-12-06) | `HeritageAsset.version`, `HeritageAssetVersion` y `asset.edit` exclusivo de admin; el alta sigue siendo por seed/importación. |
 
 ## Regla de cambio
 

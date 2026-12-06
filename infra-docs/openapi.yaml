@@ -93,21 +93,84 @@ paths:
     get:
       tags: [Assets]
       summary: Consultar un activo patrimonial
+      description: |
+        Ruta pública. Devuelve un activo vigente por ID; los archivados o eliminados
+        responden `404`.
       operationId: getHeritageAsset
-      x-falconsync-status: planned
+      x-falconsync-status: implemented
+      security: []
       parameters:
         - $ref: '#/components/parameters/HeritageAssetId'
       responses:
         '200':
           description: Detalle del activo.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    $ref: '#/components/schemas/HeritageAsset'
+                $ref: '#/components/schemas/HeritageAssetResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Assets]
+      summary: Corregir la ficha técnica de un activo
+      description: |
+        Solo admin con `asset.edit`. Exige `If-Match`, un motivo de al menos 10 caracteres y
+        auditoría. Incrementa `version`, crea un snapshot inmutable en `HeritageAssetVersion`
+        y no permite cambiar `code`, `locationId`, `status`, `notes` ni `createdBy`.
+      operationId: updateHeritageAsset
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/HeritageAssetId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeritageAssetUpdateRequest'
+      responses:
+        '200':
+          description: Activo actualizado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeritageAssetResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /heritage-assets/{id}/versions:
+    get:
+      tags: [Assets]
+      summary: Consultar el historial de versiones de un activo
+      description: |
+        Solo admin con `asset.edit` o `audit.read`. Devuelve snapshots inmutables ordenados de
+        la versión más reciente a la más antigua.
+      operationId: listHeritageAssetVersions
+      x-falconsync-status: implemented
+      parameters:
+        - $ref: '#/components/parameters/HeritageAssetId'
+      responses:
+        '200':
+          description: Historial de versiones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeritageAssetVersionListResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3013,7 +3076,7 @@ components:
         - $ref: '#/components/schemas/Polygon'
     HeritageAssetSummary:
       type: object
-      required: [id, code, name, type, unescoStatus, status]
+      required: [id, code, name, type, unescoStatus, status, version]
       properties:
         id:
           type: string
@@ -3033,6 +3096,9 @@ components:
         status:
           type: string
           enum: [draft, active, archived]
+        version:
+          type: integer
+          minimum: 0
         locationId:
           type: string
           nullable: true
@@ -3070,6 +3136,103 @@ components:
             updatedAt:
               type: string
               format: date-time
+    HeritageAssetResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/HeritageAsset'
+    HeritageAssetUpdateRequest:
+      type: object
+      required: [changeReason]
+      properties:
+        name:
+          type: string
+          maxLength: 160
+        type:
+          type: string
+          enum: [building, monument, urban_space, archaeological_site, museum, natural_site, other]
+        unescoStatus:
+          type: string
+          enum: [inscribed, buffer_zone, not_listed, unknown]
+        protectionLevel:
+          type: string
+          enum: [national, state, municipal, none, unknown]
+        address:
+          type: string
+          maxLength: 240
+        description:
+          type: string
+          maxLength: 5000
+        sourceRefs:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uri
+            maxLength: 500
+        geometry:
+          $ref: '#/components/schemas/Geometry'
+        changeReason:
+          type: string
+          minLength: 10
+          maxLength: 500
+    HeritageAssetVersion:
+      type: object
+      required: [id, assetId, version, snapshot, changedFields, reason, createdAt]
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        snapshot:
+          type: object
+          additionalProperties: true
+        changedFields:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        actor:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            surname:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+    HeritageAssetVersionListResponse:
+      type: object
+      required: [asset, data]
+      properties:
+        asset:
+          type: object
+          required: [id, code, name, version]
+          properties:
+            id:
+              type: string
+            code:
+              type: string
+            name:
+              type: string
+            version:
+              type: integer
+              minimum: 0
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeritageAssetVersion'
     ReportSummary:
       type: object
       required: [id, category, state, capturedAt, version]

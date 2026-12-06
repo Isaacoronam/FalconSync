@@ -105,3 +105,25 @@ y el despliegue del backend.
   [`historicalReportRoutes.js`](../api/historical-reports/historicalReportRoutes.js),
   [`historicalReports.test.js`](../test/historicalReports.test.js),
   [`ADR-014`](../../infra-docs/ADR/ADR-014-reportes-historicos-documentales.md).
+
+## 2026-12-06 — Edición versionada de `HeritageAsset`
+
+- **Contexto:** el catálogo quedó en solo lectura tras retirar `asset.manage`; las correcciones
+  técnicas no tenían un flujo auditado y dependían del seed.
+- **Decisión:** añadir `version` a `HeritageAsset` y una colección append-only
+  `HeritageAssetVersion` con snapshot, campos modificados, motivo y actor. Implementar
+  `PATCH /api/heritage-assets/:id` con `asset.edit` exclusivo de admin, `If-Match`, motivo
+  ≥ 10 y auditoría obligatoria. La transacción actualiza activo, versión y `AuditLog`; si algo
+  falla, no se aplica nada. `code`, `locationId`, `status`, `notes` y `createdBy` son inmutables
+  desde la edición técnica.
+- **Alternativas:** restaurar `asset.manage` (descartada porque la creación sigue siendo una
+  importación oficial); editar sin versionado (descartada por falta de trazabilidad); permitir a
+  inspector o historiador editar (descartada por la gobernanza del catálogo).
+- **Consecuencias:** nuevo módulo `api/heritage-assets/`; la API pública conserva el listado y
+  añade detalle; el historial de versiones exige `asset.edit` o `audit.read`; la edición
+  requiere replica set; no hay rollback ni archivo lógico desde la UI.
+- **Enlaces:** [`heritageAssetService.js`](../microservices/heritageAssetService.js),
+  [`HeritageAssetVersion.js`](../databases/models/HeritageAssetVersion.js),
+  [`heritageAssetRoutes.js`](../api/heritage-assets/heritageAssetRoutes.js),
+  [`heritageAssets.test.js`](../test/heritageAssets.test.js),
+  [`ADR-015`](../../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md).

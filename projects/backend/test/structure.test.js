@@ -37,6 +37,7 @@ const API_MODULES = [
   'conservation',
   'content',
   'evidence',
+  'heritage-assets',
   'historical-reports',
   'legal',
   'locations',

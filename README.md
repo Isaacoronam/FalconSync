@@ -43,6 +43,7 @@ flowchart LR
 - Evidencia privada con hash, autorización por recurso y acceso auditado
 - Visitas 360° con visor WebGL propio, hotspots, fallback y curaduría exclusiva de admin
 - Catálogo patrimonial de solo lectura, cargado por seed oficial; sin alta libre desde la web
+- Edición técnica versionada de activos patrimoniales: motivo, snapshot y auditoría; el alta sigue por seed/importación
 - Check-in por lugar con QR y geocerca
 - Celebración de check-in con Chivito y medallones de insignia por categoría
 - Perfil privado con avatar y galería de fotos

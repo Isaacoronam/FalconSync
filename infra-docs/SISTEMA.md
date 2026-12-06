@@ -39,6 +39,7 @@ Esa separación es la decisión de dominio que sostiene el resto del producto.
 | 5 | Perfil privado, avatar, insignias y galería de fotos | Implementado |
 | 6 | Conservación, evidencia privada y UI de reportes/inspecciones | Implementado; antimalware y retención definitiva pendientes |
 | 6.5 | Mesa editorial y reportes histórico-documentales del historiador | Implementado en `/contenido` y `/contenido/reportes` |
+| 6.6 | Edición técnica versionada de activos patrimoniales | Implementado en `/admin/activos` |
 | Extra | Telegram vía MCP, Chivito, 360°, consentimiento legal | Implementado con límites documentados |
 
 ### Estado actual verificable
@@ -49,9 +50,10 @@ Esa separación es la decisión de dominio que sostiene el resto del producto.
 - **RAG:** 21 fuentes y 594 fragmentos en la base local al 2026-11-30, etiqueta
   `2026-11-30.3`. El asistente turístico está disponible si el corpus existe; el técnico sigue
   cerrado.
-- **Último baseline completo registrado (2026-12-06):** 248/248 backend, 140/140 frontend,
-  build correcto y 53 E2E aprobadas + 6 omitidas por diseño. Incluye la mesa editorial,
-  los reportes histórico-documentales, conservación y la curaduría 360° de admin.
+- **Último baseline completo registrado (2026-12-06):** 256/256 backend, 142/142 frontend,
+  build correcto y 54 E2E aprobadas + 6 omitidas por diseño. Incluye la mesa editorial,
+  los reportes histórico-documentales, la edición técnica versionada de activos,
+  conservación y la curaduría 360° de admin.
 - **CI remoto:** no se declara verde. El workflow está preparado y se reprodujo en local.
 - **Pentesting:** el procedimiento existe, pero no se ejecutó por falta de herramientas y
   autorización.
@@ -116,6 +118,7 @@ prj14-FalconSync/
 - Notificaciones específicas de inspección; las de reportes, contenido y reportes
   documentales ya están implementadas.
 - Reapertura de reportes documentales resueltos y SLA automático de la cola documental.
+- Rollback de versiones de activos y archivo lógico desde la UI.
 - App Android Kotlin: solo esqueleto de carpetas.
 - Recuperación de contraseña, MFA, exportación de datos y cambio de correo.
 - Antimalware para evidencia y retención definitiva.

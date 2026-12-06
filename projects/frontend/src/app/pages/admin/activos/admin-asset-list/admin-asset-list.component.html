@@ -1,0 +1,89 @@
+<section class="admin-page" aria-labelledby="asset-list-title">
+  <header class="admin-page__header">
+    <div>
+      <p class="admin-page__eyebrow">Administración</p>
+      <h1 id="asset-list-title">Activos patrimoniales</h1>
+      <p class="admin-page__lead">
+        Catálogo técnico de solo alta oficial. Corrige la ficha con un motivo y conserva el
+        historial de versiones.
+      </p>
+    </div>
+    <a class="button button--ghost" routerLink="/admin">Volver al panel</a>
+  </header>
+
+  @if (notice()) {
+    <p class="form-success" role="status">{{ notice() }}</p>
+  }
+
+  @if (error()) {
+    <div class="admin-alert" role="alert">
+      <p>{{ error() }}</p>
+      <button class="button button--ghost" type="button" (click)="load()">Reintentar</button>
+    </div>
+  }
+
+  <p class="admin-panel__note">
+    Los activos se cargan con <code>seedHeritageAssets.js</code> o un importador oficial. Esta
+    pantalla no crea ni archiva activos: solo corrige nombre, clasificación, dirección, descripción,
+    fuentes y geometría, con motivo obligatorio y auditoría.
+  </p>
+
+  @if (loading()) {
+    <app-page-skeleton variant="table" label="Cargando activos patrimoniales…" [rows]="8" />
+  } @else if (assets().length === 0) {
+    <div class="admin-empty">
+      <p>No hay activos patrimoniales activos.</p>
+      <p class="admin-panel__note">
+        Ejecuta el seed oficial para cargar el inventario antes de editar.
+      </p>
+    </div>
+  } @else {
+    <div class="admin-table-wrap">
+      <table class="admin-table" aria-labelledby="asset-list-title">
+        <thead>
+          <tr>
+            <th scope="col">Activo</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">UNESCO</th>
+            <th scope="col">Protección</th>
+            <th scope="col">Dirección</th>
+            <th scope="col">Versión</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="admin-table__actions-label">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (asset of assets(); track asset.id) {
+            <tr>
+              <td data-label="Activo">
+                <span class="admin-table__title">{{ asset.name }}</span>
+                <span class="admin-table__meta">{{ asset.code }}</span>
+              </td>
+              <td data-label="Tipo">{{ typeLabels[asset.type] }}</td>
+              <td data-label="UNESCO">{{ unescoLabels[asset.unescoStatus] }}</td>
+              <td data-label="Protección">{{ protectionLabels[asset.protectionLevel] }}</td>
+              <td data-label="Dirección">{{ asset.address || 'Sin dirección' }}</td>
+              <td data-label="Versión">v{{ asset.version }}</td>
+              <td data-label="Estado">
+                <span class="admin-badge admin-badge--{{ asset.status }}">
+                  {{ statusLabels[asset.status] }}
+                </span>
+              </td>
+              <td data-label="Acciones">
+                <div class="admin-actions">
+                  <a
+                    class="button button--ghost button--small"
+                    [routerLink]="['/admin/activos', asset.id, 'editar']"
+                    [attr.aria-label]="'Editar ' + asset.name"
+                  >
+                    Editar
+                  </a>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

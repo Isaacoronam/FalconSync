@@ -4,7 +4,7 @@
 |---|---|
 | Versión | 1.4 |
 | Fecha | 2026-12-06 |
-| Estado | Línea base actualizada; D-09 a D-17 aceptadas; D-18 a D-23 pendientes o parciales; Socket.IO y notificaciones implementados; mesa editorial y reportes histórico-documentales implementados |
+| Estado | Línea base actualizada; D-09 a D-17 aceptadas; D-18 a D-23 pendientes o parciales; Socket.IO y notificaciones implementados; mesa editorial, reportes histórico-documentales y edición técnica versionada de activos implementados |
 | Autoridad | [`SISTEMA.md`](./SISTEMA.md), [`ADR/README.md`](./ADR/README.md) y decisiones del responsable del proyecto |
 | Documentos relacionados | [`ARQUITECTURA.md`](./ARQUITECTURA.md), [`PRODUCTO.md`](./PRODUCTO.md), [`SEGURIDAD.md`](./SEGURIDAD.md), [`OPERACION.md`](./OPERACION.md), [`RAG.md`](./RAG.md), [`openapi.yaml`](./openapi.yaml), [`anexos/RBAC.md`](./anexos/RBAC.md), [`anexos/MODELO-DATOS.md`](./anexos/MODELO-DATOS.md), [`anexos/CASOS-USO.md`](./anexos/CASOS-USO.md), [`anexos/WIREFRAMES.md`](./anexos/WIREFRAMES.md), [`anexos/360.md`](./anexos/360.md), [`ADR/README.md`](./ADR/README.md) |
 
@@ -36,6 +36,7 @@ están implementados en una cola propia y se resuelven con la mesa editorial (AD
   cursor y el correo best-effort están cubiertos por pruebas.
 - Mesa editorial del historiador y reportes histórico-documentales con cola propia, revisión
   por pares y resolución transaccional.
+- Edición técnica versionada de activos patrimoniales, con motivo, snapshot y auditoría.
 - Asistentes RAG técnico y turístico, con citas y abstención.
 - Visita 360° con derechos, hotspots, fallback y accesibilidad.
 - Identidad visual FALCONSYNC y accesibilidad WCAG 2.2 AA.
@@ -160,6 +161,7 @@ están implementados en una cola propia y se resuelven con la mesa editorial (AD
 | HU-29 | Usuario con diversidad funcional | usar la identidad, el chat y la celebración con teclado, lector y movimiento reducido | participar sin barreras | Alta | Foco visible y atrapado en el modal; etiquetas; control de sonido con `aria-pressed`; contraste; estados no cromáticos; responsive; `prefers-reduced-motion` sin animación ni audio. |
 | HU-30 | `user` | aportar evidencia a reportes abiertos de historiadores e inspectores | colaborar con la conservación sin crear reportes | Alta | Solo veo reportes abiertos del personal, sin identidad, GPS ni notas internas; adjunto un archivo y recibo confirmación. No veo mi historial ni evidencia de terceros. |
 | HU-31 | `historian` | registrar y revisar incidencias documentales de una ficha | mantener la exactitud histórica y las fuentes | Alta | Creo reportes sobre fichas publicadas; otro historiador los acepta o rechaza. Un reporte aceptado se corrige con una propuesta editorial y se resuelve al aprobarla. No accedo a la cola de conservación. |
+| HU-32 | `admin` | corregir la ficha técnica de un activo patrimonial | mantener el catálogo oficial exacto y trazable | Alta | Edito nombre, clasificación, dirección, descripción, fuentes y geometría con un motivo; cada cambio crea una versión y una auditoría. No creo ni archivo activos desde la web; inspector e historiador no editan el catálogo. |
 
 ## 6. Requisitos funcionales
 
@@ -197,6 +199,11 @@ están implementados en una cola propia y se resuelven con la mesa editorial (AD
 | RF-107 | Vincular un reporte aceptado a una propuesta editorial y resolverlo en la misma transacción de aprobación. | Alta | HU-31 |
 | RF-108 | Auditar y notificar las transiciones del reporte documental. | Media | HU-31 |
 | RF-109 | Restringir `/contenido/reportes` y `/api/historical-reports` al historiador; admin e inspector reciben 403. | Alta | HU-31 |
+| RF-110 | Permitir al admin corregir la ficha técnica de un activo con `asset.edit`, `If-Match` y motivo ≥ 10. | Alta | HU-32 |
+| RF-111 | Versionar cada edición en `HeritageAssetVersion` con snapshot, campos, motivo y actor. | Alta | HU-32 |
+| RF-112 | Mantener inmutables `code`, `locationId`, `status`, `notes` y `createdBy` desde la edición técnica. | Alta | HU-32 |
+| RF-113 | Validar geometrías Point/Polygon y exigir fuente para UNESCO inscrito o zona de amortiguamiento. | Alta | HU-32 |
+| RF-114 | Exponer el historial de versiones solo a admin y auditar cada cambio. | Media | HU-32 |
 
 ### 6.3 Reportes e inspecciones
 
@@ -360,7 +367,7 @@ y la telemetría de frecuencia quedan pendientes.
 | RN | HU | RF / RNF |
 |---|---|---|
 | RN-01, RN-02 | HU-03, HU-06, HU-08, HU-19 | RF-02, RF-10, RNF-18 |
-| RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20, HU-31 | RF-03, RF-15, RF-23, RF-24, RF-73, RF-74, RF-100 a RF-109 |
+| RN-03 | HU-06, HU-08, HU-12, HU-19, HU-20, HU-31, HU-32 | RF-03, RF-15, RF-23, RF-24, RF-73, RF-74, RF-100 a RF-114 |
 | RN-04, RN-05 | HU-19 | RF-05, RF-06, RF-07, RF-08 |
 | RN-06, RN-07 | HU-04, HU-05, HU-08, HU-30 | RF-16, RF-17, RF-18, RF-30, RF-99 |
 | RN-08, RN-09, RN-10 | HU-12, HU-13, HU-14 | RF-21, RF-23, RF-24, RF-26, RF-27 |
