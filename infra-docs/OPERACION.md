@@ -116,9 +116,11 @@ recuperación verificada el 2026-12-06 fue: iniciar `mongod --replSet falconsync
 local quedó con 26 POI, 23 panoramas, 10 activos, 21 fuentes y 594 fragmentos, etiqueta
 `2026-11-30.3`. El detalle del corpus y sus niveles está en [`RAG.md`](./RAG.md).
 
-`seed:verify` reporta dos desviaciones de coordenadas en Médanos de Coro y Casa Museo Locos
-de la Vela porque se conservaron los ajustes manuales del responsable; no son un fallo de la
-base. Las suites de prueba usan su propio seed limpio y pasan sin desviaciones.
+`seed:verify` reconoce como ajuste documentado las coordenadas conservadas en Médanos de Coro
+(1613 m del seed) y Casa Museo Locos de la Vela (101 m), porque difieren del punto del seed y
+siguen pendientes de contraste con trabajo de campo. Cualquier otra desviación de más de 25 m
+continúa siendo una advertencia y el comando termina con código 1. Las suites de prueba usan su
+propio seed limpio y pasan sin desviaciones.
 
 ### 4.2 Topología de MongoDB por entorno
 

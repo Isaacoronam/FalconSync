@@ -52,7 +52,7 @@ Decisión del 19 de noviembre de 2026 (T1). El workflow `.github/workflows/ci.ym
 Criterios:
 
 - MongoDB se inicia como replica set de un nodo con `mongo:9.0 --replSet falconsyncTest --bind_ip_all` y `rs.initiate()`, porque conservación, evidencia y E2E usan transacciones. El workflow espera `isWritablePrimary` antes de continuar.
-- Se publica el mismo `mongod` en `27017` y `27018`: las suites que no usan transacciones apuntan al primer puerto y conservación, evidencia y E2E al segundo. No se define `MONGODB_URI_TEST` global para no colapsar todas las suites en una sola base.
+- Se publica el mismo `mongod` en `27017` y `27018`: las suites que no usan transacciones apuntan al primer puerto y conservación, evidencia y E2E al segundo. No se define `MONGODB_URI_TEST` global para no colapsar todas las suites en una sola base. *(Actualizado el 2026-12-06: todas las suites usan `27018`; `27017` solo queda como dirección del miembro del replica set en CI. Ver «Una sola instancia local de MongoDB en 27018».)*
 - `CI` se define como cadena (`'true'`) para evitar la coerción booleana de YAML; Playwright lo usa para elegir Chromium, reintentos y reporte GitHub.
 - El reporte de Playwright y `test-results` se publican como artefacto solo si el job falla, con retención de 7 días. El contenedor de Mongo se elimina con `if: always()`.
 - La ejecución remota no se declara verde hasta que exista una corrida autorizada en GitHub. La copia limpia local y `rs.initiate()` en un replica set desechable son evidencia de reproducibilidad, no de CI remoto.
@@ -159,6 +159,7 @@ Criterios:
 | 2026-12-06 | Backend de activos versionados | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-06 | UI de activos versionados | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-12-06 | Una sola instancia local de MongoDB en 27018 | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-06 | Ajustes de coordenadas documentados en `seed:verify` | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

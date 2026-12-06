@@ -160,9 +160,15 @@ El seed contiene 25 POI: **25 publicados y 1 borrador fuera del catálogo**. El 
 |---|---|
 | `npm run seed` | Inserta los POI ausentes y elimina el registro retirado de Mirador del Pueblo; no sobrescribe el resto. |
 | `npm run seed:sync` | Actualiza fichas, visibilidad, metadatos de verificación y radios de check-in, sincroniza las coordenadas del Parque Nacional Médanos de Coro y elimina Mirador del Pueblo; no inserta POI ausentes ni cambia el estado o `isProvisional`. Conserva las coordenadas editadas del resto del catálogo. |
-| `npm run seed:verify` | Comprueba existencia, estado, fecha de verificación en publicados, desviación de coordenadas y ausencia de Mirador del Pueblo. |
+| `npm run seed:verify` | Comprueba existencia, estado, fecha de verificación en publicados, desviación de coordenadas y ausencia de Mirador del Pueblo. Reconoce una lista explícita de ajustes de coordenadas documentados. |
 | `npm run publish:pois` | Publica los POI del seed que sigan en borrador. Sin `--apply` simula; con `--apply` guarda. Omite archivados. |
 | `npm run qr:generate` | Rota tokens QR de POI publicados sin token vigente y guarda los SVG en `assets/qr-codes/`. Sin `--apply` simula; `--force` invalida los QR existentes. |
+
+La verificación mantiene una lista explícita de ajustes de coordenadas conservados en la base
+local (`medanos-de-coro` y `casa-museo-locos-de-la-vela`). Los informa como documentados y no
+los cuenta como advertencia mientras la base conserve el punto registrado; la fuente de ambas
+diferencias sigue pendiente de contraste con trabajo de campo. El resto de desviaciones de más
+de 25 m siguen fallando la verificación.
 
 El 2026-11-07 se publicaron los 17 POI restantes y se generaron los 23 QR de check-in. La
 publicación y la generación de QR se ejecutaron con los scripts nuevos:

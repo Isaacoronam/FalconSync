@@ -135,3 +135,10 @@ y el despliegue del backend.
 - **Alternativas:** mantener dos instancias (descartada porque ya provocó datos partidos); usar `27017` standalone (descartada porque conservación, evidencia, editorial, activos y RAG exigen transacciones); instalar otro servicio (descartado porque requiere administrador y añade mantenimiento).
 - **Consecuencias:** una sola URI (`mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`), un solo `dbpath`, un solo proceso de trabajo y cero réplicas reales. El arranque automático es de usuario; para deshabilitar el servicio `27017` hace falta elevación. Los respaldos se guardan como archivos `mongodump`, no como réplicas.
 - **Enlaces:** [`memory/error_solutions.md`](error_solutions.md), [`OPERACION.md`](../../infra-docs/OPERACION.md), [`README.md`](../../README.md).
+## 2026-12-06 — Ajustes de coordenadas documentados en `seed:verify`
+
+- **Contexto:** la base de desarrollo conserva dos coordenadas que difieren del seed (`medanos-de-coro`, 1613 m; `casa-museo-locos-de-la-vela`, 101 m). `seed:verify` las trataba como advertencias y terminaba con código 1, aunque las suites usan su propio seed limpio.
+- **Decisión:** `seedLocations.js` declara una lista explícita `COORDINATE_ADJUSTMENTS` con el punto conservado y su motivo. `verifyLocations` informa el ajuste como documentado solo si la base sigue a 15 m o menos del punto registrado; cualquier otra desviación de más de 25 m sigue siendo una advertencia.
+- **Alternativas:** sobrescribir el seed con las coordenadas de la base (descartada mientras no exista fuente documentada de la diferencia); ignorar toda desviación (descartada porque ocultaría errores reales).
+- **Consecuencias:** `npm run seed:verify` contra la base de desarrollo termina con código 0 y muestra los dos ajustes; si la base se aleja del punto documentado, la advertencia reaparece. La fuente de ambos puntos sigue pendiente de contraste con trabajo de campo.
+- **Enlaces:** [`seedLocations.js`](../seeders/seedLocations.js), [`seedLocations.test.js`](../test/seedLocations.test.js), [`OPERACION.md`](../../../infra-docs/OPERACION.md), [`POI.md`](../../../infra-docs/anexos/POI.md).
