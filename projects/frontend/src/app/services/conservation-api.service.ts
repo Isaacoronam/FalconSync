@@ -4,9 +4,9 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AddFindingPayload,
+  AdminReportListResponse,
   ConservationListResponse,
   ConvertReportPayload,
-  CreateAssetPayload,
   CreateInspectionPayload,
   CreateReportPayload,
   EvidenceQueueItem,
@@ -38,10 +38,32 @@ export class ConservationApiService {
     return this.http.get<ConservationListResponse<Report>>(`${this.apiUrl}/reports/queue`);
   }
 
-  listEvidenceQueue(
-    page = 1,
-    limit = 20,
-  ): Observable<ConservationListResponse<EvidenceQueueItem>> {
+  listAdminReports(deleted = false, page = 1, limit = 20): Observable<AdminReportListResponse> {
+    const params = new HttpParams()
+      .set('deleted', String(deleted))
+      .set('page', page)
+      .set('limit', limit);
+    return this.http.get<AdminReportListResponse>(`${this.apiUrl}/reports/admin`, {
+      params,
+    });
+  }
+
+  deleteReport(id: string, version: number, reason: string): Observable<{ data: Report }> {
+    return this.http.delete<{ data: Report }>(`${this.apiUrl}/reports/${encodeURIComponent(id)}`, {
+      body: { reason },
+      headers: this.versionHeaders(version),
+    });
+  }
+
+  restoreReport(id: string, version: number): Observable<{ data: Report }> {
+    return this.http.post<{ data: Report }>(
+      `${this.apiUrl}/reports/${encodeURIComponent(id)}/restore`,
+      {},
+      { headers: this.versionHeaders(version) },
+    );
+  }
+
+  listEvidenceQueue(page = 1, limit = 20): Observable<ConservationListResponse<EvidenceQueueItem>> {
     const params = new HttpParams().set('page', page).set('limit', limit);
     return this.http.get<ConservationListResponse<EvidenceQueueItem>>(
       `${this.apiUrl}/reports/evidence-queue`,
@@ -196,10 +218,6 @@ export class ConservationApiService {
 
   listAssets(): Observable<{ data: HeritageAsset[] }> {
     return this.http.get<{ data: HeritageAsset[] }>(`${this.apiUrl}/heritage-assets`);
-  }
-
-  createAsset(payload: CreateAssetPayload): Observable<{ data: HeritageAsset }> {
-    return this.http.post<{ data: HeritageAsset }>(`${this.apiUrl}/heritage-assets`, payload);
   }
 
   listInspectors(): Observable<{ data: InspectorOption[] }> {

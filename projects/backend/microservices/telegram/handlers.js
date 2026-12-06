@@ -31,6 +31,7 @@ const PRIVACY_TEXT = [
   'Privacidad:',
   '• Uso tus mensajes para responder y, si lo pides, crear reportes de conservación.',
   '• Guardo temporalmente hasta 6 preguntas y respuestas, con sus fuentes si las hubo, durante 24 horas desde tu última interacción.',
+  '• Las consultas al asistente técnico se conservan hasta 90 días y solo están disponibles para cuentas autorizadas.',
   '• Telegram procesa los mensajes enviados por este canal.',
   '• FalconSync guarda tu ID de Telegram y el vínculo con tu cuenta; nunca tu contraseña.',
   '• Puedes desvincularte con /desvincular.',
@@ -40,6 +41,7 @@ const PRIVACY_TEXT = [
 const HELP_TEXT = [
   'Comandos disponibles:',
   '/guia — preguntar sobre Coro y su patrimonio',
+  '/tecnico — consultar fuentes técnicas (personal autorizado)',
   '/rutas — ver recorridos peatonales publicados',
   '/cerca — ver lugares publicados cerca de ti',
   '/reportar — registrar una incidencia patrimonial',
@@ -53,14 +55,15 @@ const HELP_TEXT = [
 function mainMenu() {
   return new InlineKeyboard()
     .text('Guía', 'menu:guia')
+    .text('Técnico', 'menu:tecnico')
+    .row()
     .text('Rutas', 'menu:rutas')
-    .row()
     .text('Cerca', 'menu:cerca')
+    .row()
     .text('Reportar', 'menu:reportar')
-    .row()
     .text('Mis reportes', 'menu:misreportes')
-    .text('Vincular', 'menu:vincular')
     .row()
+    .text('Vincular', 'menu:vincular')
     .text('Ayuda', 'menu:ayuda');
 }
 
@@ -169,6 +172,9 @@ export function registerHandlers(
   { mcp, sessions, limiter, limits, linkCodeTtlMinutes, webUrl, logger = console },
 ) {
   const userError = (error, fallback) => userFacingError(error, fallback, webUrl);
+  // Modo técnico por chat. Es estado efímero, igual que las sesiones del
+  // asistente de reportes; al reiniciar el bot se vuelve al modo turístico.
+  const technicalChats = new Set();
 
   async function requirePrivate(ctx) {
     if (isPrivateChat(ctx)) {
@@ -230,6 +236,82 @@ export function registerHandlers(
         userError(error, 'No pude consultar la guía en este momento. Inténtalo más tarde.'),
       );
     }
+  }
+
+  async function handleTechnicalGuide(ctx, question) {
+    if (!(await requirePrivate(ctx))) {
+      return;
+    }
+
+    const telegramUserId = userIdOf(ctx);
+    if (!telegramUserId) {
+      return;
+    }
+
+    if (!limiter.consume('query', telegramUserId, limits.maxQueriesPerHour, 60 * 60 * 1000)) {
+      await ctx.reply(
+        'Has hecho demasiadas consultas. Espera un poco o inténtalo de nuevo en una hora.',
+      );
+      return;
+    }
+
+    try {
+      const chatId = chatIdOf(ctx);
+      const answer = await mcp.callTool('consultar_guia_tecnica', {
+        pregunta: question,
+        telegramUserId,
+        ...(chatId ? { telegramChatId: chatId } : {}),
+      });
+      await replyLong(ctx, formatGuideAnswer(answer));
+    } catch (error) {
+      logger.error('[telegram] Error al consultar el asistente técnico:', error);
+      await ctx.reply(
+        userError(
+          error,
+          'No pude consultar el asistente técnico en este momento. Inténtalo más tarde.',
+        ),
+      );
+    }
+  }
+
+  async function handleTechnicalMode(ctx) {
+    if (!(await requirePrivate(ctx))) {
+      return;
+    }
+
+    const telegramUserId = userIdOf(ctx);
+    if (!telegramUserId) {
+      return;
+    }
+
+    try {
+      const status = await mcp.callTool('estado_vinculo', { telegramUserId });
+
+      if (!status.linked) {
+        await replyLong(ctx, linkHelp(webUrl), { reply_markup: mainMenu() });
+        return;
+      }
+
+      if (!status.technical) {
+        await ctx.reply(
+          'Tu cuenta no tiene permiso para el asistente técnico. El modo turístico sigue disponible con /guia.',
+        );
+        return;
+      }
+    } catch (error) {
+      logger.error('[telegram] Error al comprobar el vínculo técnico:', error);
+      await ctx.reply(userError(error, 'No pude comprobar tu vínculo con FalconSync.'));
+      return;
+    }
+
+    technicalChats.add(chatIdOf(ctx));
+    await ctx.reply(
+      [
+        'Modo técnico activo.',
+        'Escribe tu pregunta sobre conservación, patologías, materiales o intervención.',
+        'Solo respondo con fuentes técnicas verificadas. Usa /guia para volver al modo turístico.',
+      ].join('\n'),
+    );
   }
 
   async function startReport(ctx) {
@@ -766,8 +848,10 @@ export function registerHandlers(
   bot.command('start', handleStart);
   bot.command('ayuda', handleStart);
   bot.command('guia', async (ctx) => {
+    technicalChats.delete(chatIdOf(ctx));
     await ctx.reply('Escríbeme tu pregunta sobre Coro y su patrimonio.');
   });
+  bot.command('tecnico', handleTechnicalMode);
   bot.command('rutas', listRoutes);
   bot.command('cerca', askNearby);
   bot.command('reportar', startReport);
@@ -782,7 +866,12 @@ export function registerHandlers(
     await safeAnswerCallback(ctx);
 
     if (data === 'menu:guia') {
+      technicalChats.delete(chatIdOf(ctx));
       await ctx.reply('Escríbeme tu pregunta sobre Coro y su patrimonio.');
+      return;
+    }
+    if (data === 'menu:tecnico') {
+      await handleTechnicalMode(ctx);
       return;
     }
     if (data === 'menu:rutas') {
@@ -929,6 +1018,11 @@ export function registerHandlers(
       return;
     }
 
+    if (technicalChats.has(chatIdOf(ctx))) {
+      await handleTechnicalGuide(ctx, text);
+      return;
+    }
+
     await handleGuide(ctx, text);
   });
 
@@ -936,6 +1030,7 @@ export function registerHandlers(
     // Exportadas para pruebas de los flujos sin red de Telegram.
     handleStart,
     handleGuide,
+    handleTechnicalGuide,
     startReport,
     handlePoiText,
     handleCategory,

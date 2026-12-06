@@ -39,6 +39,7 @@ const API_MODULES = [
   'legal',
   'locations',
   'panoramas',
+  'realtime',
   'sources',
   'uploads',
   'users',

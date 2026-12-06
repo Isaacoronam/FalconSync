@@ -132,12 +132,28 @@ const reportSchema = new mongoose.Schema(
       default: [],
       validate: (value) => value.length <= 10,
     },
+    deletedAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    deletionReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
     version: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true, versionKey: false },
 );
 
 reportSchema.index({ state: 1, createdAt: -1 });
+reportSchema.index({ deletedAt: 1, state: 1, createdAt: -1 });
 reportSchema.index({ reporterId: 1, createdAt: -1 });
 reportSchema.index({ inspectionId: 1 }, { unique: true, sparse: true });
 reportSchema.index({ gps: '2dsphere' });

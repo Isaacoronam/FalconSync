@@ -37,6 +37,19 @@
       <p class="conservation-state" role="status">Actualizando el reporte…</p>
     }
 
+    @if (notice()) {
+      <p class="conservation-success" role="status">{{ notice() }}</p>
+    }
+
+    @if (isAuditView()) {
+      <div class="conservation-alert" role="status">
+        <p>
+          Vista de auditoría: solo se muestran metadatos. La descripción, la identidad del
+          reportante y la evidencia no están disponibles para este rol.
+        </p>
+      </div>
+    }
+
     <div class="conservation-grid conservation-grid--detail">
       <div class="conservation-grid">
         <section class="conservation-panel" aria-labelledby="report-data-title">
@@ -54,23 +67,35 @@
           <p class="conservation-card__body">{{ item.description }}</p>
 
           <p class="conservation-meta">
-            <span><strong>Reportado por:</strong> {{ shortId(item.reporterId) }}</span>
+            @if (!isAuditView()) {
+              <span><strong>Reportado por:</strong> {{ shortId(item.reporterId) }}</span>
+            }
             <span>
               <strong>Canal:</strong>
               {{ item.sourceChannel === 'telegram' ? 'Telegram' : 'Web' }}
             </span>
             <span><strong>Creado:</strong> {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
             <span><strong>Versión:</strong> {{ item.version }}</span>
-            @if (item.gps) {
+            @if (targetAddress()) {
+              <span><strong>Dirección:</strong> {{ targetAddress() }}</span>
+            }
+            @if (targetMapUrl(); as mapUrl) {
               <span>
-                <strong>GPS:</strong>
-                {{ item.gps.coordinates[1] }}, {{ item.gps.coordinates[0] }}
-                @if (item.accuracyMeters) {
-                  (± {{ item.accuracyMeters }} m)
-                }
+                <a [href]="mapUrl" target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
               </span>
             }
+            @if (item.deletedAt) {
+              <span
+                ><strong>Eliminado:</strong> {{ item.deletedAt | date: 'dd/MM/yyyy HH:mm' }}</span
+              >
+            }
           </p>
+
+          @if (item.deletionReason) {
+            <div class="conservation-alert" role="status">
+              <p><strong>Motivo de eliminación:</strong> {{ item.deletionReason }}</p>
+            </div>
+          }
 
           @if (item.rejectionReason) {
             <div class="conservation-alert" role="status">
@@ -90,14 +115,16 @@
           }
         </section>
 
-        <app-evidence-panel
-          ownerType="Report"
-          [ownerId]="item.id"
-          [canUpload]="canUploadEvidence()"
-          title="Evidencia del reporte"
-          emptyMessage="El reporte todavía no tiene evidencia adjunta."
-          (uploaded)="load(true)"
-        />
+        @if (!isAuditView()) {
+          <app-evidence-panel
+            ownerType="Report"
+            [ownerId]="item.id"
+            [canUpload]="canUploadEvidence()"
+            title="Evidencia del reporte"
+            emptyMessage="El reporte todavía no tiene evidencia adjunta."
+            (uploaded)="load(true)"
+          />
+        }
 
         <section class="conservation-panel" aria-labelledby="report-history-title">
           <div class="conservation-panel__header">
@@ -149,10 +176,6 @@
               <div class="conservation-alert" role="alert">
                 <p>{{ actionError() }}</p>
               </div>
-            }
-
-            @if (notice()) {
-              <p class="conservation-success" role="status">{{ notice() }}</p>
             }
 
             @if (canTriage()) {

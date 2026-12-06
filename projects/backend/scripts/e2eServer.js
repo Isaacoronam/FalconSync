@@ -14,6 +14,7 @@ import { hashPassword } from '../microservices/authService.js';
 import { ensureLegalDocuments } from '../microservices/legal/legalService.js';
 import { generateUniqueUsername } from '../microservices/usernameService.js';
 import { seedLocations } from '../seeders/seedLocations.js';
+import { seedHeritageAssets } from '../seeders/seedHeritageAssets.js';
 import { ingestManifest, verifyCorpus } from './ingestRagCorpus.js';
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -170,6 +171,8 @@ async function prepareDatabase() {
     { $set: { mustChangePassword: false } },
   );
 
+  await seedHeritageAssets({ quiet: true });
+
   await ensureAdmin({
     email: PENDING_ADMIN_EMAIL,
     password: PENDING_ADMIN_PASSWORD,
@@ -193,7 +196,6 @@ async function prepareDatabase() {
     email: HISTORIAN_EMAIL,
     name: 'Historiador E2E',
   });
-
   if (config.assistant.touristEnabled && config.assistant.corpusVersion) {
     console.log(
       `[e2e] Guía turística habilitada (corpus ${config.assistant.corpusVersion}): ingeriendo el corpus en la base E2E…`,
@@ -206,7 +208,7 @@ async function prepareDatabase() {
   }
 
   console.log(
-    '[e2e] Base de datos reiniciada con 25 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y un historiador.',
+    '[e2e] Base de datos reiniciada con 25 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y dos historiadores.',
   );
 }
 

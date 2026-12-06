@@ -12,9 +12,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { PageSkeletonComponent } from '../../../components/ui/page-skeleton/page-skeleton.component';
 import {
-  HERITAGE_ASSET_TYPES,
   HeritageAsset,
-  HeritageAssetType,
   INSPECTION_STATES,
   INSPECTION_TYPES,
   Inspection,
@@ -29,7 +27,6 @@ import { ConservationApiService } from '../../../services/conservation-api.servi
 import { LocationApiService } from '../../../services/location-api.service';
 import { apiErrorMessage } from '../../../services/utils/api-error';
 import {
-  ASSET_TYPE_LABELS,
   INSPECTION_STATE_LABELS,
   INSPECTION_TYPE_LABELS,
   REPORT_STATE_LABELS,
@@ -51,8 +48,6 @@ export class InspectionListComponent implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly auth = inject(AuthService);
-  protected readonly assetTypes = HERITAGE_ASSET_TYPES;
-  protected readonly assetTypeLabels = ASSET_TYPE_LABELS;
   protected readonly inspectionTypes = INSPECTION_TYPES;
   protected readonly inspectionTypeLabels = INSPECTION_TYPE_LABELS;
   protected readonly inspectionStates = INSPECTION_STATES;
@@ -70,22 +65,9 @@ export class InspectionListComponent implements OnInit {
   protected readonly queueLoading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly queueError = signal<string | null>(null);
-  protected readonly assetError = signal<string | null>(null);
-  protected readonly assetNotice = signal<string | null>(null);
   protected readonly inspectionError = signal<string | null>(null);
-  protected readonly busy = signal<'asset' | 'inspection' | null>(null);
+  protected readonly busy = signal<'inspection' | null>(null);
   protected readonly filterState = signal<'' | InspectionState>('');
-
-  protected readonly assetForm = this.formBuilder.group({
-    code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9][A-Za-z0-9-]{2,39}$/)]],
-    name: ['', [Validators.required, Validators.maxLength(160)]],
-    type: ['building' as HeritageAssetType],
-    locationId: [''],
-    latitude: [''],
-    longitude: [''],
-    address: ['', [Validators.maxLength(240)]],
-    description: ['', [Validators.maxLength(5000)]],
-  });
 
   protected readonly inspectionForm = this.formBuilder.group({
     assetId: [''],
@@ -156,84 +138,6 @@ export class InspectionListComponent implements OnInit {
           this.queueLoading.set(false);
         },
       });
-  }
-
-  protected createAsset(): void {
-    const values = this.assetForm.getRawValue();
-    const latitude = values.latitude ? Number(values.latitude) : NaN;
-    const longitude = values.longitude ? Number(values.longitude) : NaN;
-
-    this.assetError.set(null);
-    this.assetNotice.set(null);
-
-    if (this.assetForm.invalid) {
-      this.assetForm.markAllAsTouched();
-      this.assetError.set(
-        'Completa código, nombre y un código de 3 a 40 caracteres alfanuméricos o guiones.',
-      );
-      return;
-    }
-
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      this.assetError.set(
-        'Indica latitud y longitud, o selecciona un punto de interés con coordenadas.',
-      );
-      return;
-    }
-
-    this.busy.set('asset');
-
-    this.conservationApi
-      .createAsset({
-        code: values.code.trim().toUpperCase(),
-        name: values.name.trim(),
-        type: values.type,
-        status: 'active',
-        locationId: values.locationId || undefined,
-        geometry: {
-          type: 'Point',
-          coordinates: [longitude, latitude],
-        },
-        address: values.address.trim() || undefined,
-        description: values.description.trim() || undefined,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.busy.set(null);
-          this.assetNotice.set(`Activo ${response.data.name} (${response.data.code}) registrado.`);
-          this.assetForm.reset({
-            code: '',
-            name: '',
-            type: 'building',
-            locationId: '',
-            latitude: '',
-            longitude: '',
-            address: '',
-            description: '',
-          });
-          this.assets.update((current) => [...current, response.data]);
-        },
-        error: (error: unknown) => {
-          this.busy.set(null);
-          this.assetError.set(apiErrorMessage(error, 'No se pudo registrar el activo.'));
-        },
-      });
-  }
-
-  protected useLocationCoordinates(): void {
-    const locationId = this.assetForm.controls.locationId.value;
-    const location = this.locations().find((item) => item.id === locationId);
-
-    if (!location) {
-      return;
-    }
-
-    this.assetForm.patchValue({
-      latitude: String(location.location.coordinates[1]),
-      longitude: String(location.location.coordinates[0]),
-      address: location.address ?? this.assetForm.controls.address.value,
-    });
   }
 
   protected createInspection(): void {

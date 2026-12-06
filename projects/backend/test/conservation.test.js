@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
+import mongoose from 'mongoose';
 import request from 'supertest';
 
 process.env.NODE_ENV = 'test';
@@ -68,23 +69,19 @@ async function authorizationFor(email) {
   return `Bearer ${response.body.data.accessToken}`;
 }
 
-async function createAsset(authorization) {
-  const response = await request(app)
-    .post('/api/heritage-assets')
-    .set('Authorization', authorization)
-    .send({
-      code: 'ASSET-001',
-      name: 'Activo de prueba',
-      type: 'building',
-      status: 'active',
-      geometry: {
-        type: 'Point',
-        coordinates: [-69.6778, 11.4075],
-      },
-    });
-
-  assert.equal(response.status, 201, JSON.stringify(response.body));
-  return response.body.data;
+async function createAsset(_authorization, overrides = {}) {
+  return HeritageAsset.create({
+    code: `ASSET-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    name: 'Activo de prueba',
+    type: 'building',
+    status: 'active',
+    geometry: {
+      type: 'Point',
+      coordinates: [-69.6778, 11.4075],
+    },
+    createdBy: new mongoose.Types.ObjectId(),
+    ...overrides,
+  });
 }
 
 function ifMatch(version) {
@@ -415,30 +412,15 @@ describe('Flujo de conservación', () => {
       coordinateVerifiedAt: new Date(),
     });
 
-    const asset = await request(app)
-      .post('/api/heritage-assets')
-      .set('Authorization', inspectorAuthorization)
-      .send({
-        code: `ASSET-QUEUE-${Date.now()}`,
-        name: 'Activo vinculado al POI',
-        type: 'building',
-        status: 'active',
-        locationId: location.id,
-        geometry: { type: 'Point', coordinates: [-69.6778, 11.4075] },
-      });
-    assert.equal(asset.status, 201, JSON.stringify(asset.body));
+    const asset = await createAsset(inspectorAuthorization, {
+      name: 'Activo vinculado al POI',
+      locationId: location.id,
+    });
 
-    const otherAsset = await request(app)
-      .post('/api/heritage-assets')
-      .set('Authorization', inspectorAuthorization)
-      .send({
-        code: `ASSET-OTHER-${Date.now()}`,
-        name: 'Activo de otro inmueble',
-        type: 'building',
-        status: 'active',
-        geometry: { type: 'Point', coordinates: [-69.68, 11.41] },
-      });
-    assert.equal(otherAsset.status, 201, JSON.stringify(otherAsset.body));
+    const otherAsset = await createAsset(inspectorAuthorization, {
+      name: 'Activo de otro inmueble',
+      geometry: { type: 'Point', coordinates: [-69.68, 11.41] },
+    });
 
     const report = await request(app)
       .post('/api/reports')
@@ -492,7 +474,7 @@ describe('Flujo de conservación', () => {
       .set('Authorization', inspectorAuthorization)
       .set('If-Match', ifMatch(2))
       .send({
-        assetId: otherAsset.body.data.id,
+        assetId: otherAsset.id,
         inspectorId: inspector.id,
         reviewerId: reviewer.id,
         type: 'follow_up',
@@ -505,7 +487,7 @@ describe('Flujo de conservación', () => {
       .set('Authorization', inspectorAuthorization)
       .set('If-Match', ifMatch(2))
       .send({
-        assetId: asset.body.data.id,
+        assetId: asset.id,
         inspectorId: inspector.id,
         reviewerId: reviewer.id,
         type: 'follow_up',
@@ -514,7 +496,7 @@ describe('Flujo de conservación', () => {
     assert.equal(converted.status, 201, JSON.stringify(converted.body));
     assert.equal(
       converted.body.data.report.heritageAssetId,
-      asset.body.data.id,
+      asset.id,
     );
     const inspectionId = converted.body.data.inspection.id;
 

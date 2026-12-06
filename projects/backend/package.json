@@ -12,6 +12,8 @@
     "dev": "node --watch bin/server.js",
     "start": "node bin/server.js",
     "seed": "node seeders/seedLocations.js",
+    "seed:assets": "node seeders/seedHeritageAssets.js",
+    "seed:assets:verify": "node seeders/seedHeritageAssets.js --verify",
     "seed:sync": "node seeders/seedLocations.js --sync",
     "seed:editorial": "node seeders/seedLocations.js --sync-editorial",
     "seed:verify": "node seeders/seedLocations.js --verify",
@@ -60,6 +62,7 @@
     "nodemailer": "^10.6.1",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.5",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

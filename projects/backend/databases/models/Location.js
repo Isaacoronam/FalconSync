@@ -44,6 +44,15 @@ export const LOCATION_VERIFICATION_LEVELS = [
 
 export const CONSERVATION_STATUSES = ['good', 'fair', 'poor', 'unknown'];
 
+export const PATRIMONIAL_STATUSES = [
+  'unesco_fuera_verificado',
+  'unesco_entorno_pendiente',
+  'nacional_verificado',
+  'natural_protegido',
+  'turistico_no_patrimonial',
+  'sin_clasificar',
+];
+
 export const LOCATION_STATUSES = ['draft', 'published', 'archived'];
 
 function validateUniqueValues(value) {
@@ -304,6 +313,15 @@ const locationSchema = new mongoose.Schema(
         message: 'Estado de conservación no válido',
       },
       default: 'unknown',
+    },
+    patrimonialStatus: {
+      type: String,
+      enum: {
+        values: PATRIMONIAL_STATUSES,
+        message: 'Clasificación patrimonial no válida',
+      },
+      default: 'sin_clasificar',
+      index: true,
     },
     conservationVerifiedAt: {
       type: Date,

@@ -741,8 +741,38 @@ export const locations = [
   },
 ];
 
-const unescoCoroSource = "https://whc.unesco.org/en/list/658/";
-const medanosSource =
+// Clasificación patrimonial por POI (RN-20 / D-24 / CORPUS-POI.md).
+// La etiqueta `unesco` de `tags` no es fuente de verdad: esta tabla decide si un
+// POI se ofrece como activo patrimonial o como punto turístico.
+export const patrimonialStatusBySlug = Object.freeze({
+  "catedral-de-coro": "unesco_fuera_verificado",
+  "casa-de-las-ventanas-de-hierro": "unesco_entorno_pendiente",
+  "casa-del-sol": "unesco_entorno_pendiente",
+  "arco-de-la-federacion": "turistico_no_patrimonial",
+  "medanos-de-coro": "natural_protegido",
+  "parque-nacional-medanos-de-coro": "natural_protegido",
+  "plaza-bolivar-de-coro": "unesco_fuera_verificado",
+  "iglesia-de-san-francisco": "unesco_entorno_pendiente",
+  "iglesia-de-san-clemente": "unesco_entorno_pendiente",
+  "cruz-de-san-clemente": "turistico_no_patrimonial",
+  "casa-balcon-de-los-arcaya": "nacional_verificado",
+  "museo-de-arte-de-coro": "turistico_no_patrimonial",
+  "museo-alberto-henriquez": "turistico_no_patrimonial",
+  "museo-guadalupano": "turistico_no_patrimonial",
+  "museo-diocesano": "turistico_no_patrimonial",
+  "monumento-de-las-madres": "turistico_no_patrimonial",
+  "teatro-armonia": "turistico_no_patrimonial",
+  "heladeria-el-sol": "turistico_no_patrimonial",
+  "plaza-bicentenario": "turistico_no_patrimonial",
+  "casa-museo-locos-de-la-vela": "turistico_no_patrimonial",
+  "mirador-ali-primera": "turistico_no_patrimonial",
+  "ciudad-deportiva": "turistico_no_patrimonial",
+  "plaza-antillana": "unesco_entorno_pendiente",
+  "piedra-de-san-martin": "turistico_no_patrimonial",
+  "virgen-de-santa-ana-de-coro": "turistico_no_patrimonial",
+});
+
+const unescoCoroSource = "https://whc.unesco.org/en/list/658/";const medanosSource =
   "https://es.wikipedia.org/wiki/Parque_nacional_Los_M%C3%A9danos_de_Coro";
 
 const editorialContent = {
@@ -1314,6 +1344,34 @@ function countByStatus(documents) {
   );
 }
 
+async function syncPatrimonialStatus({ quiet = false } = {}) {
+  await Location.init();
+
+  let updated = 0;
+
+  for (const [slug, patrimonialStatus] of Object.entries(
+    patrimonialStatusBySlug,
+  )) {
+    const result = await Location.updateOne(
+      { slug },
+      { $set: { patrimonialStatus } },
+      { runValidators: true },
+    );
+
+    if (result.modifiedCount > 0) {
+      updated += 1;
+    }
+  }
+
+  if (!quiet) {
+    console.log(
+      `[seed] clasificación patrimonial aplicada a ${updated} POI (${Object.keys(patrimonialStatusBySlug).length} revisados).`,
+    );
+  }
+
+  return updated;
+}
+
 async function insertLocations({ quiet = false } = {}) {
   await Location.init();
 
@@ -1358,6 +1416,8 @@ async function insertLocations({ quiet = false } = {}) {
         `${counts.draft} borradores, ${counts.archived} archivados.`,
     );
   }
+
+  await syncPatrimonialStatus({ quiet });
 
   return { inserted, existing };
 }
@@ -1598,6 +1658,17 @@ async function verifyLocations() {
       );
     }
 
+    const expectedPatrimonialStatus = patrimonialStatusBySlug[expected.slug];
+
+    if (
+      expectedPatrimonialStatus &&
+      document.patrimonialStatus !== expectedPatrimonialStatus
+    ) {
+      issues.push(
+        `${expected.slug}: patrimonialStatus debe ser ${expectedPatrimonialStatus} y es ${document.patrimonialStatus}`,
+      );
+    }
+
     console.log(
       `[seed:verify] ${expected.slug}: ${document.status}` +
         `${document.isProvisional ? " (provisional)" : ""}, ` +
@@ -1693,6 +1764,7 @@ export {
   insertLocations,
   syncLocations,
   syncEditorialContent,
+  syncPatrimonialStatus,
   verifyLocations,
 };
 

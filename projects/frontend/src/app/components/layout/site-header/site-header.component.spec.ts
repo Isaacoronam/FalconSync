@@ -6,8 +6,8 @@ import { of } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { SiteHeaderComponent } from './site-header.component';
 
-function authenticatedAuthStub(role: 'user' | 'inspector' = 'user') {
-  const staff = role === 'inspector';
+function authenticatedAuthStub(role: 'user' | 'inspector' | 'historian' = 'user') {
+  const staff = role !== 'user';
 
   return {
     currentUser: signal({
@@ -22,12 +22,12 @@ function authenticatedAuthStub(role: 'user' | 'inspector' = 'user') {
       updatedAt: '2026-01-01T00:00:00.000Z',
     }),
     isAuthenticated: signal(true),
+    accessToken: signal(null),
     isAdmin: signal(false),
     canCreateReport: signal(staff),
     canReadOwnReports: signal(staff),
     canContributeEvidence: signal(!staff),
-    canPublishPanoramas: signal(false),
-    isInspector: signal(staff),
+    isInspector: signal(role === 'inspector'),
     logout: () => of(void 0),
   };
 }

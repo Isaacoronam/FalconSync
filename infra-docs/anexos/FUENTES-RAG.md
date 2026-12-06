@@ -257,9 +257,9 @@ No todos los POI son patrimonio. Muchos son sitios turísticos de la ciudad de C
 
 Reglas:
 
-- La etiqueta `unesco` de un POI no prueba que esté dentro del bien. En el seed actual la llevan 12 de los 23 POI. La ficha oficial contradice dos de ellos (Catedral de Coro y Plaza Bolívar). Los otros diez quedan pendientes del polígono oficial, que UNESCO todavía no publica (S-002). Detalle en `CORPUS-POI.md`.
+- La etiqueta `unesco` de un POI no prueba que esté dentro del bien. En el seed actual la llevan 12 de los 25 POI. La ficha oficial contradice dos de ellos (Catedral de Coro y Plaza Bolívar). Los otros diez quedan pendientes del polígono oficial, que UNESCO todavía no publica (S-002). Detalle en `CORPUS-POI.md`.
 - Un POI turístico no se presenta como bien patrimonial, ni con estado de conservación, ni con fecha de designación sin fuente.
-- **D-24 (aceptada el 2026-11-20):** campo `patrimonialStatus` en `Location`, con valores `unesco_fuera_verificado`, `unesco_entorno_pendiente`, `nacional_verificado`, `natural_protegido`, `turistico_no_patrimonial` y `sin_clasificar` (valor por defecto). La migración de los 23 POI se ejecuta en la Fase 1; hasta entonces el campo no existe en la base y el asistente no afirma pertenencia. Las categorías de la tabla anterior son la lectura editorial de esos valores.
+- **D-24 (aceptada el 2026-11-20):** campo `patrimonialStatus` en `Location`, con valores `unesco_fuera_verificado`, `unesco_entorno_pendiente`, `nacional_verificado`, `natural_protegido`, `turistico_no_patrimonial` y `sin_clasificar` (valor por defecto). La migración de los 25 POI publicados se aplicó con `seeders/seedLocations.js` el 2026-12-05; las categorías de la tabla anterior son la lectura editorial de esos valores.
 - Dos POI naturales que se solapan (`Médanos de Coro` y `Parque Nacional Médanos de Coro`) deben tener roles distintos o fusionarse.
 
 ## 5. Registro de fuentes

@@ -39,27 +39,14 @@ export const reportStaffGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  return auth.canReadOwnReports()
-    ? true
-    : router.createUrlTree(['/acceso-denegado']);
+  return auth.canReadOwnReports() ? true : router.createUrlTree(['/acceso-denegado']);
 };
 
 export const evidenceContributorGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  return auth.canContributeEvidence()
-    ? true
-    : router.createUrlTree(['/acceso-denegado']);
-};
-
-export const curatorGuard: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-
-  return auth.canCuratePanoramas()
-    ? true
-    : router.createUrlTree(['/acceso-denegado']);
+  return auth.canContributeEvidence() ? true : router.createUrlTree(['/acceso-denegado']);
 };
 
 export const guestGuard: CanActivateFn = () => {

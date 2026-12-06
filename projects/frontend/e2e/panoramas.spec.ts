@@ -19,13 +19,6 @@ async function logout(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
 }
 
-async function openArea(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: 'Áreas', exact: true }).click();
-  const menu = page.locator('#areas-menu');
-  await expect(menu).toBeVisible();
-  await menu.getByRole('link', { name, exact: true }).click();
-}
-
 async function buildEquirectangularImage(): Promise<Buffer> {
   return sharp({
     create: {
@@ -93,15 +86,21 @@ test.describe('visita 360° integrada en CoroMap', () => {
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.locator('.admin-badge', { hasText: 'Borrador' })).toBeVisible();
 
-    // El historiador revisa, aprueba y publica la visita turística.
+    // El historiador ya no tiene acceso a la curaduría 360°.
     await logout(page);
     await login(page, HISTORIAN_EMAIL, HISTORIAN_PASSWORD);
-    await openArea(page, 'Curaduría 360°');
-    await expect(page).toHaveURL(/\/curaduria\/panoramas$/);
+    await expect(page.getByRole('link', { name: 'Curaduría 360°' })).toHaveCount(0);
+    await page.goto('/admin/panoramas');
+    await expect(page).toHaveURL(/\/acceso-denegado$/);
+
+    // Administración conserva la curaduría completa: aprueba y publica.
+    await logout(page);
+    await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+    await page.goto('/admin/panoramas');
 
     const row = page.getByRole('row', { name: new RegExp(title) });
     await expect(row).toBeVisible();
-    await row.getByRole('link', { name: 'Revisar' }).click();
+    await row.getByRole('link', { name: 'Abrir' }).click();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
 
     await page.getByRole('button', { name: 'Aprobar panorama' }).click();

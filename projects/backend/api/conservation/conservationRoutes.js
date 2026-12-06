@@ -3,19 +3,21 @@ import {
   addFindingController,
   closeInspectionController,
   convertReportController,
-  createHeritageAssetController,
   createInspectionController,
   createReportController,
+  deleteReportController,
   getEvidenceQueueItemController,
   getInspectionController,
   getReportController,
   listActiveInspectorsController,
+  listAdminReportsController,
   listEvidenceQueueController,
   listInspectionsController,
   listOwnReportsController,
   listPublicHeritageAssets,
   listReportsForTriageController,
   proposeInterventionController,
+  restoreReportController,
   resumeInspectionController,
   reviewInspectionController,
   startInspectionController,
@@ -30,12 +32,6 @@ import { requireAnyCapability } from '../../microservices/authorizationService.j
 const router = Router();
 
 router.get('/heritage-assets', listPublicHeritageAssets);
-router.post(
-  '/heritage-assets',
-  authenticate,
-  requireAnyCapability('asset.manage'),
-  createHeritageAssetController,
-);
 
 router.post(
   '/reports',
@@ -55,6 +51,12 @@ router.get(
   authenticate,
   requireAnyCapability('report.triage', 'report.read.all'),
   listReportsForTriageController,
+);
+router.get(
+  '/reports/admin',
+  authenticate,
+  requireAnyCapability('report.delete'),
+  listAdminReportsController,
 );
 router.get(
   '/reports/evidence-queue',
@@ -85,6 +87,18 @@ router.post(
   authenticate,
   requireAnyCapability('report.triage'),
   convertReportController,
+);
+router.delete(
+  '/reports/:id',
+  authenticate,
+  requireAnyCapability('report.delete'),
+  deleteReportController,
+);
+router.post(
+  '/reports/:id/restore',
+  authenticate,
+  requireAnyCapability('report.delete'),
+  restoreReportController,
 );
 
 router.get(

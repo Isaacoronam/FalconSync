@@ -1106,8 +1106,8 @@ async function loadForTransition(id, expectedVersion, actor) {
     fail(404, 'NOT_FOUND', 'El panorama no existe');
   }
 
-  // La configuración técnica de inspección la gobierna administración; la
-  // publicación turística es editorial y corresponde al historiador.
+  // La curaduría 360 completa corresponde a administración: creación,
+  // configuración técnica, aprobación y publicación.
   const requiredCapability =
     panorama.visibility === 'inspection' ? 'panorama.manage' : 'panorama.publish';
 
@@ -1117,7 +1117,7 @@ async function loadForTransition(id, expectedVersion, actor) {
       'FORBIDDEN',
       panorama.visibility === 'inspection'
         ? 'Solo administración puede gestionar panoramas de inspección'
-        : 'Solo el equipo editorial puede aprobar o publicar visitas turísticas',
+        : 'Solo administración puede aprobar o publicar visitas turísticas',
     );
   }
 

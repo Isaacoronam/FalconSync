@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PanoramaViewerComponent } from '../../../components/panoramas/panorama-viewer/panorama-viewer.component';
@@ -32,8 +39,6 @@ export class AdminPanoramaDetailComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
 
-  protected readonly mode: 'manage' | 'curate' =
-    this.route.snapshot.data['mode'] === 'curate' ? 'curate' : 'manage';
   protected readonly statusLabels = PANORAMA_STATUS_LABELS;
   protected readonly visibilityLabels = PANORAMA_VISIBILITY_LABELS;
   protected readonly hotspotLabels = HOTSPOT_TYPE_LABELS;
@@ -61,52 +66,32 @@ export class AdminPanoramaDetailComponent implements OnInit {
     this.load(id);
   }
 
-  protected isCurate(): boolean {
-    return this.mode === 'curate';
-  }
-
   protected listLink(): string {
-    return this.isCurate() ? '/curaduria/panoramas' : '/admin/panoramas';
+    return '/admin/panoramas';
   }
 
   protected canEdit(): boolean {
     const panorama = this.panorama();
 
-    return (
-      panorama !== null &&
-      this.auth.canManagePanoramas() &&
-      panorama.status !== 'archived'
-    );
+    return panorama !== null && this.auth.canManagePanoramas() && panorama.status !== 'archived';
   }
 
   protected canApprove(): boolean {
     const panorama = this.panorama();
 
-    return (
-      panorama !== null &&
-      panorama.status === 'draft' &&
-      this.hasEditorialRights(panorama)
-    );
+    return panorama !== null && panorama.status === 'draft' && this.canTransition();
   }
 
   protected canPublishNow(): boolean {
     const panorama = this.panorama();
 
-    return (
-      panorama !== null &&
-      panorama.status === 'approved' &&
-      this.hasEditorialRights(panorama)
-    );
+    return panorama !== null && panorama.status === 'approved' && this.canTransition();
   }
 
   protected canArchive(): boolean {
     const panorama = this.panorama();
 
-    return (
-      panorama !== null &&
-      panorama.status !== 'archived' &&
-      this.hasEditorialRights(panorama)
-    );
+    return panorama !== null && panorama.status !== 'archived' && this.canTransition();
   }
 
   protected approve(): void {
@@ -121,11 +106,8 @@ export class AdminPanoramaDetailComponent implements OnInit {
     this.runTransition('archive');
   }
 
-  private hasEditorialRights(panorama: AdminPanoramaDetail): boolean {
-    return (
-      this.auth.canPublishPanoramas() ||
-      (this.auth.canManagePanoramas() && panorama.visibility === 'inspection')
-    );
+  private canTransition(): boolean {
+    return this.auth.canManagePanoramas();
   }
 
   private runTransition(action: TransitionAction): void {

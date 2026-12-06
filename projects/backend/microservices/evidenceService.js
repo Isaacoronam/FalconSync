@@ -161,12 +161,16 @@ async function loadOwner(ownerType, ownerId, actor, { forUpload, findingId, sess
   const scoped = (query) => (session ? query.session(session) : query);
 
   if (ownerType === 'Report') {
-    const report = await scoped(Report.findById(ownerId));
+    const report = await scoped(
+      Report.findOne({ _id: ownerId, deletedAt: null }),
+    );
     const isOwner = report && idOf(report.reporterId) === idOf(actor._id);
     const canRead = isOwner || hasCapability(actor, 'report.read.all');
     const canContribute = hasCapability(actor, 'report.evidence.contribute');
     const ownerCanUpload =
-      isOwner && hasCapability(actor, 'evidence.upload');
+      isOwner &&
+      (hasCapability(actor, 'evidence.upload') ||
+        hasCapability(actor, 'report.evidence.attach'));
     let contributorCanUpload = false;
 
     if (canContribute && report) {

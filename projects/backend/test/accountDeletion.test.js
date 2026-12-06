@@ -54,6 +54,9 @@ const { default: ConsentEvidence } = await import(
 const { default: AuditLog } = await import(
   '../databases/models/AuditLog.js'
 );
+const { default: LoginAttempt } = await import(
+  '../databases/models/LoginAttempt.js'
+);
 const { verifyPassword } = await import('../microservices/authService.js');
 const { registerVerifiedUser } = await import('./helpers/registerUser.js');
 
@@ -70,6 +73,7 @@ const USER_COLLECTIONS = [
   ConsentChallenge,
   ConsentEvidence,
   AuditLog,
+  LoginAttempt,
   User,
 ];
 

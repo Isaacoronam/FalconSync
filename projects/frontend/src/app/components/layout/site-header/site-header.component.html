@@ -100,6 +100,74 @@
 
         <div class="site-nav__dropdown">
           <button
+            #notificationsTrigger
+            class="site-nav__icon-button site-nav__bell"
+            type="button"
+            aria-controls="notifications-menu"
+            [attr.aria-expanded]="notificationsOpen()"
+            [attr.aria-label]="
+              realtime.hasUnread()
+                ? 'Notificaciones, ' + realtime.unreadCount() + ' sin leer'
+                : 'Notificaciones'
+            "
+            (click)="toggleNotifications()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            </svg>
+            @if (realtime.hasUnread()) {
+              <span class="site-nav__badge" aria-hidden="true">
+                {{ realtime.unreadCount() > 9 ? '9+' : realtime.unreadCount() }}
+              </span>
+            }
+          </button>
+
+          @if (notificationsOpen()) {
+            <div
+              id="notifications-menu"
+              class="site-nav__menu site-nav__menu--notifications"
+              role="group"
+              aria-label="Notificaciones"
+            >
+              <div class="site-nav__menu-header site-nav__menu-header--notifications">
+                <p class="site-nav__menu-name">Notificaciones</p>
+                @if (realtime.hasUnread()) {
+                  <button
+                    class="site-nav__menu-action"
+                    type="button"
+                    (click)="markAllNotifications()"
+                  >
+                    Marcar leídas
+                  </button>
+                }
+              </div>
+
+              @if (realtime.loading()) {
+                <p class="site-nav__notification-empty">Cargando…</p>
+              } @else if (realtime.notifications().length === 0) {
+                <p class="site-nav__notification-empty">No tienes avisos.</p>
+              } @else {
+                @for (notification of realtime.notifications(); track notification.id) {
+                  <button
+                    class="site-nav__notification"
+                    [class.site-nav__notification--unread]="!notification.readAt"
+                    type="button"
+                    (click)="openNotification(notification)"
+                  >
+                    <span class="site-nav__notification-title">{{ notification.title }}</span>
+                    <span class="site-nav__notification-body">{{ notification.body }}</span>
+                    <span class="site-nav__notification-time">
+                      {{ notification.createdAt | date: 'dd/MM HH:mm' }}
+                    </span>
+                  </button>
+                }
+              }
+            </div>
+          }
+        </div>
+
+        <div class="site-nav__dropdown">
+          <button
             #accountTrigger
             class="site-nav__user"
             type="button"

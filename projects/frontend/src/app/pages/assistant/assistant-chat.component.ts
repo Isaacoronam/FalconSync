@@ -80,7 +80,7 @@ export class AssistantChatComponent implements OnInit {
   protected readonly status = signal<AssistantStatus | null>(null);
   protected readonly statusState = signal<StatusState>('loading');
   protected readonly canUseTechnical = computed(() =>
-    this.auth.hasAnyRole('historian', 'inspector'),
+    this.auth.hasAnyRole('historian', 'inspector', 'admin'),
   );
   protected readonly touristAvailable = computed(() => this.status()?.tourist.available === true);
   protected readonly technicalAvailable = computed(

@@ -298,6 +298,7 @@ describe('Canal de Telegram y MCP', () => {
         'buscar_lugar',
         'buscar_lugar_cercano',
         'consultar_guia',
+        'consultar_guia_tecnica',
         'consultar_incidencia',
         'consultar_mis_incidencias',
         'crear_incidencia',

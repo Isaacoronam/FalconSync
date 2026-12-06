@@ -158,6 +158,27 @@
   font-size: 0.7rem;
 }
 
+.conservation-file-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conservation-file-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
 .conservation-check {
   display: flex;
   align-items: flex-start;
@@ -181,6 +202,7 @@
   white-space: nowrap;
 }
 
+.conservation-badge--draft,
 .conservation-badge--received,
 .conservation-badge--planned,
 .conservation-badge--proposed {

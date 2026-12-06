@@ -1,8 +1,13 @@
 import net from 'node:net';
+import { createServer } from 'node:http';
 import { createApp } from '../index.js';
 import { connectDB, disconnectDB } from '../databases/db.js';
 import { config } from '../helpers/env.js';
 import { ensureLegalDocuments } from '../microservices/legal/legalService.js';
+import {
+  closeRealtimeServer,
+  createRealtimeServer,
+} from '../microservices/realtime/socketServer.js';
 
 function isPortInUse(port) {
   return new Promise((resolve) => {
@@ -37,12 +42,16 @@ async function startServer() {
   }
 
   const app = createApp();
-  const server = app.listen(config.port, () => {
+  const server = createServer(app);
+  createRealtimeServer(server);
+
+  server.listen(config.port, () => {
     console.log(
       `[FalconSync] API escuchando en http://localhost:${config.port} (PID ${process.pid})`,
     );
     console.log(`[FalconSync] Correo: ${describeMailTransport()}`);
     console.log(`[FalconSync] URL pública de la web: ${config.app.publicWebUrl}`);
+    console.log('[FalconSync] Socket.IO activo en /socket.io');
   });
 
   server.on('error', (error) => {
@@ -53,6 +62,7 @@ async function startServer() {
   const shutdown = (signal) => {
     console.log(`[FalconSync] Cerrando por ${signal}...`);
 
+    closeRealtimeServer();
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

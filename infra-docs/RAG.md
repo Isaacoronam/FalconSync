@@ -12,10 +12,12 @@ Hay dos asistentes:
 | Asistente | Audiencia | Estado |
 |---|---|---|
 | Turístico (Chivito) | Visitantes y usuarios | Disponible si el corpus está ingerido y `RAG_TOURIST_ENABLED=true`. |
-| Técnico | Inspectores y personal autorizado | Implementado, cerrado hasta aprobar su corpus. |
+| Técnico | Historiadores, inspectores y administradores | Implementado, cerrado hasta aprobar su corpus. |
 
 El asistente técnico no usa Chivito ni su avatar. El chat es HTTP/RAG, sin WebSocket ni LLM
-externo.
+externo. En la web se abre con la capacidad `assistant.inspection`. En Telegram, `/tecnico`
+exige una cuenta vinculada con esa capacidad; `/guia` vuelve al corpus turístico y un chat sin
+vínculo nunca recibe fuentes técnicas.
 
 ## 2. Arquitectura
 

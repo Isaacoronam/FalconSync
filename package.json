@@ -4,6 +4,9 @@
   "scripts": {
     "test:backend": "npm --prefix projects/backend test",
     "test:frontend": "npm --prefix projects/frontend run test -- --watch=false",
+    "seed": "npm --prefix projects/backend run seed",
+    "seed:assets": "npm --prefix projects/backend run seed:assets",
+    "seed:assets:verify": "npm --prefix projects/backend run seed:assets:verify",
     "seed:sync": "npm --prefix projects/backend run seed:sync",
     "seed:verify": "npm --prefix projects/backend run seed:verify",
     "publish:pois": "npm --prefix projects/backend run publish:pois",

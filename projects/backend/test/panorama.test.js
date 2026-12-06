@@ -240,15 +240,20 @@ describe('Visita 360°', () => {
     assert.equal(publicBefore.status, 200);
     assert.equal(publicBefore.body.data.length, 0);
 
-    const adminList = await request(app)
+    const historianList = await request(app)
       .get('/api/admin/panoramas')
       .set('Authorization', historianAuthorization);
-    assert.equal(adminList.status, 200);
-    assert.equal(adminList.body.data.length, 1);
+    assert.equal(historianList.status, 403);
+
+    const historianCannotApprove = await request(app)
+      .post(`/api/admin/panoramas/${panorama.id}/approve`)
+      .set('Authorization', historianAuthorization)
+      .set('If-Match', ifMatch(0));
+    assert.equal(historianCannotApprove.status, 403);
 
     const approved = await request(app)
       .post(`/api/admin/panoramas/${panorama.id}/approve`)
-      .set('Authorization', historianAuthorization)
+      .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(0));
     assert.equal(approved.status, 200, JSON.stringify(approved.body));
     assert.equal(approved.body.data.status, 'approved');
@@ -257,7 +262,7 @@ describe('Visita 360°', () => {
 
     const published = await request(app)
       .post(`/api/admin/panoramas/${panorama.id}/publish`)
-      .set('Authorization', historianAuthorization)
+      .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(1));
     assert.equal(published.status, 200, JSON.stringify(published.body));
     assert.equal(published.body.data.status, 'published');
@@ -318,11 +323,12 @@ describe('Visita 360°', () => {
     );
     assert.equal(forbiddenCreate.status, 403);
 
-    const adminCannotPublish = await request(app)
+    const archived = await request(app)
       .post(`/api/admin/panoramas/${panorama.id}/archive`)
       .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(2));
-    assert.equal(adminCannotPublish.status, 403);
+    assert.equal(archived.status, 200, JSON.stringify(archived.body));
+    assert.equal(archived.body.data.status, 'archived');
 
     const auditActions = await AuditLog.find({
       entityType: 'Panorama',
@@ -331,6 +337,7 @@ describe('Visita 360°', () => {
     assert.ok(auditActions.includes('panorama.created'));
     assert.ok(auditActions.includes('panorama.approved'));
     assert.ok(auditActions.includes('panorama.published'));
+    assert.ok(auditActions.includes('panorama.archived'));
   });
 
   it('rechaza archivos corruptos, imágenes no equirectangulares y demasiado pequeñas', async () => {
@@ -367,9 +374,7 @@ describe('Visita 360°', () => {
 
   it('bloquea la aprobación mientras falten derechos y permite completarlos', async () => {
     const admin = await createUser('admin@panorama.local', 'admin');
-    const historian = await createUser('historian@panorama.local', 'historian');
     const adminAuthorization = await authorizationFor(admin.email);
-    const historianAuthorization = await authorizationFor(historian.email);
     const location = await createLocation();
 
     const created = await createDraft(adminAuthorization, location.id, {
@@ -385,7 +390,7 @@ describe('Visita 360°', () => {
 
     const blocked = await request(app)
       .post(`/api/admin/panoramas/${panorama.id}/approve`)
-      .set('Authorization', historianAuthorization)
+      .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(0));
     assert.equal(blocked.status, 409);
     assert.equal(blocked.body.error.code, 'RIGHTS_INCOMPLETE');
@@ -407,7 +412,7 @@ describe('Visita 360°', () => {
 
     const approved = await request(app)
       .post(`/api/admin/panoramas/${panorama.id}/approve`)
-      .set('Authorization', historianAuthorization)
+      .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(1));
     assert.equal(approved.status, 200, JSON.stringify(approved.body));
     assert.equal(approved.body.data.status, 'approved');
@@ -456,13 +461,12 @@ describe('Visita 360°', () => {
     const historianDetail = await request(app)
       .get(`/api/admin/panoramas/${panorama.id}`)
       .set('Authorization', historianAuthorization);
-    assert.equal(historianDetail.status, 404);
+    assert.equal(historianDetail.status, 403);
 
     const historianList = await request(app)
       .get('/api/admin/panoramas')
       .set('Authorization', historianAuthorization);
-    assert.equal(historianList.status, 200);
-    assert.equal(historianList.body.data.length, 0);
+    assert.equal(historianList.status, 403);
 
     const adminDetail = await request(app)
       .get(`/api/admin/panoramas/${panorama.id}`)
@@ -479,16 +483,14 @@ describe('Visita 360°', () => {
 
   it('valida destinos de hotspots y solo permite enlaces internos', async () => {
     const admin = await createUser('admin@panorama.local', 'admin');
-    const historian = await createUser('historian@panorama.local', 'historian');
     const adminAuthorization = await authorizationFor(admin.email);
-    const historianAuthorization = await authorizationFor(historian.email);
     const location = await createLocation();
 
     const targetCreated = await createDraft(adminAuthorization, location.id, {
       title: 'Escena publicada',
     });
     const target = await approveAndPublish(
-      historianAuthorization,
+      adminAuthorization,
       targetCreated.body.data,
     );
 
@@ -576,7 +578,7 @@ describe('Visita 360°', () => {
     assert.equal(external.status, 422);
     assert.match(external.body.error.message, /rutas internas/);
 
-    const publishedSource = await approveAndPublish(historianAuthorization, {
+    const publishedSource = await approveAndPublish(adminAuthorization, {
       ...source,
       version: 1,
     });
@@ -589,14 +591,12 @@ describe('Visita 360°', () => {
 
   it('no sirve un derivado cuyo checksum no coincide', async () => {
     const admin = await createUser('admin@panorama.local', 'admin');
-    const historian = await createUser('historian@panorama.local', 'historian');
     const adminAuthorization = await authorizationFor(admin.email);
-    const historianAuthorization = await authorizationFor(historian.email);
     const location = await createLocation();
 
     const created = await createDraft(adminAuthorization, location.id);
     const published = await approveAndPublish(
-      historianAuthorization,
+      adminAuthorization,
       created.body.data,
     );
 
@@ -663,20 +663,18 @@ describe('Visita 360°', () => {
 
   it('archiva una escena y la retira de la API pública', async () => {
     const admin = await createUser('admin@panorama.local', 'admin');
-    const historian = await createUser('historian@panorama.local', 'historian');
     const adminAuthorization = await authorizationFor(admin.email);
-    const historianAuthorization = await authorizationFor(historian.email);
     const location = await createLocation();
 
     const created = await createDraft(adminAuthorization, location.id);
     const published = await approveAndPublish(
-      historianAuthorization,
+      adminAuthorization,
       created.body.data,
     );
 
     const archived = await request(app)
       .post(`/api/admin/panoramas/${published.id}/archive`)
-      .set('Authorization', historianAuthorization)
+      .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(published.version));
     assert.equal(archived.status, 200, JSON.stringify(archived.body));
     assert.equal(archived.body.data.status, 'archived');
@@ -696,7 +694,7 @@ describe('Visita 360°', () => {
 
     const again = await request(app)
       .post(`/api/admin/panoramas/${published.id}/archive`)
-      .set('Authorization', historianAuthorization)
+      .set('Authorization', adminAuthorization)
       .set('If-Match', ifMatch(archived.body.data.version));
     assert.equal(again.status, 409);
     assert.equal(again.body.error.code, 'INVALID_STATUS_TRANSITION');

@@ -18,6 +18,7 @@ import conservationRoutes from './api/conservation/conservationRoutes.js';
 import evidenceRoutes from './api/evidence/evidenceRoutes.js';
 import locationRoutes from './api/locations/locationRoutes.js';
 import panoramaRoutes from './api/panoramas/panoramaRoutes.js';
+import realtimeRoutes from './api/realtime/realtimeRoutes.js';
 import sourceRoutes from './api/sources/sourceRoutes.js';
 import uploadsRoutes from './api/uploads/uploadsRoutes.js';
 import profileRoutes from './api/users/profileRoutes.js';
@@ -70,6 +71,7 @@ export function createApp() {
   app.use('/api/locations', locationRoutes);
   app.use('/api/panoramas', panoramaRoutes);
   app.use('/api/profile', profileRoutes);
+  app.use('/api/realtime', realtimeRoutes);
   app.use('/api/sources', sourceRoutes);
 
   app.use(notFoundHandler);

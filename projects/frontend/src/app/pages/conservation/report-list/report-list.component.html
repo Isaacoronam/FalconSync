@@ -27,7 +27,7 @@
         <div>
           <h2 id="report-create-title">Nuevo reporte</h2>
           <p class="conservation-panel__hint">
-            Describe el daño con suficiente detalle. La evidencia se puede adjuntar después.
+            Describe el daño con suficiente detalle. Puedes adjuntar hasta 10 imágenes o PDF.
           </p>
         </div>
       </div>
@@ -69,8 +69,7 @@
               </select>
               @if (assets().length === 0) {
                 <small>
-                  No hay activos activos. Un inspector debe crearlos desde la consola de
-                  inspecciones.
+                  No se pudo cargar el inventario de activos. Recarga la página antes de reportar.
                 </small>
               }
             </div>
@@ -103,24 +102,43 @@
             <label for="report-captured-at">Fecha de captura (opcional)</label>
             <input id="report-captured-at" type="datetime-local" formControlName="capturedAt" />
           </div>
-          <div class="conservation-field">
-            <label for="report-latitude">Latitud (opcional)</label>
-            <input id="report-latitude" type="number" step="any" formControlName="latitude" />
-          </div>
-          <div class="conservation-field">
-            <label for="report-longitude">Longitud (opcional)</label>
-            <input id="report-longitude" type="number" step="any" formControlName="longitude" />
-          </div>
-          <div class="conservation-field">
-            <label for="report-accuracy">Precisión en metros (opcional)</label>
-            <input
-              id="report-accuracy"
-              type="number"
-              min="0"
-              max="10000"
-              formControlName="accuracyMeters"
-            />
-          </div>
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-files">Evidencia del problema (opcional)</label>
+          <input
+            id="report-files"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            [disabled]="submitting()"
+            (change)="onFilesSelected($event)"
+          />
+          <small>
+            Hasta 10 archivos de 10 MB. Se admiten fotos de grietas, daños o documentos PDF.
+          </small>
+
+          @if (fileError()) {
+            <p class="conservation-alert" role="alert">{{ fileError() }}</p>
+          }
+
+          @if (selectedFiles().length > 0) {
+            <ul class="conservation-file-list">
+              @for (file of selectedFiles(); track file.name + file.size; let index = $index) {
+                <li>
+                  <span>{{ file.name }}</span>
+                  <button
+                    class="button button--ghost button--small"
+                    type="button"
+                    [disabled]="submitting()"
+                    (click)="removeFile(index)"
+                  >
+                    Quitar
+                  </button>
+                </li>
+              }
+            </ul>
+          }
         </div>
 
         <div class="conservation-actions">
@@ -207,4 +225,115 @@
       }
     }
   </section>
+
+  @if (auth.canDeleteReports()) {
+    <section class="conservation-panel" aria-labelledby="report-moderation-title">
+      <div class="conservation-panel__header">
+        <div>
+          <h2 id="report-moderation-title">Moderación de reportes</h2>
+          <p class="conservation-panel__hint">
+            Elimina con motivo o restaura reportes desde la papelera. La operación queda auditada.
+          </p>
+        </div>
+        <div class="conservation-actions">
+          <button
+            class="button button--ghost button--small"
+            type="button"
+            [disabled]="!adminDeleted()"
+            (click)="loadAdminReports(false)"
+          >
+            Activos
+          </button>
+          <button
+            class="button button--ghost button--small"
+            type="button"
+            [disabled]="adminDeleted()"
+            (click)="loadAdminReports(true)"
+          >
+            Papelera
+          </button>
+        </div>
+      </div>
+
+      @if (adminError()) {
+        <div class="conservation-alert" role="alert">
+          <p>{{ adminError() }}</p>
+        </div>
+      }
+
+      @if (adminNotice()) {
+        <p class="conservation-success" role="status">{{ adminNotice() }}</p>
+      }
+
+      @if (!adminDeleted()) {
+        <form [formGroup]="moderationForm">
+          <div class="conservation-field">
+            <label for="report-deletion-reason">Motivo de eliminación</label>
+            <input
+              id="report-deletion-reason"
+              maxlength="500"
+              formControlName="reason"
+              placeholder="Motivo que quedará en la auditoría"
+            />
+          </div>
+        </form>
+      }
+
+      @if (adminLoading()) {
+        <app-page-skeleton variant="list" label="Cargando reportes…" [rows]="4" />
+      } @else if (adminReports().length === 0) {
+        <div class="conservation-empty">
+          <p>{{ adminDeleted() ? 'La papelera está vacía.' : 'No hay reportes para moderar.' }}</p>
+        </div>
+      } @else {
+        <ul class="conservation-card-list">
+          @for (report of adminReports(); track report.id) {
+            <li class="conservation-card">
+              <div class="conservation-card__header">
+                <div>
+                  <h3 class="conservation-card__title">{{ targetLabel(report) }}</h3>
+                  <p class="conservation-card__meta">
+                    {{ shortId(report.id) }} · {{ categoryLabels[report.category] }} ·
+                    {{ stateLabels[report.state] }} ·
+                    {{ report.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                </div>
+                <span [class]="stateClass(report.state)">
+                  {{ stateLabels[report.state] }}
+                </span>
+              </div>
+
+              @if (report.deletionReason) {
+                <p class="conservation-card__meta">
+                  <strong>Motivo:</strong> {{ report.deletionReason }}
+                </p>
+              }
+
+              <div class="conservation-actions">
+                @if (report.deletedAt) {
+                  <button
+                    class="button button--primary button--small"
+                    type="button"
+                    [disabled]="adminBusy() === report.id"
+                    (click)="restoreReport(report)"
+                  >
+                    {{ adminBusy() === report.id ? 'Restaurando…' : 'Restaurar' }}
+                  </button>
+                } @else {
+                  <button
+                    class="button button--ghost button--small"
+                    type="button"
+                    [disabled]="adminBusy() === report.id"
+                    (click)="deleteReport(report)"
+                  >
+                    {{ adminBusy() === report.id ? 'Eliminando…' : 'Eliminar' }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
 </section>

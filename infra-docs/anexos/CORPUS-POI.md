@@ -122,6 +122,10 @@ complementa —sin borrar— el contenido anterior de `seedLocations.js`. El cor
 desde ese archivo con `npm run rag:generate-poi` y sustituye a `S-021` en la ingesta E2E. Las
 fichas públicas muestran `whatIs`, historia, detalles, visita, fuentes y fecha de revisión.
 
+La clasificación de la tabla §2 se aplica además a `Location.patrimonialStatus` desde
+`seeders/seedLocations.js`; los 10 POI con valor patrimonial verificable o pendiente se enlazan
+a un `HeritageAsset` primario con `npm run seed:assets`.
+
 ### Correcciones aplicadas respecto de la tabla §2
 
 - **Arco de la Federación:** obra de 1920, demolida en 1953 y reconstruida; las fuentes difieren

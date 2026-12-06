@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import {
   adminGuard,
   authGuard,
-  curatorGuard,
   evidenceContributorGuard,
   guestGuard,
   inspectorGuard,
@@ -344,27 +343,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/conservation/inspection-detail/inspection-detail.component').then(
         (module) => module.InspectionDetailComponent,
-      ),
-  },
-  {
-    path: 'curaduria/panoramas',
-    pathMatch: 'full',
-    title: 'Curaduría de panoramas | FALCONSYNC',
-    canActivate: [authGuard, curatorGuard],
-    data: { mode: 'curate' },
-    loadComponent: () =>
-      import('./pages/admin/panoramas/admin-panorama-list.component').then(
-        (module) => module.AdminPanoramaListComponent,
-      ),
-  },
-  {
-    path: 'curaduria/panoramas/:id',
-    title: 'Revisión del panorama | FALCONSYNC',
-    canActivate: [authGuard, curatorGuard],
-    data: { mode: 'curate' },
-    loadComponent: () =>
-      import('./pages/admin/panoramas/admin-panorama-detail.component').then(
-        (module) => module.AdminPanoramaDetailComponent,
       ),
   },
   {
