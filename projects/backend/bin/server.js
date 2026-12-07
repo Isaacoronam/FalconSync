@@ -126,6 +126,10 @@ async function startServer() {
       process.exit(0);
     });
 
+    // Cierra keep-alive ociosos de inmediato y fuerza el resto tras 5 s para
+    // que un reinicio no deje el puerto ocupado.
+    server.closeIdleConnections?.();
+    setTimeout(() => server.closeAllConnections?.(), 5000).unref();
     setTimeout(() => process.exit(1), 10000).unref();
   };
 

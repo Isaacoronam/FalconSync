@@ -9,7 +9,7 @@
     "node": ">=26.13.0"
   },
   "scripts": {
-    "dev": "node --watch bin/server.js",
+    "dev": "node --watch-path=./api --watch-path=./bin --watch-path=./databases --watch-path=./helpers --watch-path=./microservices --watch-path=./middlewares --watch-path=./seeders --watch-path=./scripts --watch-path=./index.js --watch-kill-signal=SIGKILL bin/server.js",
     "start": "node bin/server.js",
     "seed": "node seeders/seedLocations.js",
     "seed:assets": "node seeders/seedHeritageAssets.js",

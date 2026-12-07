@@ -100,7 +100,10 @@ Reglas:
 **Regla:** la aplicación en desarrollo y todas las suites apuntan al replica set de `27018`
 (`MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`). `27017`
 pertenece al servicio de Windows `MongoDB`, ajeno a FalconSync, y no se usa para la app ni
-para las pruebas. La guía exige corpus elegible en esa misma base:
+para las pruebas. Desde el 2026-12-06 está detenido y en inicio manual; sus datos no se
+borraron. La instancia local de uso se levanta con `npm start` (sin watcher); `npm run dev`
+vigila solo el código fuente y no reinicia la API por cambios en `node_modules`, `uploads`
+o `logs`. La guía exige corpus elegible en esa misma base:
 `RAG_TOURIST_ENABLED=true` sin corpus deja `tourist.available=false` y la interfaz muestra
 «Chivito en preparación».
 
@@ -126,7 +129,7 @@ propio seed limpio y pasan sin desviaciones.
 
 | Entorno | Topología | Regla |
 |---|---|---|
-| Local | Un único replica set de un nodo en `27018`; `27017` no se usa para FalconSync | La app y todas las suites usan una sola URI, la del replica set. |
+| Local | Un único replica set de un nodo en `27018`; `27017` no se usa para FalconSync (servicio detenido y en inicio manual desde el 2026-12-06) | La app y todas las suites usan una sola URI, la del replica set. |
 | CI | Un `mongod` con `--replSet falconsyncTest` publicado en `27017` y `27018` | Son dos puertos del mismo proceso, no dos bases. |
 | Staging / Producción | Un cluster (Atlas o replica set de 3 nodos) con TLS y autenticación | Una URI y una base `db_prj14_falconsync` (solicitada; el catálogo aún dice `db_prj14_coro360`); sin dos instancias independientes ni `127.0.0.1`. |
 

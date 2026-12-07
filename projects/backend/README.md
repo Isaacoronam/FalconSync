@@ -60,11 +60,14 @@ cp .env.example .env
 # Completar JWT_ACCESS_SECRET, JWT_REFRESH_SECRET y ADMIN_* en .env
 npm run seed
 npm run create-admin
-npm run dev
+npm start
 ```
 
 En Windows, crear `.env` manualmente a partir de `.env.example` si `cp` no está disponible.
 Los secretos JWT deben tener al menos 32 caracteres y no deben reutilizarse.
+
+Para una instancia estable usa `npm start` (sin watcher). `npm run dev` recarga solo los
+cambios del código fuente; ya no vigila `node_modules`, `uploads` ni `logs`.
 
 La API queda en `http://localhost:3000`.
 
@@ -75,8 +78,8 @@ arranque incluye el PID de la instancia que queda escuchando.
 ## Comandos
 
 ```bash
-npm run dev          # servidor con recarga
-npm start            # servidor normal
+npm run dev          # recarga solo código fuente (api, bin, databases, helpers, microservices, middlewares, seeders, scripts, index.js)
+npm start            # servidor estable, sin watcher
 npm run seed         # inserta los POI ausentes (25 publicados) y aplica patrimonialStatus
 npm run seed:assets  # crea los 10 activos patrimoniales enlazados a sus POI
 npm run seed:assets:verify # comprueba activos, geometría y enlace al POI

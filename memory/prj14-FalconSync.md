@@ -186,3 +186,10 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
 - `/api/health` expone readiness real: 200 `ok` con base y 503 `degraded` sin base.
 - Verificación en vivo: se detuvo `27018` con la API en marcha, `/api/locations` respondió 503 en 5,5 ms y el proceso siguió vivo; al reiniciar `27018`, `/api/health` volvió a 200 y `/api/locations` a 200 sin reiniciar la API.
 - Queda pendiente, por permisos de administrador, detener el servicio de Windows `27017`.
+## 2026-12-06 — Instancia estable, Chivito verificado y servicio 27017 detenido
+
+- Se eliminaron dos stacks duplicados de `npm run dev` y la causa de los reinicios: `node --watch` vigilaba `node_modules` y cortaba la API al cargar el modelo de Chivito.
+- `npm run dev` ahora vigila solo código fuente y usa `--watch-kill-signal=SIGKILL`; la instancia local estable se levanta con `npm start`.
+- Chivito respondió con citas en 16,7 s y la API siguió en el mismo proceso; el mapa y los POI responden 200 a través de la SPA.
+- El servicio de Windows `MongoDB` de `27017` quedó **detenido y en inicio manual**; sus datos se conservan y FalconSync sigue en `27018`.
+- Verificación: 26 POI, 23 panoramas, 10 activos, 21 fuentes, 594 fragmentos, `tourist.available=true` y API `health=200`.

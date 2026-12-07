@@ -137,7 +137,8 @@ Al volver MongoDB, Mongoose reconecta sin reiniciar la API. Si la API arranca si
 reintenta la conexión con retroceso de 2 s a 30 s.
 
 El puerto `27017` pertenece al servicio de Windows `MongoDB`, que no forma parte de
-FalconSync: la aplicación y todas las suites usan `27018`. Más detalles en
+FalconSync: la aplicación y todas las suites usan `27018`. Desde el 2026-12-06 el servicio
+está detenido y en inicio manual; sus datos se conservan. Más detalles en
 [`memory/error_solutions.md`](./memory/error_solutions.md).
 
 ## Instalación rápida
@@ -169,7 +170,7 @@ Crea un archivo `.env` dentro de `projects/backend/` con la estructura del ejemp
 NODE_ENV=development
 PORT=3000
 # Desarrollo completo: replica set de un nodo en 27018.
-# 27017 no forma parte de FalconSync.
+# 27017 no forma parte de FalconSync; está detenido y en inicio manual.
 MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest
 CORS_ORIGIN=http://localhost:4200
 TRUST_PROXY=false
