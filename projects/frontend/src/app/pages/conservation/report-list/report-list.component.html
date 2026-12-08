@@ -1,0 +1,339 @@
+<section class="conservation-page" aria-labelledby="reports-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Conservación</p>
+      <h1 id="reports-title" class="conservation-title">Mis reportes</h1>
+      <p class="conservation-lead">
+        @if (auth.canCreateReport()) {
+          Registra daños observados en un punto de interés o activo patrimonial y sigue su triaje,
+          inspección e intervención. Solo tú y el equipo asignado pueden consultar el detalle.
+        } @else {
+          Consulta los reportes que hayas enviado y sigue su estado. La creación de nuevos reportes
+          está reservada al personal autorizado.
+        }
+      </p>
+    </div>
+
+    @if (auth.canInspect()) {
+      <div class="conservation-actions">
+        <a class="button button--ghost" routerLink="/inspecciones">Ir a inspecciones</a>
+      </div>
+    }
+  </header>
+
+  @if (auth.canCreateReport()) {
+    <section class="conservation-panel" aria-labelledby="report-create-title">
+      <div class="conservation-panel__header">
+        <div>
+          <h2 id="report-create-title">Nuevo reporte</h2>
+          <p class="conservation-panel__hint">
+            Describe el daño con suficiente detalle. Puedes adjuntar hasta 10 imágenes o PDF.
+          </p>
+        </div>
+      </div>
+
+      @if (formError()) {
+        <div class="conservation-alert" role="alert">
+          <p>{{ formError() }}</p>
+        </div>
+      }
+
+      <form class="conservation-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="conservation-form conservation-form--inline">
+          <div class="conservation-field">
+            <label for="report-target-type">¿Sobre qué reportas?</label>
+            <select id="report-target-type" formControlName="targetType">
+              <option value="location">Punto de interés</option>
+              <option value="asset">Activo patrimonial</option>
+            </select>
+          </div>
+
+          @if (form.controls.targetType.value === 'location') {
+            <div class="conservation-field">
+              <label for="report-location">Punto de interés</label>
+              <select id="report-location" formControlName="locationId">
+                <option value="">Selecciona un lugar</option>
+                @for (location of locations(); track location.id) {
+                  <option [value]="location.id">{{ location.title }}</option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="conservation-field">
+              <label for="report-asset">Activo patrimonial</label>
+              <select id="report-asset" formControlName="assetId">
+                <option value="">Selecciona un activo</option>
+                @for (asset of assets(); track asset.id) {
+                  <option [value]="asset.id">{{ asset.name }} ({{ asset.code }})</option>
+                }
+              </select>
+              @if (assets().length === 0) {
+                <small>
+                  No se pudo cargar el inventario de activos. Recarga la página antes de reportar.
+                </small>
+              }
+            </div>
+          }
+
+          <div class="conservation-field">
+            <label for="report-category">Categoría del daño</label>
+            <select id="report-category" formControlName="category">
+              @for (category of categories; track category) {
+                <option [value]="category">{{ categoryLabels[category] }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-description">Descripción</label>
+          <textarea
+            id="report-description"
+            formControlName="description"
+            rows="4"
+            maxlength="2000"
+            placeholder="Ejemplo: humedad ascendente y pérdida de revoque en la fachada norte."
+          ></textarea>
+          <small>Entre 10 y 2000 caracteres.</small>
+        </div>
+
+        <div class="conservation-form conservation-form--inline">
+          <div class="conservation-field">
+            <label for="report-captured-at">Fecha de captura (opcional)</label>
+            <input id="report-captured-at" type="datetime-local" formControlName="capturedAt" />
+          </div>
+        </div>
+
+        <div class="conservation-field">
+          <label for="report-files">Evidencia del problema (opcional)</label>
+          <input
+            id="report-files"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            [disabled]="submitting()"
+            (change)="onFilesSelected($event)"
+          />
+          <small>
+            Hasta 10 archivos de 10 MB. Se admiten fotos de grietas, daños o documentos PDF.
+          </small>
+
+          @if (fileError()) {
+            <p class="conservation-alert" role="alert">{{ fileError() }}</p>
+          }
+
+          @if (selectedFiles().length > 0) {
+            <ul class="conservation-file-list">
+              @for (file of selectedFiles(); track file.name + file.size; let index = $index) {
+                <li>
+                  <span>{{ file.name }}</span>
+                  <button
+                    class="button button--ghost button--small"
+                    type="button"
+                    [disabled]="submitting()"
+                    (click)="removeFile(index)"
+                  >
+                    Quitar
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="conservation-actions">
+          <button class="button button--primary" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Enviando…' : 'Crear reporte' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  } @else {
+    <section class="conservation-panel" aria-label="Permisos de reportes">
+      <p class="conservation-panel__hint">
+        Tu cuenta puede consultar reportes existentes, pero no crear nuevos. La creación está
+        reservada al personal autorizado.
+      </p>
+    </section>
+  }
+
+  <section class="conservation-panel" aria-labelledby="report-list-title">
+    <div class="conservation-panel__header">
+      <div>
+        <h2 id="report-list-title">Historial</h2>
+        <p class="conservation-panel__hint">
+          {{ reports().length }} reporte(s) cargado(s) en esta vista.
+        </p>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="conservation-alert" role="alert">
+        <p>{{ error() }}</p>
+        <button class="button button--ghost button--small" type="button" (click)="loadReports(1)">
+          Reintentar
+        </button>
+      </div>
+    }
+
+    @if (loading() && reports().length === 0) {
+      <app-page-skeleton variant="cards" label="Cargando tus reportes…" [rows]="4" />
+    } @else if (reports().length === 0) {
+      <div class="conservation-empty">
+        <p>Aún no tienes reportes.</p>
+        @if (auth.canCreateReport()) {
+          <p>Usa el formulario de arriba para registrar el primero.</p>
+        }
+      </div>
+    } @else {
+      <ul class="conservation-card-list">
+        @for (report of reports(); track report.id) {
+          <li class="conservation-card">
+            <div class="conservation-card__header">
+              <div>
+                <h3 class="conservation-card__title">{{ targetLabel(report) }}</h3>
+                <p class="conservation-card__meta">
+                  {{ categoryLabels[report.category] }} ·
+                  {{ report.sourceChannel === 'telegram' ? 'Telegram' : 'Web' }} ·
+                  {{ report.capturedAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                  {{ report.evidenceIds.length }} evidencia(s)
+                </p>
+              </div>
+              <span [class]="stateClass(report.state)">
+                {{ stateLabels[report.state] }}
+              </span>
+            </div>
+            <p class="conservation-card__body">{{ report.description }}</p>
+            <div class="conservation-actions">
+              <a class="button button--ghost button--small" [routerLink]="['/reportes', report.id]">
+                Ver detalle
+              </a>
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (hasMore()) {
+        <button
+          class="button button--ghost conservation-load-more"
+          type="button"
+          [disabled]="loading()"
+          (click)="loadReports(page() + 1)"
+        >
+          {{ loading() ? 'Cargando…' : 'Cargar más' }}
+        </button>
+      }
+    }
+  </section>
+
+  @if (auth.canDeleteReports()) {
+    <section class="conservation-panel" aria-labelledby="report-moderation-title">
+      <div class="conservation-panel__header">
+        <div>
+          <h2 id="report-moderation-title">Moderación de reportes</h2>
+          <p class="conservation-panel__hint">
+            Elimina con motivo o restaura reportes desde la papelera. La operación queda auditada.
+          </p>
+        </div>
+        <div class="conservation-actions">
+          <button
+            class="button button--ghost button--small"
+            type="button"
+            [disabled]="!adminDeleted()"
+            (click)="loadAdminReports(false)"
+          >
+            Activos
+          </button>
+          <button
+            class="button button--ghost button--small"
+            type="button"
+            [disabled]="adminDeleted()"
+            (click)="loadAdminReports(true)"
+          >
+            Papelera
+          </button>
+        </div>
+      </div>
+
+      @if (adminError()) {
+        <div class="conservation-alert" role="alert">
+          <p>{{ adminError() }}</p>
+        </div>
+      }
+
+      @if (adminNotice()) {
+        <p class="conservation-success" role="status">{{ adminNotice() }}</p>
+      }
+
+      @if (!adminDeleted()) {
+        <form [formGroup]="moderationForm">
+          <div class="conservation-field">
+            <label for="report-deletion-reason">Motivo de eliminación</label>
+            <input
+              id="report-deletion-reason"
+              maxlength="500"
+              formControlName="reason"
+              placeholder="Motivo que quedará en la auditoría"
+            />
+          </div>
+        </form>
+      }
+
+      @if (adminLoading()) {
+        <app-page-skeleton variant="list" label="Cargando reportes…" [rows]="4" />
+      } @else if (adminReports().length === 0) {
+        <div class="conservation-empty">
+          <p>{{ adminDeleted() ? 'La papelera está vacía.' : 'No hay reportes para moderar.' }}</p>
+        </div>
+      } @else {
+        <ul class="conservation-card-list">
+          @for (report of adminReports(); track report.id) {
+            <li class="conservation-card">
+              <div class="conservation-card__header">
+                <div>
+                  <h3 class="conservation-card__title">{{ targetLabel(report) }}</h3>
+                  <p class="conservation-card__meta">
+                    {{ shortId(report.id) }} · {{ categoryLabels[report.category] }} ·
+                    {{ stateLabels[report.state] }} ·
+                    {{ report.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                </div>
+                <span [class]="stateClass(report.state)">
+                  {{ stateLabels[report.state] }}
+                </span>
+              </div>
+
+              @if (report.deletionReason) {
+                <p class="conservation-card__meta">
+                  <strong>Motivo:</strong> {{ report.deletionReason }}
+                </p>
+              }
+
+              <div class="conservation-actions">
+                @if (report.deletedAt) {
+                  <button
+                    class="button button--primary button--small"
+                    type="button"
+                    [disabled]="adminBusy() === report.id"
+                    (click)="restoreReport(report)"
+                  >
+                    {{ adminBusy() === report.id ? 'Restaurando…' : 'Restaurar' }}
+                  </button>
+                } @else {
+                  <button
+                    class="button button--ghost button--small"
+                    type="button"
+                    [disabled]="adminBusy() === report.id"
+                    (click)="deleteReport(report)"
+                  >
+                    {{ adminBusy() === report.id ? 'Eliminando…' : 'Eliminar' }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</section>

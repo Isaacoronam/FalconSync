@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.content-tabs {
+  display: flex;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.content-tab {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.content-tab:hover {
+  color: var(--ink);
+}
+
+.content-tab--active {
+  border-bottom-color: var(--terracotta);
+  color: var(--terracotta-dark);
+}
+
+.content-tab:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+.report-create {
+  margin-top: 1rem;
+}
+
+.report-create .conservation-form {
+  margin-top: 0.75rem;
+}
