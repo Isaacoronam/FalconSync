@@ -148,10 +148,28 @@ export interface Report {
   rejectionReason?: string;
   inspectionId?: string | null;
   evidenceIds: string[];
+  deletedAt?: string | null;
+  deletionReason?: string;
   version: number;
   createdAt: string;
   updatedAt: string;
   history?: ConservationHistoryEvent[];
+}
+
+/** Proyección de moderación: el admin solo recibe metadatos del reporte. */
+export interface AdminReport {
+  id: string;
+  heritageAssetId?: string | null;
+  locationId?: string | null;
+  category: DamageCategory;
+  state: ReportState;
+  sourceChannel?: 'web' | 'telegram';
+  inspectionId?: string | null;
+  deletedAt?: string | null;
+  deletionReason?: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const EVIDENCE_CONTRIBUTION_MAX = 10;
@@ -283,6 +301,11 @@ export interface CreateReportPayload {
   accuracyMeters?: number;
 }
 
+export interface AdminReportListResponse {
+  data: AdminReport[];
+  meta: ConservationListMeta;
+}
+
 export interface TriageReportPayload {
   decision?: 'accept' | 'reject' | 'close';
   reason?: string;
@@ -330,18 +353,4 @@ export interface ProposeInterventionPayload {
 export interface TransitionInterventionPayload {
   action: 'approve' | 'reject' | 'start' | 'complete' | 'verify';
   reason?: string;
-}
-
-export interface CreateAssetPayload {
-  code: string;
-  name: string;
-  type: HeritageAssetType;
-  status: 'active';
-  locationId?: string;
-  geometry: {
-    type: 'Point';
-    coordinates: [number, number];
-  };
-  address?: string;
-  description?: string;
 }

@@ -5,9 +5,10 @@ import { after, before, beforeEach, describe, it } from "node:test";
 process.env.NODE_ENV = "test";
 process.env.MONGODB_URI =
   process.env.MONGODB_URI_TEST ??
-  "mongodb://127.0.0.1:27017/falconsync_seed_test";
+  "mongodb://127.0.0.1:27018/falconsync_seed_test?replicaSet=falconsyncTest";
 
 const {
+  COORDINATE_ADJUSTMENTS,
   seedLocations,
   syncLocations,
   syncEditorialContent,
@@ -108,6 +109,45 @@ describe("Seed de POI", () => {
       unchangedCathedral.historicalStory,
       locations.find((location) => location.slug === "catedral-de-coro")
         .historicalStory,
+    );
+  });
+
+  it("acepta los ajustes de coordenadas documentados y alerta de cualquier otra desviación", async () => {
+    await seedLocations();
+
+    for (const [slug, adjustment] of COORDINATE_ADJUSTMENTS) {
+      await Location.updateOne(
+        { slug },
+        {
+          $set: {
+            location: { type: "Point", coordinates: adjustment.coordinates },
+          },
+        },
+      );
+    }
+
+    const accepted = await verifyLocations();
+
+    assert.equal(accepted.ok, true);
+    assert.deepEqual(accepted.issues, []);
+
+    await Location.updateOne(
+      { slug: "catedral-de-coro" },
+      {
+        $set: {
+          location: {
+            type: "Point",
+            coordinates: [-69.7, 11.45],
+          },
+        },
+      },
+    );
+
+    const rejected = await verifyLocations();
+
+    assert.equal(rejected.ok, false);
+    assert.ok(
+      rejected.issues.some((issue) => issue.includes("catedral-de-coro")),
     );
   });
 

@@ -10,9 +10,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { PageSkeletonComponent } from '../../../components/ui/page-skeleton/page-skeleton.component';
 import {
   DAMAGE_CATEGORIES,
+  AdminReport,
   DamageCategory,
   HeritageAsset,
   Report,
@@ -20,12 +22,18 @@ import {
 import { FalconLocation } from '../../../models/location.model';
 import { AuthService } from '../../../services/auth.service';
 import { ConservationApiService } from '../../../services/conservation-api.service';
+import { EvidenceApiService } from '../../../services/evidence-api.service';
 import { LocationApiService } from '../../../services/location-api.service';
 import { apiErrorMessage } from '../../../services/utils/api-error';
 import {
   DAMAGE_CATEGORY_LABELS,
   REPORT_STATE_LABELS,
+  shortId,
 } from '../../../services/utils/conservation-labels';
+
+const MAX_FILES = 10;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_FILE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
 @Component({
   selector: 'app-report-list',
@@ -36,6 +44,7 @@ import {
 })
 export class ReportListComponent implements OnInit {
   private readonly conservationApi = inject(ConservationApiService);
+  private readonly evidenceApi = inject(EvidenceApiService);
   private readonly locationApi = inject(LocationApiService);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -45,6 +54,7 @@ export class ReportListComponent implements OnInit {
   protected readonly categories = DAMAGE_CATEGORIES;
   protected readonly categoryLabels = DAMAGE_CATEGORY_LABELS;
   protected readonly stateLabels = REPORT_STATE_LABELS;
+  protected readonly shortId = shortId;
 
   protected readonly reports = signal<Report[]>([]);
   protected readonly locations = signal<FalconLocation[]>([]);
@@ -53,8 +63,17 @@ export class ReportListComponent implements OnInit {
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
+  protected readonly fileError = signal<string | null>(null);
+  protected readonly selectedFiles = signal<File[]>([]);
   protected readonly hasMore = signal(false);
   protected readonly page = signal(1);
+
+  protected readonly adminReports = signal<AdminReport[]>([]);
+  protected readonly adminDeleted = signal(false);
+  protected readonly adminLoading = signal(false);
+  protected readonly adminError = signal<string | null>(null);
+  protected readonly adminNotice = signal<string | null>(null);
+  protected readonly adminBusy = signal<string | null>(null);
 
   protected readonly form = this.formBuilder.group({
     targetType: ['location'],
@@ -63,14 +82,19 @@ export class ReportListComponent implements OnInit {
     category: ['cracks' as DamageCategory],
     description: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]],
     capturedAt: [''],
-    latitude: [''],
-    longitude: [''],
-    accuracyMeters: [''],
+  });
+
+  protected readonly moderationForm = this.formBuilder.group({
+    reason: [''],
   });
 
   ngOnInit(): void {
     this.loadReports(1);
     this.loadOptions();
+
+    if (this.auth.canDeleteReports()) {
+      this.loadAdminReports(false);
+    }
   }
 
   protected loadReports(page: number): void {
@@ -96,7 +120,7 @@ export class ReportListComponent implements OnInit {
       });
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     if (!this.auth.canCreateReport()) {
       this.formError.set('Tu cuenta no tiene permiso para crear reportes.');
       return;
@@ -120,39 +144,148 @@ export class ReportListComponent implements OnInit {
       return;
     }
 
-    if (Boolean(values.latitude) !== Boolean(values.longitude)) {
-      this.formError.set('Envía latitud y longitud juntas o deja ambas vacías.');
-      return;
-    }
-
     this.submitting.set(true);
     this.formError.set(null);
 
-    const latitude = values.latitude ? Number(values.latitude) : undefined;
-    const longitude = values.longitude ? Number(values.longitude) : undefined;
+    try {
+      const response = await firstValueFrom(
+        this.conservationApi.createReport({
+          locationId: values.targetType === 'location' ? values.locationId : undefined,
+          heritageAssetId: values.targetType === 'asset' ? values.assetId : undefined,
+          category: values.category,
+          description: values.description.trim(),
+          capturedAt: values.capturedAt ? new Date(values.capturedAt).toISOString() : undefined,
+        }),
+      );
+
+      const failedFiles: string[] = [];
+
+      for (const file of this.selectedFiles()) {
+        try {
+          await firstValueFrom(
+            this.evidenceApi.upload({
+              ownerType: 'Report',
+              ownerId: response.data.id,
+              purpose: 'Evidencia adjunta al crear el reporte',
+              file,
+            }),
+          );
+        } catch {
+          failedFiles.push(file.name);
+        }
+      }
+
+      this.submitting.set(false);
+      this.selectedFiles.set([]);
+      void this.router.navigate(['/reportes', response.data.id], {
+        queryParams: failedFiles.length ? { evidencia: 'parcial' } : {},
+      });
+    } catch (error: unknown) {
+      this.submitting.set(false);
+      this.formError.set(apiErrorMessage(error, 'No se pudo crear el reporte.'));
+    }
+  }
+
+  protected onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    this.selectedFiles.set([]);
+    this.fileError.set(null);
+
+    if (files.length > MAX_FILES) {
+      this.fileError.set(`Puedes adjuntar como máximo ${MAX_FILES} archivos.`);
+      return;
+    }
+
+    const invalidType = files.find((file) => !ALLOWED_FILE_TYPES.has(file.type));
+
+    if (invalidType) {
+      this.fileError.set(`${invalidType.name}: solo se admiten imágenes JPEG, PNG, WebP o PDF.`);
+      return;
+    }
+
+    const tooLarge = files.find((file) => file.size > MAX_FILE_BYTES);
+
+    if (tooLarge) {
+      this.fileError.set(`${tooLarge.name} supera el máximo de 10 MB.`);
+      return;
+    }
+
+    this.selectedFiles.set(files);
+  }
+
+  protected removeFile(index: number): void {
+    this.selectedFiles.update((files) => files.filter((_, position) => position !== index));
+  }
+
+  protected loadAdminReports(deleted: boolean): void {
+    this.adminDeleted.set(deleted);
+    this.adminLoading.set(true);
+    this.adminError.set(null);
+    this.adminNotice.set(null);
 
     this.conservationApi
-      .createReport({
-        locationId: values.targetType === 'location' ? values.locationId : undefined,
-        heritageAssetId: values.targetType === 'asset' ? values.assetId : undefined,
-        category: values.category,
-        description: values.description.trim(),
-        capturedAt: values.capturedAt ? new Date(values.capturedAt).toISOString() : undefined,
-        gps:
-          latitude !== undefined && longitude !== undefined
-            ? { type: 'Point', coordinates: [longitude, latitude] }
-            : undefined,
-        accuracyMeters: values.accuracyMeters ? Number(values.accuracyMeters) : undefined,
-      })
+      .listAdminReports(deleted, 1, 50)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          this.submitting.set(false);
-          void this.router.navigate(['/reportes', response.data.id]);
+          this.adminReports.set(response.data);
+          this.adminLoading.set(false);
         },
         error: (error: unknown) => {
-          this.submitting.set(false);
-          this.formError.set(apiErrorMessage(error, 'No se pudo crear el reporte.'));
+          this.adminReports.set([]);
+          this.adminError.set(apiErrorMessage(error, 'No se pudo cargar la moderación.'));
+          this.adminLoading.set(false);
+        },
+      });
+  }
+
+  protected deleteReport(report: AdminReport): void {
+    const reason = this.moderationForm.controls.reason.value.trim();
+
+    if (reason.length < 5) {
+      this.adminError.set('Indica un motivo de eliminación de al menos 5 caracteres.');
+      return;
+    }
+
+    this.adminBusy.set(report.id);
+    this.adminError.set(null);
+    this.adminNotice.set(null);
+
+    this.conservationApi
+      .deleteReport(report.id, report.version, reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.adminBusy.set(null);
+          this.adminNotice.set('Reporte eliminado. Puedes restaurarlo desde la papelera.');
+          this.loadAdminReports(false);
+        },
+        error: (error: unknown) => {
+          this.adminBusy.set(null);
+          this.adminError.set(apiErrorMessage(error, 'No se pudo eliminar el reporte.'));
+        },
+      });
+  }
+
+  protected restoreReport(report: AdminReport): void {
+    this.adminBusy.set(report.id);
+    this.adminError.set(null);
+    this.adminNotice.set(null);
+
+    this.conservationApi
+      .restoreReport(report.id, report.version)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.adminBusy.set(null);
+          this.adminNotice.set('Reporte restaurado.');
+          this.loadAdminReports(true);
+        },
+        error: (error: unknown) => {
+          this.adminBusy.set(null);
+          this.adminError.set(apiErrorMessage(error, 'No se pudo restaurar el reporte.'));
         },
       });
   }
@@ -161,7 +294,7 @@ export class ReportListComponent implements OnInit {
     return `conservation-badge conservation-badge--${state}`;
   }
 
-  protected targetLabel(report: Report): string {
+  protected targetLabel(report: Report | AdminReport): string {
     if (report.heritageAssetId) {
       const asset = this.assets().find((item) => item.id === report.heritageAssetId);
       return asset?.name ?? 'Activo patrimonial';

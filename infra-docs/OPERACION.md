@@ -18,7 +18,7 @@
 | Autenticación y perfil | Alta | Usuarios |
 | Reporte e inspección | Crítica | Usuarios, inspectores |
 | Evidencia | Crítica | Inspectores, auditores |
-| Notificaciones en tiempo real (Socket.IO, planificado) | Alta | Usuarios, inspectores |
+| Notificaciones en tiempo real (Socket.IO) | Alta | Usuarios, inspectores |
 | Asistentes RAG | Media | Turistas, inspectores |
 | Bot de Telegram y MCP | Media | Turistas y usuarios vinculados |
 | Visita 360° | Media | Turistas |
@@ -32,10 +32,10 @@
 | SLO-02 | Disponibilidad interna de inspección | 99.0 % | Mensual, en horario de campo | Igual, con ventana declarada |
 | SLO-03 | Latencia de API pública | p95 ≤ 800 ms | Mensual | Medición en staging y producción |
 | SLO-04 | Flujo de reporte | p95 ≤ 45 s con foto en 4G | Por muestra | Inicio: toque “Reportar” con sesión iniciada; fin: confirmación 201 |
-| SLO-05 | GPS | 90 % de lecturas con precisión reportada ≤ 10 m | Por muestra | Muestra de dispositivos y condiciones |
+| SLO-05 | GPS (solo canales que lo capturen) | 90 % de lecturas con precisión reportada ≤ 10 m | Por muestra | Muestra de dispositivos y condiciones; la web no captura GPS |
 | SLO-06 | RAG recuperación | p95 ≤ 2 s | Por muestra | Medición separada de recuperación |
 | SLO-07 | RAG respuesta completa | p95 ≤ 8 s para respuestas de hasta 5 frases | Por muestra | Extremo a extremo |
-| SLO-08 | Socket.IO entrega (cuando se implemente) | p95 ≤ 2 s desde el evento persistido hasta el `ack` | Mensual | Prueba de carga y telemetría |
+| SLO-08 | Socket.IO entrega | p95 ≤ 2 s desde el evento persistido hasta el `ack` | Mensual | Prueba de carga y telemetría |
 | SLO-09 | Accesibilidad | WCAG 2.2 AA | Por release | Automatizado + revisión manual |
 | SLO-10 | Seguridad | Sin hallazgos críticos o altos abiertos | Por release | Auditoría y pruebas |
 
@@ -46,13 +46,14 @@
 - **Latencia:** percentil 95 de la muestra; se reporta p50 y p95. No se usa el promedio para
   ocultar la cola.
 - **Flujo de reporte:** desde el toque en “Reportar” con sesión iniciada hasta recibir 201;
-  incluye selección de foto, GPS y envío. No incluye registro previo.
-- **GPS:** se registra `accuracyMeters` informado por el navegador; una lectura > 10 m se
-  marca y no se acepta en silencio. La muestra mínima es 30 lecturas por dispositivo y
-  condición.
+  incluye selección del destino, adjuntos y envío. No incluye registro previo ni GPS: la web
+  reporta sobre un POI o activo.
+- **GPS:** solo aplica a canales que capturen ubicación (Telegram heredado o móvil futuro); se
+  registra `accuracyMeters` si existe y una lectura > 10 m se marca. La web no captura GPS.
 - **RAG:** se mide recuperación y respuesta completa por separado. Se declara versión del corpus, hardware, red, top-k, caché y fecha.
-- **Socket.IO (planificado):** desde la persistencia de la notificación hasta el `ack` del
-  cliente; incluirá reconexión y recuperación por cursor. No se mide hasta implementarlo.
+- **Socket.IO:** desde la persistencia de la notificación hasta el `ack` del cliente; incluye
+  reconexión y recuperación por cursor. La entrega actual no exige `ack` explícito del cliente;
+  la métrica se medirá cuando se añada telemetría.
 
 ## 3. RPO, RTO y continuidad
 
@@ -92,32 +93,47 @@ Reglas:
 
 | Base | Uso | Ciclo de vida |
 |---|---|---|
-| `falconsync` | Desarrollo: asistente, POI y usuarios | Persistente. Se reconstruye con `npm --prefix projects/backend run seed` (25 POI publicados + 1 borrador fuera de catálogo), los usuarios (copia local o `create-admin` con las variables del `.env`) y `npm run rag:ingest -- --apply --manifest <archivo> --actor-id <admin>` por manifiesto, cerrando con `--verify`. |
-| `falconsync_rag_eval` | Evaluación de los conjuntos dorados (v2 y v3) | Desechable: `node scripts/evaluateRagCorpus.js` la limpia e ingiere al inicio; solo se auto-limpia si el nombre empieza por `falconsync_rag_eval`. |
+| `falconsync` | Desarrollo: asistente, POI, activos y usuarios | Persistente. Se reconstruye con `npm --prefix projects/backend run seed` (25 POI publicados + 1 borrador fuera de catálogo y su `patrimonialStatus`), `npm --prefix projects/backend run seed:assets` (10 activos), los usuarios (copia local o `create-admin` con las variables del `.env`) y `npm run rag:ingest -- --apply --manifest <archivo> --actor-id <admin>` por manifiesto, cerrando con `--verify`. Si solo cambian los ámbitos del asistente de un manifiesto ya ingerido, `npm run rag:sync-scopes -- --apply --manifest=S-024,S-025 --actor-id=<admin>` alinea `assistantScopes` y audita `source.scopes.updated`. |
+| `falconsync_rag_eval` | Evaluación de los conjuntos dorados (v2 a v8) | Desechable: `node scripts/evaluateRagCorpus.js` la limpia e ingiere al inicio; solo se auto-limpia si el nombre empieza por `falconsync_rag_eval`. |
 | `falconsync_*_test` | Suites de pruebas | Creadas por las pruebas; no se borran ni se reutilizan. |
 
-**Regla:** la aplicación en desarrollo apunta al replica set de `27018`
-(`MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`). El
-standalone de `27017` se reserva para las suites que no usan transacciones; no debe ser
-la base de la app ni del asistente. La guía exige corpus elegible en esa misma base:
+**Regla:** la aplicación en desarrollo y todas las suites apuntan al replica set de `27018`
+(`MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`). `27017`
+pertenece al servicio de Windows `MongoDB`, ajeno a FalconSync, y no se usa para la app ni
+para las pruebas. Desde el 2026-12-06 está detenido y en inicio manual; sus datos no se
+borraron. La instancia local de uso se levanta con `npm start` (sin watcher); `npm run dev`
+vigila solo el código fuente y no reinicia la API por cambios en `node_modules`, `uploads`
+o `logs`. La guía exige corpus elegible en esa misma base:
 `RAG_TOURIST_ENABLED=true` sin corpus deja `tourist.available=false` y la interfaz muestra
 «Chivito en preparación».
 
 El replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`) es obligatorio
-para conservación, evidencia, guía RAG y E2E (ver `memory/error_solutions.md`). Si el
-directorio de datos se pierde, la recuperación verificada el 2026-11-28 fue: iniciar
-`mongod --replSet falconsyncTest` en el directorio registrado, `rs.initiate()`, copiar los
-usuarios desde `falconsync` de 27017, `npm --prefix projects/backend run seed`, y ingerir
-los manifiestos en el orden de [`anexos/FUENTES-RAG.md`](./anexos/FUENTES-RAG.md) §9.2,
-incluyendo S-021, S-033, S-036, S-037 y S-039, cerrando con `--verify`. La base local del
-2026-11-30 quedó con 21 fuentes y 594 fragmentos, etiqueta `2026-11-30.3`. El detalle del
-corpus y sus niveles está en [`RAG.md`](./RAG.md).
+para conservación, evidencia, guía RAG y E2E (ver `memory/error_solutions.md`). El `dbpath`
+estable es `%LOCALAPPDATA%\FalconSync\mongo-data` y desde el 2026-12-07 el arranque es el
+servicio de Windows `FalconSyncMongoDB` (Automático, `LocalSystem`), sin consola, con
+configuración en `%LOCALAPPDATA%\FalconSync\mongod-27018.cfg`. El acceso directo anterior
+quedó fuera de Inicio y respaldado en
+`%LOCALAPPDATA%\FalconSync\backups\2026-12-07-pre-servicio\`. Iniciar o detener el servicio
+requiere elevación. Si el directorio de datos se pierde, la
+recuperación verificada el 2026-12-06 fue: iniciar `mongod --replSet falconsyncTest` en ese
+`dbpath`, `rs.initiate()`, restaurar el respaldo `falconsync-27018-old-full.archive.gz`
+(incluye usuarios, POI, panoramas, activos y corpus), ejecutar
+`npm --prefix projects/backend run seed`, y revisar los manifiestos de
+[`anexos/FUENTES-RAG.md`](./anexos/FUENTES-RAG.md) §9.2, cerrando con `--verify`. La base
+local quedó con 26 POI, 23 panoramas, 10 activos, 21 fuentes y 594 fragmentos, etiqueta
+`2026-11-30.3`. El detalle del corpus y sus niveles está en [`RAG.md`](./RAG.md).
+
+`seed:verify` reconoce como ajuste documentado las coordenadas conservadas en Médanos de Coro
+(1613 m del seed) y Casa Museo Locos de la Vela (101 m), porque difieren del punto del seed y
+siguen pendientes de contraste con trabajo de campo. Cualquier otra desviación de más de 25 m
+continúa siendo una advertencia y el comando termina con código 1. Las suites de prueba usan su
+propio seed limpio y pasan sin desviaciones.
 
 ### 4.2 Topología de MongoDB por entorno
 
 | Entorno | Topología | Regla |
 |---|---|---|
-| Local | Un replica set de un nodo en `27018`; el standalone `27017` solo para pruebas sin transacciones | La app usa una sola URI, la del replica set. |
+| Local | Un único replica set de un nodo en `27018` como servicio de Windows `FalconSyncMongoDB`; `27017` no se usa para FalconSync (servicio detenido y en inicio manual desde el 2026-12-06) | La app y todas las suites usan una sola URI, la del replica set. |
 | CI | Un `mongod` con `--replSet falconsyncTest` publicado en `27017` y `27018` | Son dos puertos del mismo proceso, no dos bases. |
 | Staging / Producción | Un cluster (Atlas o replica set de 3 nodos) con TLS y autenticación | Una URI y una base `db_prj14_falconsync` (solicitada; el catálogo aún dice `db_prj14_coro360`); sin dos instancias independientes ni `127.0.0.1`. |
 
@@ -131,9 +147,25 @@ un segundo standalone con datos partidos.
 |---|---|---|
 | Health/readiness | `/api/health`, endpoint de readiness | Detectar caída o dependencia no disponible. |
 | Logs estructurados | JSON con `correlationId`, nivel y contexto | Diagnóstico sin secretos. |
-| Métricas | Latencia, errores, saturación, colas, Socket.IO (cuando exista), RAG | SLO y capacidad. |
+| Métricas | Latencia, errores, saturación, colas, Socket.IO, RAG | SLO y capacidad. |
 | Trazas | Petición API → recuperación → composición | Cuellos de botella. |
 | Alertas | Disponibilidad, errores 5xx, latencia, backup, cola | Respuesta oportuna. |
+
+### 5.1 Salud y degradación controlada
+
+`GET /api/health` responde `200` con `status: "ok"` y `database: "connected"` cuando la API
+puede operar. Si MongoDB no está disponible responde `503` con `status: "degraded"`,
+`database: "disconnected"` y `Retry-After: 5`. Es una sonda de **readiness**: sirve para
+retirar la instancia del balanceo, no para reiniciar el proceso.
+
+- La API arranca aunque MongoDB esté caída: escucha en el puerto configurado y reintenta la
+  conexión con retroceso de 2 s a 30 s.
+- Si MongoDB cae después de arrancar, Mongoose reconecta solo. Mientras tanto, el guard de
+  `/api` responde `503 DATABASE_UNAVAILABLE` en milisegundos, antes de que una consulta llegue
+  al driver.
+- Las rutas estáticas de `/api/uploads` y `/api/health` siguen disponibles sin base.
+- `node --watch` no reinicia un proceso que terminó; para operación continua se usa PM2, que
+  tiene `autorestart`.
 
 Reglas:
 
@@ -205,7 +237,7 @@ Rollback:
 
 - Imagen anterior y configuración anterior.
 - Migraciones compatibles hacia atrás.
-- Feature flags para desactivar RAG, 360 o Socket.IO (cuando exista) sin revertir todo.
+- Feature flags para desactivar RAG, 360 o Socket.IO sin revertir todo.
 - Si el esquema cambió de forma incompatible, restaurar backup y documentar.
 
 ## 7. Runbook mínimo
@@ -219,17 +251,15 @@ Rollback:
 5. Si persiste, rollback.
 6. Registrar incidente y postmortem.
 
-### 7.2 Socket.IO no entrega (planificado)
+### 7.2 Socket.IO no entrega
 
-> No aplica hasta implementar Socket.IO. Mientras tanto, la API y el polling de Telegram son
-> los canales de actualización.
-
-1. Verificar ticket y handshake.
-2. Revisar conexiones, salas y adaptador.
-3. Confirmar que las notificaciones se persisten.
-4. Probar reconexión con `lastCursor`.
-5. Si hay clúster, revisar Redis y sesiones pegajosas.
-6. Si no se recupera, desactivar tiempo real y mantener polling/API.
+1. Verificar ticket y handshake (`POST /api/realtime/ticket`, `auth.token`).
+2. Revisar conexiones, salas `user:<id>` y el límite de cinco por usuario.
+3. Confirmar que las notificaciones se persisten en `notifications`.
+4. Probar reconexión: el cliente pide un ticket nuevo y consulta el cursor.
+5. Si hay clúster, revisar Redis y sesiones pegajosas; la instancia actual es única.
+6. Si no se recupera, el aviso in-app y el correo ya persistidos siguen siendo la fuente de
+   verdad; la API puede reconstruir el estado.
 
 ### 7.3 Evidencia inaccesible
 
@@ -246,7 +276,7 @@ Rollback:
 3. Activar caché o degradar a abstención.
 4. Reconstruir el índice si está corrupto o desactualizado.
 5. Registrar latencia y motivo de abstención.
-6. Antes de dar por cerrado un cambio de recuperación, ejecutar `npm run rag:evaluate -- --dataset corpus/evaluation/rag-golden-v5.json --report corpus/evaluation/rag-golden-v5-report.json` sobre `falconsync_rag_eval`; para regresión aislada de código, el v2 con `--sources S-002,S-003,S-020,S-021,S-022`. El v3 se conserva congelado y sus dos fallos conocidos (p-20 y p-30) son expectativas obsoletas de falsos positivos léxicos, corregidas en v4. V4 se conserva congelado; v5 corrige sus expectativas de rutas/estacionamiento y añade compuestas. La meta es `unmetTargets` vacío.
+6. Antes de dar por cerrado un cambio de recuperación, ejecutar `npm run rag:evaluate -- --dataset corpus/evaluation/rag-golden-v8.json --report corpus/evaluation/rag-golden-v8-report.json` sobre `falconsync_rag_eval`; la v8 cubre turismo, small talk, derivación técnica, asistente técnico, aspectos, parciales y abstención por costo. Si solo cambian los ámbitos de fuentes ya ingeridas, `npm run rag:sync-scopes -- --apply --manifest=S-024,S-025 --actor-id=<admin>` los alinea con auditoría. Para regresión aislada de código se puede usar el v2 con `--sources S-002,S-003,S-020,S-021,S-022`. El v3 se conserva congelado y sus dos fallos conocidos (p-20 y p-30) son expectativas obsoletas de falsos positivos léxicos, corregidas en v4. V4, v5, v6 y v7 se conservan congelados como referencia histórica. La meta es `unmetTargets` vacío.
 
 ### 7.5 Bot de Telegram o servidor MCP no responde
 
@@ -254,9 +284,12 @@ Rollback:
    `TELEGRAM_WEB_URL` apunta a la SPA pública (HTTPS en producción).
 2. Revisar el log del proceso: `npm run telegram:start` (desde la raíz o desde
    `projects/backend`) debe mostrar `Bot @Falconsync_bot en modo polling`. El bot no se
-   inicia con `npm run dev`: es un proceso aparte y, sin PM2, vive mientras su terminal
-   siga abierta. Con PM2: `pm2 status`, `pm2 logs prj14-falconsync-telegram` y
-   `logs/telegram-error.log`.
+   inicia con `npm run dev`: es un proceso aparte. En este equipo lo arranca al iniciar
+   sesión la tarea programada `FalconSync Telegram` mediante
+   `%LOCALAPPDATA%\FalconSync\start-telegram.vbs`, sin ventana y con protección contra
+   duplicados; escribe en `projects/backend/logs/telegram-out.log` y
+   `telegram-error.log`. Sin esa tarea, vive mientras su terminal siga abierta. Con PM2:
+   `pm2 status`, `pm2 logs prj14-falconsync-telegram` y `logs/telegram-error.log`.
 3. Si el error es `409 Conflict`, hay otra instancia en polling o un webhook activo.
    Ejecutar `npm run telegram:webhook:delete` y dejar una sola instancia.
 4. Si falla la guía, probar primero la API y el corpus; el MCP reutiliza
@@ -287,7 +320,8 @@ Rollback:
 ## 8. Capacidad y escalado
 
 - Línea base: una instancia documentada.
-- Si se usa clúster y se implementa Socket.IO: sesiones pegajosas y adaptador Redis.
+- Si se usa clúster con Socket.IO: sesiones pegajosas y adaptador Redis. La instancia actual
+  es única y no requiere adaptador.
 - RAG se escala por cuota y caché, no solo por CPU.
 - La carga se prueba en staging con datos sintéticos.
 - La API aplica límites de subida, body, consultas y conexiones; el proxy debe replicar

@@ -5,10 +5,9 @@ API REST para los puntos de interés patrimonial de Coro, con autenticación y p
 ## Requisitos
 
 - Node.js 26.13.0
-- MongoDB 9.0.4 local. La aplicación completa usa el replica set de un nodo en
+- MongoDB 9.0.4 local. La aplicación y todas las suites usan el replica set de un nodo en
   `127.0.0.1:27018` (`replicaSet=falconsyncTest`), porque la guía RAG, conservación y
-  evidencia usan transacciones. El standalone de `127.0.0.1:27017` queda reservado para
-  las pruebas que no usan transacciones.
+  evidencia usan transacciones. `127.0.0.1:27017` no forma parte de FalconSync.
 
 ## Estructura
 
@@ -23,15 +22,19 @@ projects/backend/
 │   ├── auth/                 # Registro, sesión y contraseña (/api/auth)
 │   ├── check-ins/            # Check-in por QR y geocerca (/api/check-ins)
 │   ├── conservation/         # Activos, reportes, inspecciones e intervenciones (/api)
+│   ├── content/              # Mesa editorial del historiador (/api/content)
+│   ├── heritage-assets/      # Catálogo y edición técnica versionada (/api/heritage-assets)
+│   ├── historical-reports/   # Reportes histórico-documentales (/api/historical-reports)
 │   ├── evidence/             # Evidencia privada de conservación (/api/evidence)
 │   ├── locations/            # Catálogo público de POI (/api/locations)
+│   ├── realtime/             # Ticket Socket.IO y notificaciones propias (/api/realtime)
 │   ├── uploads/              # Imágenes públicas de POI (/api/uploads)
 │   └── users/                # Perfil privado, avatar y fotos de check-in (/api/profile)
-├── microservices/            # Capa de servicios de negocio e infraestructura (monolito modular, sin procesos separados)
+├── microservices/            # Servicios de negocio, evidencia, RAG, Telegram, MCP y tiempo real
 ├── databases/                # Conexión (db.js) y modelos Mongoose (models/)
 ├── middlewares/              # Autenticación, errores, origen, límites de peticiones y carga de archivos
 ├── helpers/                  # Configuración (env.js, falcon.js), geografía, validación y HttpError
-├── seeders/                  # Carga idempotente de POI y aventuras
+├── seeders/                  # Carga idempotente de POI, activos patrimoniales y aventuras
 ├── scripts/                  # Utilidades de línea de comandos: administrador, QR, roles y backfills
 ├── test/                     # Pruebas node:test (ver ../../memory/architecture_decisions.md y memory/README.md)
 ├── uploads/                  # Archivos subidos en ejecución; no versionados
@@ -57,11 +60,14 @@ cp .env.example .env
 # Completar JWT_ACCESS_SECRET, JWT_REFRESH_SECRET y ADMIN_* en .env
 npm run seed
 npm run create-admin
-npm run dev
+npm start
 ```
 
 En Windows, crear `.env` manualmente a partir de `.env.example` si `cp` no está disponible.
 Los secretos JWT deben tener al menos 32 caracteres y no deben reutilizarse.
+
+Para una instancia estable usa `npm start` (sin watcher). `npm run dev` recarga solo los
+cambios del código fuente; ya no vigila `node_modules`, `uploads` ni `logs`.
 
 La API queda en `http://localhost:3000`.
 
@@ -72,9 +78,11 @@ arranque incluye el PID de la instancia que queda escuchando.
 ## Comandos
 
 ```bash
-npm run dev          # servidor con recarga
-npm start            # servidor normal
-npm run seed         # inserta los POI ausentes (23 publicados)
+npm run dev          # recarga solo código fuente (api, bin, databases, helpers, microservices, middlewares, seeders, scripts, index.js)
+npm start            # servidor estable, sin watcher
+npm run seed         # inserta los POI ausentes (25 publicados) y aplica patrimonialStatus
+npm run seed:assets  # crea los 10 activos patrimoniales enlazados a sus POI
+npm run seed:assets:verify # comprueba activos, geometría y enlace al POI
 npm run seed:sync    # actualiza fichas, verificación y radios; conserva estado e isProvisional
 npm run seed:verify  # comprueba existencia, publicación y desviación de coordenadas
 npm run seed:adventures        # crea o actualiza la Ruta del Casco Histórico
@@ -82,7 +90,7 @@ npm run seed:adventures:verify # verifica publicación, orden y paradas disponib
 npm run seed:demo-profile      # requiere DEMO_PROFILE_EMAIL y DEMO_PROFILE_PASSWORD; --apply lo crea
 npm run backfill:usernames     # asigna username a cuentas anteriores al perfil
 npm run publish:pois # publica los POI del seed que sigan en borrador; usa --apply para guardar
-npm run qr:generate  # rota QR de POI publicados sin token y guarda SVG en assets/qr-codes/; usa --apply
+npm run qr:generate  # genera o reimprime el QR estable en assets/qr-codes/; usa --apply; --force invalida
 npm run create-admin # bootstrap idempotente del administrador
 npm test             # suite de backend
 pm2 start ../../infra-docs/infra/pm2/ecosystem.config.cjs # producción (opcional; logs en logs/)
@@ -92,7 +100,7 @@ pm2 start ../../infra-docs/infra/pm2/ecosystem.config.cjs # producción (opciona
 
 Lectura pública:
 
-- `GET /api/health`
+- `GET /api/health` (200 con base conectada; 503 degradado sin base, con `Retry-After`)
 - `POST /api/assistant/tourist/query` (`{ question, locationId?, locale? }`; citas y abstención)
 - `GET /api/locations?page=1&limit=50&category=religious&circuit=casco-historico&tag=unesco`
 - `GET /api/locations?includeProvisional=true` (compatibilidad del mapa; ya no hay borradores)
@@ -145,6 +153,32 @@ Perfil privado (autenticado):
 - `DELETE /api/profile/avatar`
 - `GET /api/profile/check-ins/:checkInId/photo`
 
+Mesa editorial (solo `historian`; `content.edit` / `content.review`):
+
+- `GET /api/content?scope=mine|review&status=&page=&limit=`
+- `GET /api/content/targets?q=` y `GET /api/content/targets/:id`
+- `GET /api/content/:id`
+- `POST /api/content` (crea un borrador con snapshot)
+- `PATCH /api/content/:id`, `POST /api/content/:id/submit` y `POST /api/content/:id/review`
+  con `If-Match`; el autor no revisa su propia propuesta.
+
+Reportes histórico-documentales (solo `historian`; `historical.report.create` /
+`historical.report.review`):
+
+- `GET /api/historical-reports?scope=mine|review&status=&category=&priority=&page=&limit=`
+- `GET /api/historical-reports/:id`
+- `POST /api/historical-reports` (POI publicado, categoría, prioridad y hasta 5 fuentes URL)
+- `PATCH /api/historical-reports/:id` y `POST /api/historical-reports/:id/review` con
+  `If-Match`; el autor no revisa su propio reporte. Un reporte aceptado se vincula a una
+  propuesta editorial y se resuelve al aprobarla.
+
+Activos patrimoniales (consulta pública; edición solo admin con `asset.edit`):
+
+- `GET /api/heritage-assets` y `GET /api/heritage-assets/:id`
+- `PATCH /api/heritage-assets/:id` con `If-Match`, `changeReason` ≥ 10 y campos técnicos;
+  incrementa `version`, crea `HeritageAssetVersion` y auditoría.
+- `GET /api/heritage-assets/:id/versions` con `asset.edit` o `audit.read`.
+
 Asistente técnico (capacidad `assistant.inspection`):
 
 - `POST /api/assistant/inspection/query` (`{ question, conversationId?, locale? }`; fuentes A/B/C)
@@ -170,7 +204,8 @@ Administración (rol `admin`):
 - `POST /api/admin/locations/:id/restore`
 - `POST /api/admin/locations/:id/images` (`multipart/form-data`, campo `image`)
 - `DELETE /api/admin/locations/:id/images` (`{ "url": "..." }`)
-- `POST /api/admin/locations/:id/qr/rotate?format=svg|png`
+- `POST /api/admin/locations/:id/qr?format=svg|png` (genera o reimprime sin invalidar)
+- `POST /api/admin/locations/:id/qr/rotate?format=svg|png` (invalida y genera la siguiente versión)
 - `GET /api/admin/adventures?q=&status=&page=&limit=`
 - `GET /api/admin/adventures/:id`
 - `POST /api/admin/adventures`
@@ -219,8 +254,9 @@ avatar y fotos están en [`../../infra-docs/anexos/PERFIL.md`](../../infra-docs/
 - El CRUD administrativo exige rol `admin`; la lista y el detalle normal devuelven los 25
   POI publicados. `includeProvisional=true` sigue disponible por compatibilidad, pero ya no
   hay borradores en el catálogo. Los 23 habilitan detalle, aventura y check-in.
-- Los QR de check-in se generan con `npm run qr:generate -- --apply` y quedan en
-  `assets/qr-codes/`, fuera de Git porque contienen tokens.
+- Los QR de check-in se generan o reimprimen con `npm run qr:generate -- --apply` y quedan
+  en `assets/qr-codes/`, fuera de Git porque contienen tokens. `--force` invalida las copias
+  anteriores; sin él, la reimpresión conserva el mismo QR.
 - Las imágenes públicas se validan por firma binaria (JPEG/PNG/WebP), con límite de 5 MB y 8
   por POI. El adaptador local vive en `microservices/storage/` y puede sustituirse por otro
   almacenamiento.
@@ -228,12 +264,14 @@ avatar y fotos están en [`../../infra-docs/anexos/PERFIL.md`](../../infra-docs/
   y se guardan en `uploads/documents/`, fuera del prefijo público.
 - Las fotos de check-in solo se sirven al dueño del check-in; otro usuario recibe `404`.
 - El perfil es privado: no hay rutas públicas por `username` ni directorio de usuarios.
-- El QR de check-in es opaco: token de 32 bytes, hash SHA-256 persistido con `select: false`,
-  comparación en tiempo constante y rotación que invalida los QR anteriores.
+- El QR de check-in es estable: token HMAC-SHA256 de 43 caracteres, hash persistido con
+  `select: false`, comparación en tiempo constante y reimpresión idempotente. Solo una
+  invalidación explícita cambia el QR; no caduca por tiempo. Los tokens legados se aceptan por
+  su hash hasta que el lugar se invalide.
 - La geocerca Haversine se valida solo en servidor; el radio por POI es configurable entre 10
   y 500 m (50 m por defecto).
-- El check-in tiene rate limit propio (30 intentos por IP cada 15 minutos) y no registra
-  tokens en logs ni en auditoría.
+- El check-in tiene rate limit propio (30 intentos por usuario autenticado cada 15 minutos) y
+  no registra tokens en logs ni en auditoría.
 
 ## Seed y fuentes
 
@@ -277,8 +315,8 @@ No se incluyen secretos reales en el repositorio. `.env` está ignorado por Git.
 insignias, galería, seed, CoroAventura (aventuras, QR, check-in y progreso), roles,
 conservación, evidencia privada, estructura del repositorio y separación de almacenamiento
 público/privado con `node --test` y `supertest`, usando bases de datos
-locales de prueba. Conservación y evidencia se ejecutan contra el replica set de
-`127.0.0.1:27018`. Resultado de la última corrida: 110/110 el 2026-11-18.
+locales de prueba. Todas las suites y el E2E se ejecutan contra el replica set de
+`127.0.0.1:27018`. Resultado de la última corrida: 256/256 el 2026-12-06.
 
 La suite E2E permanente vive en `../frontend/e2e` y arranca esta API con
 `scripts/e2eServer.js` sobre la base `falconsync_e2e` del replica set en `127.0.0.1:27018`.

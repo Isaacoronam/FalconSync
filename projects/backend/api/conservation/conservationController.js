@@ -3,20 +3,21 @@ import {
   addFinding,
   closeInspection,
   convertReport,
-  createHeritageAsset,
   createInspection,
   createReport,
+  deleteReport,
   expectedVersionFromHeader,
   getEvidenceQueueItem,
   getInspection,
   getReport,
-  listActiveHeritageAssets,
   listActiveInspectors,
   listEvidenceQueue,
   listInspections,
   listOwnReports,
+  listReportsForAdmin,
   listReportsForTriage,
   proposeIntervention,
+  restoreReport,
   resumeInspection,
   reviewInspection,
   startInspection,
@@ -61,33 +62,6 @@ function pick(value, fields) {
   return result;
 }
 
-export async function listPublicHeritageAssets(_request, response) {
-  response.json({ data: await listActiveHeritageAssets() });
-}
-
-export async function createHeritageAssetController(request, response) {
-  const input = pick(request.body, [
-    'code',
-    'name',
-    'type',
-    'locationId',
-    'unescoStatus',
-    'protectionLevel',
-    'address',
-    'geometry',
-    'description',
-    'sourceRefs',
-    'notes',
-    'status',
-  ]);
-  const asset = await createHeritageAsset(
-    input,
-    request.user._id,
-    correlationId(request),
-  );
-  response.status(201).json({ data: asset });
-}
-
 export async function createReportController(request, response) {
   const input = pick(request.body, [
     'heritageAssetId',
@@ -115,6 +89,34 @@ export async function listOwnReportsController(request, response) {
 export async function listReportsForTriageController(request, response) {
   const result = await listReportsForTriage(request.query);
   response.json(result);
+}
+
+export async function listAdminReportsController(request, response) {
+  const result = await listReportsForAdmin(request.query, request.user);
+  response.json(result);
+}
+
+export async function deleteReportController(request, response) {
+  const report = await deleteReport(
+    request.params.id,
+    pick(request.body, ['reason']),
+    request.user,
+    requireVersion(request),
+    correlationId(request),
+  );
+  setVersion(response, report);
+  response.json({ data: report });
+}
+
+export async function restoreReportController(request, response) {
+  const report = await restoreReport(
+    request.params.id,
+    request.user,
+    requireVersion(request),
+    correlationId(request),
+  );
+  setVersion(response, report);
+  response.json({ data: report });
 }
 
 export async function listEvidenceQueueController(request, response) {

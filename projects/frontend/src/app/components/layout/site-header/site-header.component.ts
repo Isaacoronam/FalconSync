@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +13,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
+import { AppNotification } from '../../../models/notification.model';
 import { AuthService } from '../../../services/auth.service';
+import { RealtimeService } from '../../../services/realtime.service';
 import { userDisplayName, userInitials } from '../../../services/utils/user-display';
 
 interface HeaderLink {
@@ -23,13 +25,14 @@ interface HeaderLink {
 
 @Component({
   selector: 'app-site-header',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [DatePipe, RouterLink, RouterLinkActive],
   templateUrl: './site-header.component.html',
   styleUrl: './site-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SiteHeaderComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly realtime = inject(RealtimeService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
@@ -39,16 +42,20 @@ export class SiteHeaderComponent {
   private readonly mobileClose = viewChild<ElementRef<HTMLButtonElement>>('mobileClose');
   private readonly areasTrigger = viewChild<ElementRef<HTMLButtonElement>>('areasTrigger');
   private readonly accountTrigger = viewChild<ElementRef<HTMLButtonElement>>('accountTrigger');
+  private readonly notificationsTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('notificationsTrigger');
 
   protected readonly publicLinks: HeaderLink[] = [
     { label: 'CoroMap', path: '/' },
     { label: 'Explorar lugares', path: '/lugares' },
+    { label: 'Escanear QR', path: '/checkin' },
     { label: 'Guía Chivito', path: '/guia' },
   ];
   protected readonly currentUrl = signal(this.router.url);
   protected readonly mobileOpen = signal(false);
   protected readonly accountOpen = signal(false);
   protected readonly areasOpen = signal(false);
+  protected readonly notificationsOpen = signal(false);
   protected readonly scrolled = signal(false);
   protected readonly loggingOut = signal(false);
   protected readonly displayName = computed(() => {
@@ -78,12 +85,12 @@ export class SiteHeaderComponent {
       links.push({ label: 'Reportes', path: '/reportes' });
     }
 
-    if (this.auth.canPublishPanoramas()) {
-      links.push({ label: 'Curaduría 360°', path: '/curaduria/panoramas' });
-    }
-
     if (this.auth.isInspector()) {
       links.push({ label: 'Inspecciones', path: '/inspecciones' });
+    }
+
+    if (this.auth.canEditContent()) {
+      links.push({ label: 'Contenido', path: '/contenido' });
     }
 
     return links;
@@ -120,17 +127,44 @@ export class SiteHeaderComponent {
 
   protected toggleAccount(): void {
     this.areasOpen.set(false);
+    this.notificationsOpen.set(false);
     this.accountOpen.update((open) => !open);
   }
 
   protected toggleAreas(): void {
     this.accountOpen.set(false);
+    this.notificationsOpen.set(false);
     this.areasOpen.update((open) => !open);
+  }
+
+  protected toggleNotifications(): void {
+    this.accountOpen.set(false);
+    this.areasOpen.set(false);
+    const opening = !this.notificationsOpen();
+    this.notificationsOpen.set(opening);
+
+    if (opening) {
+      this.realtime.refresh();
+    }
+  }
+
+  protected openNotification(notification: AppNotification): void {
+    this.realtime.markRead(notification);
+    this.notificationsOpen.set(false);
+
+    if (notification.link) {
+      void this.router.navigateByUrl(notification.link);
+    }
+  }
+
+  protected markAllNotifications(): void {
+    this.realtime.markAllRead();
   }
 
   protected closeMenus(): void {
     this.accountOpen.set(false);
     this.areasOpen.set(false);
+    this.notificationsOpen.set(false);
   }
 
   protected openMobileNav(): void {
@@ -241,7 +275,9 @@ export class SiteHeaderComponent {
       ? this.accountTrigger()?.nativeElement
       : this.areasOpen()
         ? this.areasTrigger()?.nativeElement
-        : null;
+        : this.notificationsOpen()
+          ? this.notificationsTrigger()?.nativeElement
+          : null;
 
     this.closeMenus();
     focusTarget?.focus();

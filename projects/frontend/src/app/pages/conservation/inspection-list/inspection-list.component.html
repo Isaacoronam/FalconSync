@@ -82,195 +82,94 @@
     </section>
   }
 
-  <div class="conservation-grid">
-    <section class="conservation-panel" aria-labelledby="asset-create-title">
-      <div class="conservation-panel__header">
-        <div>
-          <h2 id="asset-create-title">Nuevo activo patrimonial</h2>
-          <p class="conservation-panel__hint">
-            Un activo activo requiere geometría. Puedes tomar las coordenadas del POI.
-          </p>
-        </div>
+  <section class="conservation-panel" aria-labelledby="inspection-create-title">
+    <div class="conservation-panel__header">
+      <div>
+        <h2 id="inspection-create-title">Nueva inspección</h2>
+        <p class="conservation-panel__hint">
+          El inspector ejecuta; el revisor confirma severidades y cierra.
+        </p>
       </div>
+    </div>
 
-      @if (assetError()) {
-        <div class="conservation-alert" role="alert">
-          <p>{{ assetError() }}</p>
-        </div>
-      }
-
-      @if (assetNotice()) {
-        <p class="conservation-success" role="status">{{ assetNotice() }}</p>
-      }
-
-      <form class="conservation-form" [formGroup]="assetForm" (ngSubmit)="createAsset()" novalidate>
-        <div class="conservation-form conservation-form--inline">
-          <div class="conservation-field">
-            <label for="asset-code">Código</label>
-            <input id="asset-code" formControlName="code" maxlength="40" placeholder="CORO-001" />
-            <small>3 a 40 caracteres: letras, números y guiones.</small>
-          </div>
-          <div class="conservation-field">
-            <label for="asset-type">Tipo</label>
-            <select id="asset-type" formControlName="type">
-              @for (type of assetTypes; track type) {
-                <option [value]="type">{{ assetTypeLabels[type] }}</option>
-              }
-            </select>
-          </div>
-        </div>
-
-        <div class="conservation-field">
-          <label for="asset-name">Nombre</label>
-          <input id="asset-name" formControlName="name" maxlength="160" />
-        </div>
-
-        <div class="conservation-field">
-          <label for="asset-location">Punto de interés (opcional)</label>
-          <select
-            id="asset-location"
-            formControlName="locationId"
-            (change)="useLocationCoordinates()"
-          >
-            <option value="">Sin POI vinculado</option>
-            @for (location of locations(); track location.id) {
-              <option [value]="location.id">{{ location.title }}</option>
-            }
-          </select>
-          <small>Al seleccionar un POI se copian sus coordenadas; puedes ajustarlas.</small>
-        </div>
-
-        <div class="conservation-form conservation-form--inline">
-          <div class="conservation-field">
-            <label for="asset-latitude">Latitud</label>
-            <input id="asset-latitude" type="number" step="any" formControlName="latitude" />
-          </div>
-          <div class="conservation-field">
-            <label for="asset-longitude">Longitud</label>
-            <input id="asset-longitude" type="number" step="any" formControlName="longitude" />
-          </div>
-        </div>
-
-        <div class="conservation-field">
-          <label for="asset-address">Dirección (opcional)</label>
-          <input id="asset-address" formControlName="address" maxlength="240" />
-        </div>
-
-        <div class="conservation-field">
-          <label for="asset-description">Descripción (opcional)</label>
-          <textarea
-            id="asset-description"
-            formControlName="description"
-            rows="3"
-            maxlength="5000"
-          ></textarea>
-        </div>
-
-        <div class="conservation-actions">
-          <button
-            class="button button--primary"
-            type="submit"
-            [disabled]="busy() === 'asset' || !auth.canManageAssets()"
-          >
-            {{ busy() === 'asset' ? 'Registrando…' : 'Registrar activo' }}
-          </button>
-        </div>
-
-        @if (!auth.canManageAssets()) {
-          <p class="conservation-state">Tu rol no permite registrar activos.</p>
-        }
-      </form>
-    </section>
-
-    <section class="conservation-panel" aria-labelledby="inspection-create-title">
-      <div class="conservation-panel__header">
-        <div>
-          <h2 id="inspection-create-title">Nueva inspección</h2>
-          <p class="conservation-panel__hint">
-            El inspector ejecuta; el revisor confirma severidades y cierra.
-          </p>
-        </div>
+    @if (inspectionError()) {
+      <div class="conservation-alert" role="alert">
+        <p>{{ inspectionError() }}</p>
       </div>
+    }
 
-      @if (inspectionError()) {
-        <div class="conservation-alert" role="alert">
-          <p>{{ inspectionError() }}</p>
-        </div>
-      }
-
-      <form
-        class="conservation-form"
-        [formGroup]="inspectionForm"
-        (ngSubmit)="createInspection()"
-        novalidate
-      >
-        <div class="conservation-field">
-          <label for="inspection-asset">Activo patrimonial</label>
-          <select id="inspection-asset" formControlName="assetId">
-            <option value="">Selecciona un activo</option>
-            @for (asset of assets(); track asset.id) {
-              <option [value]="asset.id">{{ asset.name }} ({{ asset.code }})</option>
-            }
-          </select>
-          @if (assets().length === 0) {
-            <small>No hay activos activos. Registra uno en el panel izquierdo.</small>
+    <form
+      class="conservation-form"
+      [formGroup]="inspectionForm"
+      (ngSubmit)="createInspection()"
+      novalidate
+    >
+      <div class="conservation-field">
+        <label for="inspection-asset">Activo patrimonial</label>
+        <select id="inspection-asset" formControlName="assetId">
+          <option value="">Selecciona un activo</option>
+          @for (asset of assets(); track asset.id) {
+            <option [value]="asset.id">{{ asset.name }} ({{ asset.code }})</option>
           }
-        </div>
+        </select>
+        @if (assets().length === 0) {
+          <small>No hay activos activos. Registra uno en el panel izquierdo.</small>
+        }
+      </div>
 
-        <div class="conservation-form conservation-form--inline">
-          <div class="conservation-field">
-            <label for="inspection-inspector">Inspector</label>
-            <select id="inspection-inspector" formControlName="inspectorId">
-              @for (inspector of inspectors(); track inspector.id) {
-                <option [value]="inspector.id">{{ inspector.name }}</option>
-              }
-            </select>
-          </div>
-          <div class="conservation-field">
-            <label for="inspection-reviewer">Revisor</label>
-            <select id="inspection-reviewer" formControlName="reviewerId">
-              <option value="">Selecciona un revisor</option>
-              @for (inspector of reviewers(); track inspector.id) {
-                <option [value]="inspector.id">{{ inspector.name }}</option>
-              }
-            </select>
-          </div>
-        </div>
-
-        <div class="conservation-form conservation-form--inline">
-          <div class="conservation-field">
-            <label for="inspection-type">Tipo</label>
-            <select id="inspection-type" formControlName="type">
-              @for (type of inspectionTypes; track type) {
-                <option [value]="type">{{ inspectionTypeLabels[type] }}</option>
-              }
-            </select>
-          </div>
-          <div class="conservation-field">
-            <label for="inspection-scheduled">Fecha prevista (opcional)</label>
-            <input id="inspection-scheduled" type="datetime-local" formControlName="scheduledAt" />
-          </div>
-        </div>
-
+      <div class="conservation-form conservation-form--inline">
         <div class="conservation-field">
-          <label for="inspection-scope">Alcance</label>
-          <textarea
-            id="inspection-scope"
-            formControlName="scope"
-            rows="4"
-            maxlength="4000"
-            placeholder="Qué se inspeccionará, límites y criterios de aceptación."
-          ></textarea>
+          <label for="inspection-inspector">Inspector</label>
+          <select id="inspection-inspector" formControlName="inspectorId">
+            @for (inspector of inspectors(); track inspector.id) {
+              <option [value]="inspector.id">{{ inspector.name }}</option>
+            }
+          </select>
         </div>
+        <div class="conservation-field">
+          <label for="inspection-reviewer">Revisor</label>
+          <select id="inspection-reviewer" formControlName="reviewerId">
+            <option value="">Selecciona un revisor</option>
+            @for (inspector of reviewers(); track inspector.id) {
+              <option [value]="inspector.id">{{ inspector.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
 
-        <div class="conservation-actions">
-          <button class="button button--primary" type="submit" [disabled]="busy() === 'inspection'">
-            {{ busy() === 'inspection' ? 'Creando…' : 'Crear inspección' }}
-          </button>
+      <div class="conservation-form conservation-form--inline">
+        <div class="conservation-field">
+          <label for="inspection-type">Tipo</label>
+          <select id="inspection-type" formControlName="type">
+            @for (type of inspectionTypes; track type) {
+              <option [value]="type">{{ inspectionTypeLabels[type] }}</option>
+            }
+          </select>
         </div>
-      </form>
-    </section>
-  </div>
+        <div class="conservation-field">
+          <label for="inspection-scheduled">Fecha prevista (opcional)</label>
+          <input id="inspection-scheduled" type="datetime-local" formControlName="scheduledAt" />
+        </div>
+      </div>
+
+      <div class="conservation-field">
+        <label for="inspection-scope">Alcance</label>
+        <textarea
+          id="inspection-scope"
+          formControlName="scope"
+          rows="4"
+          maxlength="4000"
+          placeholder="Qué se inspeccionará, límites y criterios de aceptación."
+        ></textarea>
+      </div>
+
+      <div class="conservation-actions">
+        <button class="button button--primary" type="submit" [disabled]="busy() === 'inspection'">
+          {{ busy() === 'inspection' ? 'Creando…' : 'Crear inspección' }}
+        </button>
+      </div>
+    </form>
+  </section>
 
   <section class="conservation-panel" aria-labelledby="inspection-list-title">
     <div class="conservation-panel__header">

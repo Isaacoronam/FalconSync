@@ -65,11 +65,16 @@
 | `/admin/poi` | POI | `admin` | Existente |
 | `/admin/auditoria` | Auditoría | `admin` | Existente |
 | `/admin/fuentes` | Registro de fuentes RAG | `source.manage` | Propuesta |
-| `/admin/panoramas` | Inventario, alta y configuración 360 | `panorama.manage` | Implementada |
-| `/curaduria/panoramas` | Bandeja editorial de panoramas públicos | `panorama.publish` / `panorama.manage` | Implementada |
-| `/curaduria/panoramas/:id` | Revisión, aprobación, publicación y archivo | `panorama.publish` / `panorama.manage` | Implementada |
-| `/admin/activos` | Activos patrimoniales | `asset.manage` (propuesto) | Propuesta |
-| `/contenido` | Mesa editorial del historiador | `content.edit` / `content.review` | Pendiente de alcance |
+| `/admin/panoramas` | Inventario, alta, aprobación, publicación y archivo 360 | `panorama.manage` (admin) | Implementada |
+| `/admin/activos` | Catálogo técnico y edición versionada | `asset.edit` (admin) | Implementada |
+| `/admin/activos/:id/editar` | Ficha técnica, motivo e historial de versiones | `asset.edit` (admin) | Implementada |
+| `/contenido` | Mesa editorial del historiador | `content.edit` / `content.review` | Implementada |
+| `/contenido/reportes` | Cola de reportes histórico-documentales | `historical.report.create` / `historical.report.review` | Implementada |
+| `/contenido/reportes/:id` | Detalle y revisión de un reporte documental | Autor o historiador revisor | Implementada |
+
+El catálogo patrimonial no tiene pantalla de alta: `GET /api/heritage-assets` es de solo
+lectura y los activos se cargan con `seedHeritageAssets.js` o un importador oficial. La ruta
+`/curaduria/panoramas` se retiró; la curaduría 360° vive en `/admin/panoramas`.
 
 `/admin` no aloja la consola de inspección. La separación `/admin` y `/inspecciones` es la
 decisión D-13, aún pendiente de aprobación formal; este documento la asume como propuesta.
@@ -98,8 +103,7 @@ Inspector
   └── Notificaciones
 
 Historiador
-  ├── Curaduría de panoramas 360 (aprobar, publicar, archivar)
-  ├── Mesa editorial (pendiente de alcance)
+  ├── Mesa editorial (`/contenido`): propuestas, revisión y fuentes
   ├── Consulta del asistente técnico
   └── Fuentes en solo lectura
 
@@ -109,8 +113,8 @@ Administrador
   ├── Cuentas y sesiones
   ├── Auditoría
   ├── Fuentes RAG
-  ├── Panoramas 360 (configuración técnica e inspección)
-  └── Activos patrimoniales
+  ├── Panoramas 360 (crear, aprobar, publicar, archivar e inspección)
+  └── Catálogo patrimonial (consulta; alta por seed/importación)
 ```
 
 ## 3. Componentes transversales
@@ -649,24 +653,25 @@ deben reutilizar el mismo patrón de diálogo y confirmación.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ Administración › Activos patrimoniales       [Nuevo activo]  │
+│ Administración › Catálogo patrimonial (solo lectura)         │
 │ Filtros: [Estado ▾] [Tipo ▾] [UNESCO ▾] [POI ▾]             │
 ├──────────────────────────────────────────────────────────────┤
 │ Código     Nombre              Tipo       UNESCO    Estado   │
-│ COR-001    Catedral de Coro    Edificación Inscrito Activo   │
-│ COR-014    Casa de…            Edificación Unknown   Borrador │
+│ FS-CATEDRAL Catedral de Coro   Edificación Inscrito Activo   │
+│ FS-CASA-SOL Casa del Sol       Edificación Inscrito Activo   │
 ├──────────────────────────────────────────────────────────────┤
-│ [Ver] [Editar] [Archivar]                                    │
-│ El código no se reutiliza. UNESCO requiere fuente explícita. │
+│ [Ver] [Abrir POI]                                            │
+│ El catálogo se carga por seed o importación oficial.         │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 Reglas:
 
+- No hay alta libre de activos: ningún rol puede declarar patrimonio desde la web.
 - `unescoStatus` no se deduce del POI; si es `inscribed` o `buffer_zone`, exige `sourceRefs`.
 - Un activo `archived` no admite nuevas inspecciones.
 - El enlace con un POI es opcional; un POI sin activo sigue siendo turístico.
-- El admin gestiona el inventario, pero no inspecciona por su rol.
+- El admin consulta el catálogo, pero no inspecciona por su rol.
 
 ### W-16 — Celebración de check-in
 
@@ -711,6 +716,145 @@ Reglas:
 - No se abre en errores, duplicados, QR inválido o fuera de geocerca.
 - `prefers-reduced-motion` muestra el estado final estático, sin entrada, salida, idle ni confeti.
 
+### W-17 — Mesa editorial del historiador
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Mesa editorial › Contenido histórico       [Nueva propuesta] │
+│ [Mis propuestas] [Por revisar]                               │
+│ Filtros: [Estado ▾] [Filtrar] [Limpiar]                      │
+├──────────────────────────────────────────────────────────────┤
+│ Ficha         Autor      Estado       Resumen       Actualiz.│
+│ Catedral…     Ana P.     En revisión  Corrige…      06/12/26 │
+│ Casa del Sol  Ana P.     Borrador     Añade fuente 05/12/26 │
+├──────────────────────────────────────────────────────────────┤
+│ [Abrir] / [Revisar]                                          │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Detalle y revisión:
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Catedral de Coro                         [En revisión] v2    │
+│ Autor: Ana P. · Enviada: 06/12/2026 · Revisor: —             │
+├──────────────────────────────────────────────────────────────┤
+│ Cambios propuestos: 1 campo con diferencias                  │
+│ Historia del lugar                                           │
+│ Ficha actual              │ Propuesta                        │
+│ (texto publicado)         │ (texto corregido)                │
+├──────────────────────────────────────────────────────────────┤
+│ [Aprobar y aplicar] [Rechazar]                               │
+│ Comentario de revisión (obligatorio al rechazar)             │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Reglas:
+
+- Solo el historiador accede; `/contenido` y `/contenido/:id` exigen `content.edit` o
+  `content.review`. El admin y el inspector reciben `403`.
+- El formulario solo edita campos editoriales; coordenadas, categoría, estado, imágenes y
+  conservación quedan fuera.
+- El autor guarda borradores y los envía a revisión. Una propuesta rechazada se puede editar
+  y reenviar; al hacerlo vuelve a `draft`.
+- La revisión la hace otro historiador. El autor no ve los botones de aprobar/rechazar sobre
+  su propia propuesta.
+- El revisor ve el diff entre `baseSnapshot` y `proposed`. La aprobación exige que la ficha no
+  haya cambiado; si cambió, se muestra el error `CONTENT_STALE` y no se aplica nada.
+- La aprobación deja auditoría y notifica al autor; el envío notifica a los demás
+  historiadores. El correo es best-effort.
+
+### W-18 — Reportes histórico-documentales
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Mesa editorial › Reportes histórico-documentales   [Nuevo]   │
+│ [Mis reportes] [Por revisar]                                 │
+│ Filtros: [Estado ▾] [Categoría ▾] [Prioridad ▾] [Filtrar]   │
+├──────────────────────────────────────────────────────────────┤
+│ Reporte                Categoría  Prioridad Estado   Autor    │
+│ Fecha por verificar    Fecha      Alta      Abierto  Ana P.   │
+│ Fuente faltante…       Fuente     Normal    Aceptado Luis G.  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Detalle y revisión:
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Fecha por verificar                         [Aceptado] v1    │
+│ Casa del Sol · Fecha · prioridad Alta                        │
+├──────────────────────────────────────────────────────────────┤
+│ Autor: Ana P. · Revisor: Luis G. · Creado: 06/12/2026        │
+│ Descripción: la fecha publicada no coincide con la fuente…   │
+│ Fuentes: Fuente de contraste — https://example.org/fuente    │
+│ Propuesta editorial: Abrir propuesta                         │
+├──────────────────────────────────────────────────────────────┤
+│ [Editar reporte] [Revisar reporte] [Crear propuesta editorial]│
+└──────────────────────────────────────────────────────────────┘
+```
+
+Reglas:
+
+- Solo el historiador accede; `/contenido/reportes` y `/contenido/reportes/:id` exigen
+  `historical.report.create` o `historical.report.review`. Admin e inspector reciben `403`.
+- El reporte se crea sobre un POI publicado con categoría (`missing_source`, `date`,
+  `attribution`, `rights`, `classification`, `other`), prioridad y hasta 5 fuentes URL. No
+  captura GPS ni adjuntos binarios.
+- El autor edita un reporte `open` o `rejected`; al editar uno rechazado vuelve a `open`. El
+  autor no ve los botones de aceptar/rechazar sobre su propio reporte.
+- El revisor acepta o rechaza con comentario; el rechazo exige al menos 10 caracteres. Un
+  reporte aceptado muestra “Crear propuesta editorial”, que abre `/contenido/nuevo?reporte=:id`.
+- La aprobación de la propuesta vinculada resuelve el reporte (`resolved`) en la misma
+  transacción. Un reporte resuelto no se edita: una nueva incidencia crea otro reporte.
+- El reporte no comparte cola, estados ni evidencia con conservación.
+
+### W-19 — Edición técnica versionada de activos
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Administración › Activos patrimoniales       [Volver panel]  │
+├──────────────────────────────────────────────────────────────┤
+│ Activo              Tipo       UNESCO     Protección  Versión│
+│ Catedral de Coro    Monumento  No listado Sin verif.  v0     │
+│ Casa del Sol        Edificio   Sin verif. Sin verif.  v0     │
+│ …                                                            │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Detalle y versiones:
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Editar activo patrimonial                                    │
+│ Catedral de Coro · FS-CATEDRAL · versión actual 0            │
+├──────────────────────────────────────────────────────────────┤
+│ Nombre [....................]  Tipo [Monumento ▾]            │
+│ UNESCO [No listado ▾]         Protección [Sin verificar ▾]   │
+│ Dirección [.................] Descripción [.................]│
+│ Fuentes [https://…]                                          │
+│ Geometría: Latitud [..] Longitud [..]                        │
+│ Motivo del cambio [.......................................]  │
+│ [Guardar nueva versión] [Cancelar]                           │
+├──────────────────────────────────────────────────────────────┤
+│ Historial: Versión 1 · motivo · campos · actor · snapshot    │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Reglas:
+
+- Solo admin accede; `/admin/activos` y `/admin/activos/:id/editar` están bajo `adminGuard` y
+  la API exige `asset.edit`.
+- Campos editables: nombre, tipo, estado UNESCO, protección, dirección, descripción, fuentes y
+  geometría. `code`, `locationId`, `status`, `notes` y `createdBy` son inmutables.
+- El motivo es obligatorio (≥ 10) y se guarda con la versión, el snapshot y la auditoría.
+- Cada guardado crea una `HeritageAssetVersion` y una entrada `asset.updated`; el historial
+  muestra los snapshots y no se puede editar.
+- Un `Point` se corrige con latitud/longitud. Un `Polygon` se conserva desde el levantamiento
+  oficial y no se modifica en esta pantalla.
+- Un estado UNESCO inscrito o de zona de amortiguamiento exige al menos una fuente.
+- No se crea ni se archiva un activo desde la web; el alta sigue siendo por seed/importación.
+
 ## 5. Estados obligatorios por pantalla
 
 | Pantalla | Carga | Vacío | Error | Sin permiso | Sin conexión |
@@ -730,6 +874,12 @@ Reglas:
 | 360 | Esqueleto | “Aún no hay visitas 360 publicadas” | Fallback estático | No aplica | Fallback estático |
 | Fuentes RAG | Filas esqueleto | “No hay fuentes registradas” | “No se pudo cargar el registro” | “Solo administración” | Última lista si existe |
 | Activos | Filas esqueleto | “No hay activos registrados” | “No se pudo cargar el inventario” | “No tienes `asset.read`” | Última lista si existe |
+| Mesa editorial | Filas esqueleto | “No tienes propuestas” / “No hay pendientes” | “No se pudieron cargar las propuestas” | “Solo el historiador accede” | Última lista si existe |
+| Detalle editorial | Esqueleto | “La propuesta no tiene diferencias” | “No se pudo cargar la propuesta” | 404/403 | Solo lectura; no aprobar sin conexión |
+| Reportes documentales | Filas esqueleto | “No tienes reportes” / “No hay pendientes” | “No se pudieron cargar los reportes” | “Solo el historiador accede” | Última lista si existe |
+| Detalle documental | Esqueleto | “Sin fuentes de respaldo” | “No se pudo cargar el reporte” | 404/403 | Solo lectura; no revisar sin conexión |
+| Activos patrimoniales | Filas esqueleto | “No hay activos activos” | “No se pudieron cargar los activos” | “Solo administración” | Última lista si existe |
+| Edición de activo | Esqueleto | “Sin cambios registrados desde el seed” | “No se pudo cargar el activo” | 404/403 | Solo lectura; no guardar sin conexión |
 
 ## 6. Formularios y validación
 
@@ -741,6 +891,9 @@ Reglas:
 | Hallazgo | Categoría, descripción, severidad propuesta | Longitud, severidad | Inspección en curso, límite 50 |
 | Revisión | Decisión, notas, resultado | Resultado y severidades | Revisor ≠ inspector, transición |
 | Intervención | Inspección, hallazgos, tipo, descripción, ejecutor | Al menos un hallazgo | Pertenencia, estado, separación |
+| Propuesta editorial | POI publicado, resumen al enviar | Longitudes, URLs, resumen ≥ 10 | Snapshot, cambios reales, versión, revisor distinto |
+| Reporte documental | POI, categoría, prioridad, título, descripción | Longitudes y fuentes URL | POI publicado, hasta 5 fuentes, revisor distinto del autor |
+| Activo patrimonial | Nombre, tipo, UNESCO, protección, motivo | Longitudes, coordenadas, motivo ≥ 10 | UNESCO con fuente, versión, campos inmutables |
 | Verificación | Notas | Longitud | Verificador ≠ ejecutor, evidencia disponible |
 | Fuente RAG | Título, institución, versión, licencia, derechos, checksum | Campos y URL | Checksum, duplicado, derechos |
 | Panorama | Título, imagen, autor, licencia, crédito, fallback | Relación 2:1, tamaño | Checksum, derechos, estado |
@@ -805,6 +958,9 @@ No se usan mensajes que culpen al usuario ni términos como “error fatal”, �
 | W-14 | Fase 2 | RF-08 a RF-15 |
 | W-15 | UC-19 | RF-11, RF-12 |
 | W-16 | Check-in válido | RF-95, RF-96, HU-28 |
+| W-17 | UC-20 | RF-15, RF-100 a RF-104, HU-06 |
+| W-18 | UC-22 | RF-105 a RF-109, HU-31 |
+| W-19 | UC-23 | RF-110 a RF-114, HU-32 |
 
 ## 10. Decisiones pendientes
 
@@ -818,8 +974,9 @@ No se usan mensajes que culpen al usuario ni términos como “error fatal”, �
 - **OI-02/OI-03:** capacidad y endpoint de aprobación de intervenciones.
 - **Biblioteca 360°:** se elige tras verificar licencia y accesibilidad; no se declara en este
   documento.
-- **Historiador:** la mesa editorial `/contenido` requiere alcance funcional antes de
-  wireframearla en detalle.
+- **Historiador:** la mesa editorial `/contenido` y los reportes histórico-documentales en
+  `/contenido/reportes` quedaron implementados. La edición técnica de activos está en
+  `/admin/activos`; el rollback y el archivo lógico siguen pendientes.
 
 ## 11. Criterios de aceptación
 

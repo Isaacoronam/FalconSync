@@ -150,6 +150,8 @@ Variables nuevas en `projects/backend/.env.example`:
   `EMAIL_RESEND_LIMIT`, `EMAIL_RESEND_WINDOW_MINUTES`.
 - `CONSENT_EVIDENCE_RETENTION_DAYS`, `PENDING_ACCOUNT_TTL_DAYS`,
   `CONSENT_ANCHOR_SECRET`, `CONSENT_STORE_RAW_IP`.
+- `CHECKIN_QR_SECRET`: opcional, mínimo 32 caracteres; si falta se deriva de
+  `JWT_ACCESS_SECRET`. Define el QR estable de todos los POI y debe respaldarse.
 - `MAIL_TRANSPORT`, `MAIL_FROM`, `MAIL_REPLY_TO`, `MAIL_OUTBOX_FILE` y `SMTP_*`.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: solo para el script de bootstrap.
 

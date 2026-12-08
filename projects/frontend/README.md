@@ -50,14 +50,21 @@ projects/frontend/
 - `src/app/pages/admin/`: panel, listado de POI, formulario, auditoría y usuarios. El layout administrativo y el selector de mapa están en `src/app/components/admin/`.
 - `src/app/pages/admin/aventuras/`: listado, creación/edición, paradas y QR de aventuras.
 - `src/app/pages/conservation/`: reportes, triaje, inspecciones, hallazgos, evidencia, intervenciones, revisión y cierre. El panel de evidencia reutilizable está en `src/app/components/conservation/`.
+- `src/app/pages/content/`: mesa editorial del historiador (`content-list`, `content-editor`) y reportes histórico-documentales (`historical-report-list`, `historical-report-detail`).
+- `src/app/pages/admin/activos/`: catálogo técnico, edición versionada y historial de snapshots de activos patrimoniales.
 - `src/app/services/conservation-api.service.ts`: cliente HTTP de reportes, inspecciones e intervenciones.
 - `src/app/services/evidence-api.service.ts`: carga, listado y descarga privada de evidencia.
+- `src/app/services/realtime.service.ts`: ticket Socket.IO, reconexión, contador y centro de notificaciones.
+- `src/app/services/notification-api.service.ts`: notificaciones persistidas del usuario.
+- `src/app/services/content-api.service.ts`: propuestas editoriales, fichas y revisión por pares.
+- `src/app/services/historical-report-api.service.ts`: reportes histórico-documentales y su revisión.
+- `src/app/services/heritage-asset-api.service.ts`: catálogo, edición con `If-Match` e historial de activos.
 - `src/app/services/location-api.service.ts`: cliente HTTP de lugares.
 - `src/app/services/admin-api.service.ts`: cliente HTTP del CRUD administrativo.
 - `src/app/services/adventure-api.service.ts`: cliente HTTP de aventuras y paradas.
 - `src/app/services/check-in-api.service.ts`: cliente HTTP de check-in; usa JSON o `multipart/form-data` según haya foto.
 - `src/app/services/profile-api.service.ts`: perfil, avatar y blobs privados.
-- `src/app/services/qr-admin-api.service.ts`: cliente HTTP de rotación de QR.
+- `src/app/services/qr-admin-api.service.ts`: cliente HTTP para generar, reimprimir e invalidar el QR de un POI.
 - `src/app/models/location.model.ts`: contrato TypeScript de `Location`.
 - `src/app/models/admin.model.ts`: resumen, POI administrativo y auditoría.
 - `src/app/models/adventure.model.ts`: contratos TypeScript de aventuras, paradas, progreso, check-in y QR.
@@ -73,7 +80,7 @@ projects/frontend/
 - `src/assets/audio/`: balido corto de Chivito para la celebración, reproducido a volumen bajo.
 - `design/source/`: maestros locales del logo, la hoja de Chivito y el fondo; no se publican.
 - `src/assets/favicon.ico`: favicon de FalconSync usado por `src/index.html`.
-- `e2e/`: suite Playwright de mapa, autenticación, administración de POI, aventuras, perfil y flujo de conservación con denegaciones/IDOR.
+- `e2e/`: suite Playwright de mapa, autenticación, administración de POI, activos patrimoniales, aventuras, perfil, flujo de conservación con denegaciones/IDOR, mesa editorial y reportes histórico-documentales.
 
 ## Administración
 
@@ -87,15 +94,15 @@ projects/frontend/
 - `/admin/aventuras/nuevo` y `/admin/aventuras/:id/editar`: creación y edición de
   aventuras.
 - `/admin/aventuras/:id/paradas`: gestión y reordenamiento de paradas.
-- `/admin/locations/:id/qr`: generación, impresión y descarga de QR de check-in.
+- `/admin/locations/:id/qr`: generación, reimpresión, impresión, descarga e invalidación del QR de check-in.
 
 Públicas:
 
 - `/aventuras`: catálogo de recorridos publicados.
 - `/aventuras/:slug`: detalle de recorrido con paradas ordenadas.
 - `/aventuras/:slug/progreso`: progreso del usuario autenticado.
-- `/checkin`: escáner QR con cámara (`BarcodeDetector`) y entrada manual; el token se guarda
-  solo en memoria y no se añade a la URL.
+- `/checkin`: escáner QR con cámara (`jsQR`), subida de una foto del QR y entrada manual; el
+  token se guarda solo en memoria, sin TTL, y no se añade a la URL.
 - `/checkin/:locationId`: check-in con geolocalización y foto posterior opcional.
 - `/perfil`: perfil privado del usuario autenticado, con avatar, estadísticas, insignias,
   Chivito y galería paginada de visitas.

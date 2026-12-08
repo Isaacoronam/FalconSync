@@ -244,6 +244,43 @@ describe('Ingesta del corpus RAG', () => {
     assert.throws(() => normalizeManifest(duplicated), /duplicados/);
   });
 
+  it('valida la capa de entidades y aspectos del fragmento', () => {
+    const valid = manifest('S-090', {
+      rightsVerifiedBy: new User()._id.toString(),
+    });
+    valid.chunks[0].entityId = 'casa-balcon-de-los-arcaya';
+    valid.chunks[0].entityType = 'place';
+    valid.chunks[0].aspects = ['ownership', 'history'];
+    valid.chunks[0].aliases = ['Casa de los Arcaya'];
+
+    const normalized = normalizeManifest(valid).chunks[0];
+    assert.equal(normalized.entityId, 'casa-balcon-de-los-arcaya');
+    assert.equal(normalized.entityType, 'place');
+    assert.deepEqual(normalized.aspects, ['ownership', 'history']);
+    assert.deepEqual(normalized.aliases, ['Casa de los Arcaya']);
+
+    const invalidAspect = structuredClone(valid);
+    invalidAspect.chunks[0].aspects = ['inventado'];
+    assert.throws(
+      () => normalizeManifest(invalidAspect),
+      /aspects contiene un valor no válido/,
+    );
+
+    const missingEntity = structuredClone(valid);
+    delete missingEntity.chunks[0].entityId;
+    assert.throws(
+      () => normalizeManifest(missingEntity),
+      /entityType requiere entityId/,
+    );
+
+    const invalidEntityId = structuredClone(valid);
+    invalidEntityId.chunks[0].entityId = 'Casa Arcaya';
+    assert.throws(
+      () => normalizeManifest(invalidEntityId),
+      /identificador en minúsculas/,
+    );
+  });
+
   it('hace dry-run sin escribir y aplica fuente, fragmentos y auditoría', async () => {
     const input = manifest('S-090', {
       rightsVerifiedBy: historian._id.toString(),

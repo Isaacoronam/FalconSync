@@ -6,6 +6,7 @@ const { Bot } = grammy;
 const COMMANDS = [
   { command: 'start', description: 'Iniciar la guía' },
   { command: 'guia', description: 'Preguntar sobre Coro' },
+  { command: 'tecnico', description: 'Consultar fuentes técnicas' },
   { command: 'rutas', description: 'Ver recorridos peatonales' },
   { command: 'cerca', description: 'Ver lugares cerca de mí' },
   { command: 'reportar', description: 'Registrar una incidencia' },

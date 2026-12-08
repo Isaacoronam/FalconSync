@@ -36,15 +36,21 @@ flowchart LR
 - Roles de usuario, historiador, inspector y administrador
 - Gestión administrativa de POI, estados y validaciones
 - Flujo de conservación: reportes, inspecciones, hallazgos, intervenciones y cierre
+- Mesa editorial del historiador: propuestas de contenido, revisión por pares y actualización auditada de fichas
+- Reportes histórico-documentales del historiador: cola propia, revisión por pares y corrección mediante propuesta editorial
+- Reportes con destino único (activo o POI), adjuntos de imágenes/PDF y borrado lógico moderado por admin
+- Notificaciones en tiempo real con Socket.IO, aviso persistido y correo a inspectores y admins
 - Evidencia privada con hash, autorización por recurso y acceso auditado
-- Visitas 360° con visor WebGL propio, hotspots, fallback y curaduría editorial
-- Check-in por lugar con QR y geocerca
+- Visitas 360° con visor WebGL propio, hotspots, fallback y curaduría exclusiva de admin
+- Catálogo patrimonial de solo lectura, cargado por seed oficial; sin alta libre desde la web
+- Edición técnica versionada de activos patrimoniales: motivo, snapshot y auditoría; el alta sigue por seed/importación
+- Check-in por lugar con QR estable, reimprimible y geocerca
 - Celebración de check-in con Chivito y medallones de insignia por categoría
 - Perfil privado con avatar y galería de fotos
 - Insignias por visita y métricas de actividad
 - Auditoría de cambios y soporte para imágenes locales
-- Chivito, guía turístico con respuestas citadas (RAG semántico local), abstención honesta y sugerencias; apoyo técnico reservado y deshabilitado hasta aprobar su corpus
-- Canal de Telegram vía MCP: acceso desde el chat de `/guia`, guía y recorridos públicos; reportes de conservación con cuenta vinculada por código o deep link y avisos de cambio de estado
+- Chivito, guía patrimonial personal con respuestas citadas (RAG semántico local), saludos venezolanos, abstención honesta y sugerencias; Chivito técnico activo para historiador, inspector y admin con `assistant.inspection`
+- Canal de Telegram vía MCP: acceso desde el chat de `/guia` y `/tecnico`, guía y recorridos públicos; reportes de conservación con cuenta vinculada por código o deep link y avisos de cambio de estado
 - Suite E2E con Playwright para validación continua
 
 ## Stack tecnológico
@@ -55,6 +61,7 @@ flowchart LR
 | Mapa | Leaflet 1.9.4 |
 | Backend | Node.js + Express 5 |
 | Base de datos | MongoDB 9 |
+| Tiempo real | Socket.IO 4 |
 | Autenticación | JWT + cookies HttpOnly |
 | Seguridad | bcryptjs, rate limiting, helmet |
 | Testing | Node test runner + Playwright |
@@ -105,13 +112,26 @@ Antes de iniciar el proyecto asegúrate de tener instalado:
 - Git
 - Un navegador moderno para pruebas locales
 
-Para desarrollo completo, MongoDB debe correr como replica set de un nodo en `27018`:
+Para desarrollo completo, MongoDB debe correr como replica set de un nodo en `27018`.
+En este equipo la instancia corre como servicio de Windows `FalconSyncMongoDB` (inicio
+automático, cuenta `LocalSystem`), sin consola visible, con configuración en
+`%LOCALAPPDATA%\FalconSync\mongod-27018.cfg` y `dbpath` en
+`%LOCALAPPDATA%\FalconSync\mongo-data`. El acceso directo anterior se retiró del inicio y
+quedó respaldado en `%LOCALAPPDATA%\FalconSync\backups\2026-12-07-pre-servicio\`.
+
+```powershell
+Get-Service FalconSyncMongoDB
+Start-Service FalconSyncMongoDB   # requiere elevación
+Stop-Service FalconSyncMongoDB    # requiere elevación
+```
+
+Si el servicio no existe en otra máquina, se puede levantar el mismo replica set manualmente:
 
 ```powershell
 & 'C:\Program Files\MongoDB\Server\9.0\bin\mongod.exe' `
-  --dbpath "$env:LOCALAPPDATA\Temp\opencode\mongo-rs-27018" `
+  --dbpath "$env:LOCALAPPDATA\FalconSync\mongo-data" `
   --port 27018 --bind_ip 127.0.0.1 --replSet falconsyncTest `
-  --logpath "$env:LOCALAPPDATA\Temp\opencode\mongo-rs-27018.log" --logappend
+  --logpath "$env:LOCALAPPDATA\FalconSync\logs\mongod-27018.log" --logappend
 ```
 
 La primera vez hay que iniciar el replica set:
@@ -121,7 +141,14 @@ mongosh "mongodb://127.0.0.1:27018/?directConnection=true" --quiet `
   --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'falconsyncTest',members:[{_id:0,host:'127.0.0.1:27018'}]}).ok }"
 ```
 
-El standalone de `27017` se reserva para pruebas que no usan transacciones. Más detalles en
+Si MongoDB se detiene con la API en marcha, la API sigue en línea: `/api/health` responde
+503 `degraded` y las rutas con datos responden 503 `DATABASE_UNAVAILABLE` en milisegundos.
+Al volver MongoDB, Mongoose reconecta sin reiniciar la API. Si la API arranca sin MongoDB,
+reintenta la conexión con retroceso de 2 s a 30 s.
+
+El puerto `27017` pertenece al servicio de Windows `MongoDB`, que no forma parte de
+FalconSync: la aplicación y todas las suites usan `27018`. Desde el 2026-12-06 el servicio
+está detenido y en inicio manual; sus datos se conservan. Más detalles en
 [`memory/error_solutions.md`](./memory/error_solutions.md).
 
 ## Instalación rápida
@@ -152,8 +179,8 @@ Crea un archivo `.env` dentro de `projects/backend/` con la estructura del ejemp
 ```env
 NODE_ENV=development
 PORT=3000
-# Desarrollo completo: replica set de 27018 (guía RAG, conservación y evidencia).
-# El standalone 27017 queda para pruebas que no usan transacciones.
+# Desarrollo completo: replica set de un nodo en 27018.
+# 27017 no forma parte de FalconSync; está detenido y en inicio manual.
 MONGODB_URI=mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest
 CORS_ORIGIN=http://localhost:4200
 TRUST_PROXY=false
@@ -185,8 +212,8 @@ Puedes usar el archivo base `projects/backend/.env.example` como referencia.
 
 La aplicación completa se desarrolla contra el replica set de un nodo en
 `mongodb://127.0.0.1:27018/falconsync?replicaSet=falconsyncTest`, porque la guía RAG,
-conservación y evidencia usan transacciones. El standalone de `127.0.0.1:27017` queda
-reservado para las pruebas que no usan transacciones; no debe ser la base de la app.
+conservación y evidencia usan transacciones. Todas las suites de backend y el E2E usan
+esa misma instancia; `127.0.0.1:27017` no forma parte de FalconSync.
 
 La guía no se enciende solo con `RAG_TOURIST_ENABLED=true`: el corpus debe estar ingerido
 en esa misma base. Después de arrancar el backend, comprueba:
@@ -209,6 +236,7 @@ npm --prefix projects/backend run dev
 El backend queda disponible en:
 
 - http://localhost:3000
+- Socket.IO en `http://localhost:3000/socket.io`
 
 ### Frontend
 
@@ -219,6 +247,21 @@ npm --prefix projects/frontend run start
 El frontend queda disponible en:
 
 - http://localhost:4200
+
+El proxy de desarrollo reenvía `/api` y `/socket.io` al backend. Si cambias el puerto del
+backend, actualiza `projects/frontend/proxy.conf.json`.
+
+### Bot de Telegram
+
+```bash
+npm run telegram:start
+```
+
+El bot es un proceso aparte: `npm run dev` levanta solo la API. En este equipo lo inicia
+automáticamente al iniciar sesión la tarea programada `FalconSync Telegram`, mediante
+`%LOCALAPPDATA%\FalconSync\start-telegram.vbs`, sin ventana. El MCP se lanza como proceso
+hijo cuando se usa una herramienta y no abre puertos. Los logs quedan en
+`projects/backend/logs/telegram-out.log` y `telegram-error.log`.
 
 ## Scripts útiles
 
@@ -244,11 +287,11 @@ npm run e2e:rag
 npm run verify:rag
 ```
 
-`e2e:rag` fija `RAG_TOURIST_ENABLED=true` y `RAG_CORPUS_VERSION=e2e-2026-11-26`, ingiere
-S-033/S-034 y ejecuta las pruebas de los 25 lugares. El modo por defecto sigue sin corpus para
-mantener `verify` rápido y determinista.
+`e2e:rag` fija `RAG_TOURIST_ENABLED=true`, ingiere el corpus activo —S-036 (catálogo),
+S-037 (FAQ), S-039 (investigación) y las fuentes externas— y ejecuta las pruebas de los 25
+lugares. El modo por defecto sigue sin corpus para mantener `verify` rápido y determinista.
 
-Para activar S-033 en una base con un administrador operativo y un historiador activo:
+Para regenerar las fichas de investigación de los POI:
 
 ```bash
 npm --prefix projects/backend run rag:apply-poi
@@ -262,6 +305,9 @@ reproducible en local, no CI remoto verde.
 También están disponibles tareas específicas para sembrar datos, publicar POI y generar QR:
 
 ```bash
+npm run seed
+npm run seed:assets
+npm run seed:assets:verify
 npm run seed:sync
 npm run publish:pois
 npm run qr:generate
@@ -271,6 +317,16 @@ npm run legal:anchor
 npm run legal:purge
 npm run audit:images
 ```
+
+`npm run qr:generate` es una simulación. Con `--apply` genera o reimprime el QR estable sin
+invalidar las copias existentes; con `--force` (o `--rotate`) invalida el QR vigente y genera
+la siguiente versión. El QR de un lugar no caduca por tiempo. Los QR generados en desarrollo
+usan el secreto de ese entorno: genera los definitivos en el servidor de producción.
+
+`npm run seed` carga los POI y aplica `patrimonialStatus` según `CORPUS-POI.md`.
+`npm run seed:assets` crea los 10 activos patrimoniales iniciales enlazados a sus POI y
+requiere un administrador activo; puedes indicar otro actor con
+`node seeders/seedHeritageAssets.js --created-by=<correo>`.
 
 ## Documentación y memoria
 
@@ -303,3 +359,9 @@ Toda contribución debe seguir el flujo de trabajo publicado en [CONTRIBUTING.md
 ## Licencia
 
 Este proyecto se desarrolla con fines de aprendizaje, prototipado y entrega académica.
+
+El proyecto fue dirigido por el Ing. Leonel Cordova y su equipo de trabajo (FALCONSYNC GROUP):
+    - Isaac Martinez
+    - Luis Romero
+    -Ángel Villanueva
+    -Ángel Delmoral

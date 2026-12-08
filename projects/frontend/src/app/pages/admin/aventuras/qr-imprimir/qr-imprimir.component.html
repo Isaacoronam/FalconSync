@@ -1,7 +1,7 @@
-<h1>Imprimir QR de check-in</h1>
+<h1>QR de check-in del lugar</h1>
 <p class="lead">
-  Genera el código QR de un punto de interés para imprimirlo o descargarlo una sola vez.
-  El token queda embebido en el QR y se invalida al rotar de nuevo.
+  Este QR es permanente para el lugar: puedes imprimirlo o descargarlo cuantas veces necesites.
+  Reimprimir no invalida las copias que ya están colocadas. Solo «Invalidar QR» cambia el código.
 </p>
 
 @if (locationTitle()) {
@@ -18,13 +18,13 @@
 @if (qrDataUrl()) {
   <div class="qr-resultado">
     <div class="qr-preview">
-      <img [src]="qrDataUrl()" alt="Código QR de check-in" />
+      <img [src]="qrDataUrl()" alt="Código QR de check-in del lugar" />
     </div>
     <div class="qr-datos">
-      <p class="qr-datos__etiqueta">Token (solo se muestra una vez)</p>
-      <p class="qr-datos__valor">{{ token() }}</p>
-      <p class="qr-datos__meta">
-        Versión {{ tokenVersion() }} · {{ formatDate(rotatedAt()!) }}
+      <p class="qr-datos__meta">Versión {{ tokenVersion() }} · {{ formatDate(rotatedAt()) }}</p>
+      <p class="qr-datos__aviso">
+        Imprime este código y colócalo en el lugar. Si necesitas otra copia, vuelve a esta pantalla
+        y descárgala de nuevo: será exactamente el mismo QR.
       </p>
       <div class="qr-acciones">
         <button class="button button--primary" type="button" (click)="imprimir()">
@@ -33,22 +33,50 @@
         <button class="button button--ghost" type="button" (click)="descargarSVG()">
           Descargar SVG
         </button>
+        <button
+          class="button button--ghost"
+          type="button"
+          (click)="cargarQr()"
+          [disabled]="generating() || revoking()"
+        >
+          {{ generating() ? 'Cargando…' : 'Volver a cargar' }}
+        </button>
       </div>
-      <p class="qr-datos__aviso">
-        Guarda el token en un lugar seguro si necesitas reimprimir más tarde. Cada rotación
-        invalida los QR anteriores.
-      </p>
+
+      <div class="qr-peligro">
+        @if (confirmingRevoke()) {
+          <p class="qr-peligro__aviso" role="alert">
+            Al invalidar, <strong>todas las copias impresas dejarán de funcionar</strong> y deberás
+            colocar el nuevo QR. ¿Confirmas?
+          </p>
+          <div class="qr-acciones">
+            <button
+              class="button button--danger"
+              type="button"
+              (click)="invalidarQr()"
+              [disabled]="revoking()"
+            >
+              {{ revoking() ? 'Invalidando…' : 'Sí, invalidar y generar otro' }}
+            </button>
+            <button class="button button--ghost" type="button" (click)="cancelarInvalidacion()">
+              Cancelar
+            </button>
+          </div>
+        } @else {
+          <button class="button button--danger" type="button" (click)="invalidarQr()">
+            Invalidar QR actual
+          </button>
+          <p class="qr-peligro__nota">
+            Úsalo solo si el QR se perdió, se filtró o está dañado de forma irreversible.
+          </p>
+        }
+      </div>
     </div>
   </div>
+} @else if (loading() || generating()) {
+  <p class="qr-estado" role="status">Cargando el QR del lugar…</p>
 } @else {
-  <button
-    class="button button--primary"
-    type="button"
-    (click)="generarQR()"
-    [disabled]="generating()"
-  >
-    {{ generating() ? 'Generando QR…' : 'Generar e imprimir QR' }}
-  </button>
+  <button class="button button--primary" type="button" (click)="cargarQr()">Generar QR</button>
 }
 
 <a class="button button--ghost" routerLink="/admin/poi">Volver a puntos de interés</a>

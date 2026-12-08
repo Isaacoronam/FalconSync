@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Aceptada e implementada; contenido real pendiente |
+| Estado | Aceptada e implementada; curaduría 360° actualizada por [ADR-012](./ADR-012-curaduria-360-admin.md) |
 | Fecha | 2026-11-13 |
-| Actualizada | 2026-11-19 |
+| Actualizada | 2026-12-05 |
 | Decisores | Responsable del proyecto |
 | Relacionados | [`../REQUISITOS.md`](../REQUISITOS.md), [`../PLAN-IMPLEMENTACION.md`](../archivo/PLAN-IMPLEMENTACION.md), [`../360.md`](../anexos/360.md) |
 
@@ -20,10 +20,11 @@ reales con derechos verificados y no se publicará contenido sintético.
   licencia, fecha, estado, versión y auditoría.
 - Conservar el original en almacenamiento privado y publicar solo derivados con checksum,
   sin EXIF sensible.
-- Publicar solo panoramas aprobados y con derechos documentados; la aprobación y publicación
-  turística corresponden al historiador (`panorama.publish`).
+- Publicar solo panoramas aprobados y con derechos documentados. **Superado por ADR-012:**
+  la aprobación y publicación turística corresponden a admin, no al historiador.
 - Mantener la configuración técnica y los panoramas de inspección en administración
-  (`panorama.manage`), sin acceso del historiador a estos últimos.
+  (`panorama.manage`). **Ampliado por ADR-012:** admin también publica los turísticos y el
+  historiador no accede a la curaduría 360°.
 - Visor WebGL 1 propio, sin dependencia externa, con activación explícita, hotspots, teclado
   y fallback estático obligatorio.
 - Integrar el visor turístico en CoroMap y mantener el mapa visible y sincronizado con el POI
@@ -40,7 +41,7 @@ reales con derechos verificados y no se publicará contenido sintético.
 - La publicación queda bloqueada hasta verificar derechos y derivados.
 - El renderer propio exige mantener shaders, proyección y accesibilidad; no hay dependencia
   externa que actualizar, pero tampoco soporte de terceros.
-- Los panoramas de inspección nunca se exponen por la API turística ni a la curaduría.
+- Los panoramas de inspección nunca se exponen por la API turística; solo admin los gestiona.
 - El contenido 360° se enlaza a activos verificados, no a cualquier POI.
 - Asociar una escena a un POI no define un recorrido caminable. La ruta, el orden de paradas y
   la cobertura continua requieren geometría y contenido verificados; no se deducen de la
@@ -53,8 +54,8 @@ reales con derechos verificados y no se publicará contenido sintético.
 - Usar un visor propietario o una biblioteca sin evaluar licencia: se descarta; se implementó
   un renderer propio.
 - Exponer panoramas de inspección como turísticos: se rechaza por fuga de datos.
-- Permitir que administración publique contenido turístico: se rechaza para mantener la
-  separación editorial.
+- Permitir que administración publique contenido turístico: se aceptó en ADR-012; la
+  separación editorial anterior no estaba respaldada por el documento maestro.
 
 ## Referencias
 

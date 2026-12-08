@@ -1,20 +1,15 @@
-<h1>Escanear QR de una parada</h1>
+<h1>Escanear QR de un lugar</h1>
 <p class="lead">
-  Escanea el código del punto de interés para registrar tu visita. La cámara se procesa
-  en tu dispositivo: los fotogramas no se envían al servidor.
+  Escanea el código del punto de interés para registrar tu visita. La cámara se procesa en tu
+  dispositivo: los fotogramas no se envían al servidor.
 </p>
 
 <section class="escaner" aria-labelledby="escaner-camara">
   <h2 id="escaner-camara">Cámara</h2>
 
-  @if (!detectorAvailable) {
+  @if (!cameraAvailable) {
     <p class="escaner__aviso" role="status">
-      Este navegador no admite la lectura automática de QR. Usa la entrada manual que
-      aparece más abajo.
-    </p>
-  } @else if (!cameraAvailable) {
-    <p class="escaner__aviso" role="status">
-      Este navegador no permite usar la cámara. Usa la entrada manual.
+      Este navegador no permite usar la cámara. Sube una foto del QR o usa la entrada manual.
     </p>
   }
 
@@ -34,7 +29,7 @@
       <button
         type="button"
         class="button button--primary"
-        [disabled]="!detectorAvailable || !cameraAvailable"
+        [disabled]="!cameraAvailable"
         (click)="startCamera()"
       >
         Abrir cámara y escanear
@@ -56,11 +51,41 @@
   }
 </section>
 
+<section class="escaner__foto" aria-labelledby="escaner-foto">
+  <h2 id="escaner-foto">Subir foto del QR</h2>
+  <p class="escaner__ayuda">
+    Si la cámara en vivo no funciona, toma una foto del código o elige una de tu galería. La imagen
+    se procesa en tu dispositivo y no se sube al servidor.
+  </p>
+
+  <button
+    type="button"
+    class="button button--ghost escaner__foto-boton"
+    [disabled]="decodingPhoto()"
+    (click)="pickPhoto()"
+  >
+    {{ decodingPhoto() ? 'Leyendo la foto…' : 'Elegir foto del QR' }}
+  </button>
+  <input
+    #photoInput
+    id="escaner-foto-input"
+    class="sr-only"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    [disabled]="decodingPhoto()"
+    (change)="onQrPhotoSelected($event)"
+  />
+
+  @if (photoError()) {
+    <p class="form-message form-message--error" role="alert">{{ photoError() }}</p>
+  }
+</section>
+
 <section class="escaner__manual" aria-labelledby="escaner-manual">
   <h2 id="escaner-manual">Entrada manual</h2>
   <p class="escaner__ayuda">
-    Si la cámara no funciona, pega el contenido del QR o el enlace que abre la parada.
-    El token se guarda solo en memoria y se elimina de la dirección.
+    Si tienes el enlace o el contenido del QR, pégalo aquí. El token se guarda solo en memoria y se
+    elimina de la dirección.
   </p>
 
   <form (ngSubmit)="submitManual()" novalidate>
@@ -91,4 +116,4 @@
   </form>
 </section>
 
-<a class="button button--ghost" routerLink="/aventuras">Volver a los recorridos</a>
+<a class="button button--ghost" routerLink="/lugares">Volver a los lugares</a>

@@ -153,14 +153,14 @@ describe('AssistantChatComponent', () => {
     }).compileComponents();
   });
 
-  it('muestra a Chivito como guía turística sin ofrecer apoyo técnico a perfiles no autorizados', async () => {
+  it('muestra a Chivito como guía patrimonial sin ofrecer el modo técnico a perfiles no autorizados', async () => {
     const { page } = await createPage();
 
     expect(page.textContent).toContain('¿Qué te gustaría descubrir de Coro?');
     expect(page.textContent).toContain('Chivito');
-    expect(page.textContent).toContain('Guía turístico de FalconSync');
+    expect(page.textContent).toContain('Guía patrimonial de FalconSync');
     expect(page.querySelector('.chat__avatar')).not.toBeNull();
-    expect(page.textContent).not.toContain('Apoyo técnico');
+    expect(page.textContent).not.toContain('Chivito técnico');
     expect(page.querySelector('#chat-question')).not.toBeNull();
   });
 
@@ -428,29 +428,29 @@ describe('AssistantChatComponent', () => {
 
     expect(page.querySelector('h1')?.textContent).toContain('Conoce Coro con Chivito');
     expect(page.textContent).toContain('Puedes pedir las fuentes de una respuesta');
-    expect(page.textContent).toContain('¿Qué es FALCONSYNC?');
+    expect(page.textContent).toContain('¿Quién fundó Coro?');
     expect(page.textContent).not.toContain('Respuestas con citas');
   });
 
-  it('habilita el apoyo técnico cuando el servicio lo tiene disponible', async () => {
+  it('habilita el modo técnico cuando el servicio lo tiene disponible', async () => {
     auth.hasAnyRole.mockReturnValue(true);
     api.getStatus.mockReturnValue(of({ ...status, technical: { enabled: true, available: true } }));
     const { fixture, page } = await createPage();
 
-    expect(buttonByText(page, 'Apoyo técnico preliminar').disabled).toBe(false);
-    clickButton(fixture, page, 'Apoyo técnico preliminar');
+    expect(buttonByText(page, 'Chivito técnico').disabled).toBe(false);
+    clickButton(fixture, page, 'Chivito técnico');
 
-    expect(page.textContent).toContain('El apoyo técnico es preliminar.');
+    expect(page.textContent).toContain('Chivito técnico es preliminar.');
   });
 
-  it('muestra el apoyo técnico deshabilitado mientras está en preparación', async () => {
+  it('muestra el modo técnico deshabilitado mientras está en preparación', async () => {
     auth.hasAnyRole.mockReturnValue(true);
     const { fixture, page } = await createPage();
 
-    expect(buttonByText(page, 'Apoyo técnico (en preparación)').disabled).toBe(true);
-    clickButton(fixture, page, 'Apoyo técnico (en preparación)');
+    expect(buttonByText(page, 'Chivito técnico (en preparación)').disabled).toBe(true);
+    clickButton(fixture, page, 'Chivito técnico (en preparación)');
 
-    expect(page.textContent).not.toContain('El apoyo técnico es preliminar.');
+    expect(page.textContent).not.toContain('Chivito técnico es preliminar.');
   });
 
   it('ofrece abrir el bot de Telegram desde la guía turística', async () => {
@@ -466,25 +466,25 @@ describe('AssistantChatComponent', () => {
     expect(link?.textContent).toContain('@Falconsync_bot');
   });
 
-  it('oculta el acceso a Telegram en el apoyo técnico', async () => {
+  it('oculta el acceso a Telegram en el modo técnico', async () => {
     auth.hasAnyRole.mockReturnValue(true);
     api.getStatus.mockReturnValue(of({ ...status, technical: { enabled: true, available: true } }));
     const { fixture, page } = await createPage();
 
     expect(page.querySelector('.chat-telegram')).not.toBeNull();
-    clickButton(fixture, page, 'Apoyo técnico preliminar');
+    clickButton(fixture, page, 'Chivito técnico');
 
     expect(page.querySelector('.chat-telegram')).toBeNull();
   });
 
-  it('no reutiliza el lugar de seguimiento en apoyo técnico ni al volver a turismo', async () => {
+  it('no reutiliza el lugar de seguimiento en modo técnico ni al volver a turismo', async () => {
     auth.hasAnyRole.mockReturnValue(true);
     api.getStatus.mockReturnValue(of({ ...status, technical: { enabled: true, available: true } }));
     api.query.mockReturnValueOnce(of({ data: answerWith({ poi: catedral }) }));
     const { fixture, page } = await createPage();
 
     askQuestion(fixture, page, '¿Dónde está la catedral?');
-    clickButton(fixture, page, 'Apoyo técnico preliminar');
+    clickButton(fixture, page, 'Chivito técnico');
     askQuestion(
       fixture,
       page,

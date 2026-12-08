@@ -23,6 +23,15 @@ describe('Autorización por capacidades', () => {
     assert.equal(hasCapability('historian', 'report.evidence.contribute'), false);
     assert.equal(hasCapability('historian', 'evidence.read.assigned'), true);
     assert.equal(hasCapability('inspector', 'report.create'), true);
+    assert.equal(hasCapability('historian', 'panorama.publish'), false);
+    assert.equal(hasCapability('inspector', 'panorama.publish'), false);
+    assert.equal(hasCapability('admin', 'panorama.publish'), true);
+    assert.equal(hasCapability('historian', 'content.edit'), true);
+    assert.equal(hasCapability('historian', 'content.review'), true);
+    assert.equal(hasCapability('inspector', 'content.edit'), false);
+    assert.equal(hasCapability('admin', 'content.review'), false);
+    assert.equal(hasCapability('inspector', 'asset.manage'), false);
+    assert.equal(hasCapability('admin', 'asset.manage'), false);
   });
 
   it('falla cerrado para capacidades desconocidas', () => {

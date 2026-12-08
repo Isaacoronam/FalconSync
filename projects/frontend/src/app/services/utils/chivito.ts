@@ -1,6 +1,6 @@
 export const CHIVITO = {
   name: 'Chivito',
-  role: 'Guía turístico de FalconSync',
+  role: 'Guía patrimonial de FalconSync',
   avatar: 'brand/chivito-avatar.png',
   welcome: 'brand/chivito-welcome.webp',
   thinking: 'brand/chivito-thinking.webp',
@@ -19,4 +19,4 @@ export const CHIVITO = {
   bleat: 'audio/chivito-bleat.wav',
 } as const;
 
-export const TECHNICAL_GUIDE_NAME = 'Apoyo técnico';
+export const TECHNICAL_GUIDE_NAME = 'Chivito técnico';

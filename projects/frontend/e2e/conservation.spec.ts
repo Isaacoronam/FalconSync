@@ -68,9 +68,9 @@ test.describe('conservación', () => {
   test('recorre reporte, triaje, inspección, intervención y cierre', async ({ page }) => {
     const stamp = Date.now();
     const description = `Humedad y fisuras detectadas por E2E ${stamp}`;
-    const assetCode = `E2E-${String(stamp).slice(-8)}`;
-    const assetName = `Casa E2E ${stamp}`;
-    const scope = `Inspección de fachada y cubierta del activo ${assetCode}`;
+    const assetCode = 'FS-CATEDRAL';
+    const assetName = 'Catedral de Coro';
+    const scope = `Inspección de fachada y cubierta del activo ${assetCode} ${stamp}`;
     const findingDescription = 'Fisuras activas en la fachada norte con riesgo de desprendimiento.';
     const reviewNotes = 'Severidad confirmada en sitio por el revisor.';
     const interventionDescription = 'Consolidación de fisuras y reposición del revoque afectado.';
@@ -80,12 +80,14 @@ test.describe('conservación', () => {
     await openArea(page, 'Reportes');
     await expect(page).toHaveURL(/\/reportes$/);
 
-    await page.locator('#report-location').selectOption({ index: 1 });
+    await page.locator('#report-target-type').selectOption('asset');
+    await page.locator('#report-asset').selectOption({ label: `${assetName} (${assetCode})` });
     await page.locator('#report-description').fill(description);
     await page.getByRole('button', { name: 'Crear reporte' }).click();
 
     await expect(page).toHaveURL(/\/reportes\/[a-f0-9]{24}$/);
     const reportUrl = page.url();
+    const reportShortId = reportUrl.split('/').pop()!.slice(-6);
     await expect(page.locator('#report-detail-title')).toContainText('Reporte');
     await expect(page.locator('body')).toContainText(description);
 
@@ -97,17 +99,10 @@ test.describe('conservación', () => {
 
     await logout(page);
 
-    // El inspector registra el activo, acepta el reporte y lo convierte.
+    // El inspector acepta el reporte sobre un activo sembrado y lo convierte.
     await login(page, INSPECTOR1_EMAIL, INSPECTOR_PASSWORD);
     await openArea(page, 'Inspecciones');
     await expect(page).toHaveURL(/\/inspecciones$/);
-
-    await page.locator('#asset-code').fill(assetCode);
-    await page.locator('#asset-name').fill(assetName);
-    await page.locator('#asset-location').selectOption({ index: 1 });
-    await expect(page.locator('#asset-latitude')).not.toHaveValue('');
-    await page.getByRole('button', { name: 'Registrar activo' }).click();
-    await expect(page.locator('.conservation-success')).toContainText('registrado');
 
     const queueCard = page.locator('.conservation-card').filter({ hasText: description });
     await expect(queueCard).toHaveCount(1);
@@ -118,8 +113,6 @@ test.describe('conservación', () => {
     await page.getByRole('button', { name: 'Guardar triaje' }).click();
     await expect(page.getByText('Triaje actualizado.')).toBeVisible();
 
-    await expect(page.locator('#convert-asset')).toBeVisible();
-    await page.locator('#convert-asset').selectOption({ label: `${assetName} (${assetCode})` });
     await page.locator('#convert-reviewer').selectOption({ label: INSPECTOR2_NAME });
     await page.locator('#convert-scope').fill(scope);
     await page.getByRole('button', { name: 'Crear inspección' }).click();
@@ -152,7 +145,7 @@ test.describe('conservación', () => {
     // El revisor confirma severidad, aprueba y propone la intervención.
     await login(page, INSPECTOR2_EMAIL, INSPECTOR_PASSWORD);
     await openArea(page, 'Inspecciones');
-    const inspectionRow = page.locator('tr').filter({ hasText: assetName });
+    const inspectionRow = page.locator('tr').filter({ hasText: `Reporte ${reportShortId}` });
     await expect(inspectionRow).toHaveCount(1);
     await inspectionRow.getByRole('link', { name: 'Abrir' }).click();
     await expect(page).toHaveURL(inspectionUrl);
@@ -186,7 +179,7 @@ test.describe('conservación', () => {
     await openArea(page, 'Inspecciones');
     await page
       .locator('tr')
-      .filter({ hasText: assetName })
+      .filter({ hasText: `Reporte ${reportShortId}` })
       .getByRole('link', { name: 'Abrir' })
       .click();
     await expect(page).toHaveURL(inspectionUrl);
@@ -211,7 +204,7 @@ test.describe('conservación', () => {
     await openArea(page, 'Inspecciones');
     await page
       .locator('tr')
-      .filter({ hasText: assetName })
+      .filter({ hasText: `Reporte ${reportShortId}` })
       .getByRole('link', { name: 'Abrir' })
       .click();
     await expect(page).toHaveURL(inspectionUrl);

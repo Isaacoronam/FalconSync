@@ -29,9 +29,9 @@ export async function renderCheckInQr({ locationId, token, format = 'svg' }) {
   if (format === 'png') {
     const buffer = await QRCode.toBuffer(payload, {
       type: 'png',
-      errorCorrectionLevel: 'M',
-      margin: 2,
-      width: 512,
+      errorCorrectionLevel: 'H',
+      margin: 4,
+      width: 1024,
     });
 
     return {
@@ -42,8 +42,8 @@ export async function renderCheckInQr({ locationId, token, format = 'svg' }) {
 
   const svg = await QRCode.toString(payload, {
     type: 'svg',
-    errorCorrectionLevel: 'M',
-    margin: 2,
+    errorCorrectionLevel: 'H',
+    margin: 4,
   });
 
   return {

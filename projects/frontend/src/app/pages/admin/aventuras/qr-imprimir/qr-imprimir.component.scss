@@ -32,6 +32,11 @@
   background: #eef6ec;
 }
 
+.qr-estado {
+  margin: 1rem 0;
+  color: var(--ink-soft);
+}
+
 .qr-resultado {
   display: flex;
   gap: 1.5rem;
@@ -44,15 +49,15 @@
   flex: 0 0 auto;
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 0.5rem;
+  padding: 0.75rem;
   background: #fff;
   box-shadow: var(--shadow);
 }
 
 .qr-preview img {
   display: block;
-  width: 220px;
-  height: 220px;
+  width: 280px;
+  height: 280px;
 }
 
 .qr-datos {
@@ -60,32 +65,17 @@
   min-width: 260px;
 }
 
-.qr-datos__etiqueta {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 0.35rem;
-}
-
-.qr-datos__valor {
-  word-break: break-all;
-  font-size: 0.85rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--ink);
-  background: #f3eadb;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  padding: 0.6rem 0.8rem;
-  margin-bottom: 0.5rem;
-}
-
 .qr-datos__meta {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--muted);
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.qr-datos__aviso {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
 }
 
 .qr-acciones {
@@ -99,20 +89,75 @@
   font-size: 0.84rem;
 }
 
-.qr-datos__aviso {
-  margin: 0;
-  font-size: 0.8rem;
+.qr-peligro {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.qr-peligro__aviso {
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid #e0b4a9;
+  color: #7d2418;
+  background: #fae9e2;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.qr-peligro__nota {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
   color: var(--muted);
   line-height: 1.5;
 }
 
 @media (max-width: 600px) {
   .qr-preview img {
-    width: 160px;
-    height: 160px;
+    width: 190px;
+    height: 190px;
   }
 
   .qr-resultado {
     flex-direction: column;
+  }
+}
+
+@media print {
+  :host {
+    display: block;
+  }
+
+  .lead,
+  .form-error,
+  .form-success,
+  .qr-acciones,
+  .qr-datos__aviso,
+  .qr-peligro,
+  :host > a {
+    display: none !important;
+  }
+
+  .qr-resultado {
+    display: block;
+    margin: 0;
+  }
+
+  .qr-preview {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .qr-preview img {
+    width: 10cm;
+    height: 10cm;
+  }
+
+  .qr-datos__meta {
+    margin-top: 0.6cm;
+    text-align: center;
+    font-size: 10pt;
   }
 }

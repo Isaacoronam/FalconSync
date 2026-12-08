@@ -86,22 +86,18 @@ async function authorizationFor(email) {
   return `Bearer ${response.body.data.accessToken}`;
 }
 
-async function createAsset(authorization) {
-  const response = await request(app)
-    .post('/api/heritage-assets')
-    .set('Authorization', authorization)
-    .send({
-      code: `ASSET-${Date.now()}`,
-      name: 'Activo de prueba',
-      type: 'building',
-      status: 'active',
-      geometry: {
-        type: 'Point',
-        coordinates: [-69.6778, 11.4075],
-      },
-    });
-  assert.equal(response.status, 201, JSON.stringify(response.body));
-  return response.body.data;
+async function createAsset(_authorization) {
+  return HeritageAsset.create({
+    code: `ASSET-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    name: 'Activo de prueba',
+    type: 'building',
+    status: 'active',
+    geometry: {
+      type: 'Point',
+      coordinates: [-69.6778, 11.4075],
+    },
+    createdBy: new mongoose.Types.ObjectId(),
+  });
 }
 
 async function createReport(authorization, assetId) {
@@ -359,7 +355,10 @@ describe('Evidencia privada de conservación', () => {
       .get('/api/evidence')
       .query({ ownerType: 'Report', ownerId: report.id })
       .set('Authorization', adminAuthorization);
-    assert.equal(adminList.status, 403);
+    // El admin puede adjuntar a sus propios reportes, pero no listar la
+    // evidencia de un reporte ajeno: el servicio responde 404 para no revelar
+    // su existencia.
+    assert.equal(adminList.status, 404);
 
     const events = await DomainEvent.find({
       aggregateType: 'Report',

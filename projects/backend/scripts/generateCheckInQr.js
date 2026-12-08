@@ -6,13 +6,13 @@ import AuditLog from "../databases/models/AuditLog.js";
 import Location from "../databases/models/Location.js";
 import User from "../databases/models/User.js";
 import {
-  createCheckInToken,
+  createStableCheckInToken,
   hashCheckInToken,
 } from "../microservices/checkInTokenService.js";
 import { renderCheckInQr } from "../microservices/qrService.js";
 
 const APPLY = process.argv.includes("--apply");
-const FORCE = process.argv.includes("--force");
+const FORCE = process.argv.includes("--force") || process.argv.includes("--rotate");
 const OUTPUT_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -30,22 +30,26 @@ async function findAuditActor() {
   return User.findOne({ email, role: "admin" });
 }
 
-async function recordAudit(actor, location) {
+async function recordAudit(actor, location, action) {
   if (!actor) {
     return;
   }
 
   try {
     await AuditLog.create({
-      action: "location.qr.rotated",
+      action,
       actor: actor._id,
       actorEmail: actor.email,
       entityType: "Location",
       entityId: location._id,
-      summary: `Rotó el QR de check-in del POI «${location.title}»`,
+      summary:
+        action === "location.qr.rotated"
+          ? `Invalidó y regeneró el QR de check-in del POI «${location.title}»`
+          : `Generó el QR de check-in del POI «${location.title}»`,
       metadata: {
         slug: location.slug,
         tokenVersion: location.checkInTokenVersion,
+        stable: true,
         source: "generateCheckInQr",
       },
     });
@@ -85,46 +89,89 @@ async function generateQrCodes() {
     .select("+checkInTokenHash")
     .sort({ title: 1 });
 
-  const generated = [];
-  let skipped = 0;
+  const items = [];
+  let generatedCount = 0;
+  let reprinted = 0;
+  let rotated = 0;
 
   for (const location of candidates) {
-    const hasToken =
-      Boolean(location.checkInTokenHash) ||
-      (location.checkInTokenVersion ?? 0) > 0;
-
-    if (hasToken && !FORCE) {
-      skipped += 1;
-      console.log(
-        `[qr:generate] Ya tiene QR, se omite: ${location.slug} (v${location.checkInTokenVersion})`,
-      );
-      continue;
-    }
+    const currentVersion = location.checkInTokenVersion ?? 0;
+    const hasToken = Boolean(location.checkInTokenHash) || currentVersion > 0;
+    const mustRotate = FORCE && hasToken;
+    const mustGenerate = !hasToken;
+    const mode = mustRotate ? "rotated" : mustGenerate ? "generated" : "reprinted";
 
     if (!APPLY) {
-      console.log(`[qr:generate:dry-run] Rotaría el QR de: ${location.slug}`);
-      generated.push({
+      console.log(
+        `[qr:generate:dry-run] ${
+          mode === "rotated"
+            ? "Invalidaría"
+            : mode === "generated"
+              ? "Generaría"
+              : "Reimprimiría"
+        } el QR de: ${location.slug} (v${
+          mustRotate ? currentVersion + 1 : Math.max(currentVersion, 1)
+        })`,
+      );
+      items.push({
         slug: location.slug,
         title: location.title,
         locationId: location._id.toString(),
-        tokenVersion: (location.checkInTokenVersion ?? 0) + 1,
+        tokenVersion: mustRotate
+          ? currentVersion + 1
+          : Math.max(currentVersion, 1),
         rotatedAt: null,
+        mode,
         file: `${location.slug}.svg`,
         dryRun: true,
       });
+
+      if (mode === "rotated") {
+        rotated += 1;
+      } else if (mode === "generated") {
+        generatedCount += 1;
+      } else {
+        reprinted += 1;
+      }
       continue;
     }
 
-    const token = createCheckInToken();
-    const rotatedAt = new Date();
+    if (mustRotate || mustGenerate) {
+      const nextVersion = currentVersion < 1 ? 1 : currentVersion + 1;
+      const token = createStableCheckInToken({
+        locationId: location._id,
+        version: nextVersion,
+      });
 
-    location.checkInTokenHash = hashCheckInToken(token);
-    location.checkInTokenVersion = (location.checkInTokenVersion ?? 0) + 1;
-    location.checkInTokenRotatedAt = rotatedAt;
-    location.updatedBy = actor?._id ?? location.updatedBy;
+      location.checkInTokenVersion = nextVersion;
+      location.checkInTokenHash = hashCheckInToken(token);
+      location.checkInTokenRotatedAt = new Date();
+      location.updatedBy = actor?._id ?? location.updatedBy;
+      await location.save();
 
-    await location.save();
+      await recordAudit(
+        actor,
+        location,
+        mustRotate ? "location.qr.rotated" : "location.qr.generated",
+      );
+    } else if (!location.checkInTokenHash) {
+      // Repara un lugar con versión pero sin hash (datos incompletos).
+      location.checkInTokenHash = hashCheckInToken(
+        createStableCheckInToken({
+          locationId: location._id,
+          version: Math.max(currentVersion, 1),
+        }),
+      );
+      location.checkInTokenRotatedAt =
+        location.checkInTokenRotatedAt ?? new Date();
+      location.updatedBy = actor?._id ?? location.updatedBy;
+      await location.save();
+    }
 
+    const token = createStableCheckInToken({
+      locationId: location._id,
+      version: location.checkInTokenVersion,
+    });
     const qr = await renderCheckInQr({
       locationId: location._id,
       token,
@@ -134,31 +181,40 @@ async function generateQrCodes() {
 
     await writeFile(path.join(OUTPUT_DIR, file), decodeDataUrl(qr.dataUrl));
 
-    await recordAudit(actor, location);
-
-    generated.push({
+    items.push({
       slug: location.slug,
       title: location.title,
       locationId: location._id.toString(),
       tokenVersion: location.checkInTokenVersion,
-      rotatedAt: rotatedAt.toISOString(),
+      rotatedAt: location.checkInTokenRotatedAt?.toISOString() ?? null,
+      mode,
       file,
     });
 
-    console.log(
-      `[qr:generate] QR generado: ${location.slug} (v${location.checkInTokenVersion})`,
-    );
+    if (mode === "rotated") {
+      rotated += 1;
+    } else if (mode === "generated") {
+      generatedCount += 1;
+    } else {
+      reprinted += 1;
+    }
+
+    if (mode !== "reprinted") {
+      console.log(
+        `[qr:generate] QR ${mode === "rotated" ? "invalidado y regenerado" : "generado"}: ${location.slug} (v${location.checkInTokenVersion})`,
+      );
+    }
   }
 
-  if (APPLY && generated.length > 0) {
+  if (APPLY && items.length > 0) {
     await mkdir(OUTPUT_DIR, { recursive: true });
     await writeFile(
       path.join(OUTPUT_DIR, "manifest.json"),
       `${JSON.stringify(
         {
           generatedAt: new Date().toISOString(),
-          count: generated.length,
-          items: generated,
+          count: items.length,
+          items,
         },
         null,
         2,
@@ -168,24 +224,26 @@ async function generateQrCodes() {
   }
 
   console.log(
-    `[qr:generate] ${generated.length} ${APPLY ? "generados" : "por generar"}, ${skipped} omitidos por tener QR vigente.`,
+    `[qr:generate] ${
+      APPLY ? generatedCount : items.length
+    } ${APPLY ? "generados" : "por procesar"}, ${reprinted} reimpresos, ${rotated} invalidados y regenerados.`,
   );
 
   if (!APPLY) {
     console.log(
-      "[qr:generate] Modo simulación. Ejecuta con --apply para rotar y guardar los QR. Usa --force solo si quieres invalidar los QR existentes.",
+      "[qr:generate] Modo simulación. Ejecuta con --apply para generar o reimprimir. Usa --force solo si quieres invalidar los QR existentes.",
     );
-    return { generated, skipped };
+    return { items, generatedCount, reprinted, rotated };
   }
 
-  if (generated.length > 0) {
+  if (items.length > 0) {
     console.log(`[qr:generate] Archivos en: ${OUTPUT_DIR}`);
     console.log(
       "[qr:generate] No commitees esta carpeta: los SVG contienen tokens de check-in.",
     );
   }
 
-  return { generated, skipped };
+  return { items, generatedCount, reprinted, rotated };
 }
 
 async function main() {

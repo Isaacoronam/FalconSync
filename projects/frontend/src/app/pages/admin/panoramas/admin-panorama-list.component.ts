@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -38,8 +45,6 @@ export class AdminPanoramaListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
-  protected readonly mode: 'manage' | 'curate' =
-    this.route.snapshot.data['mode'] === 'curate' ? 'curate' : 'manage';
   protected readonly statusLabels = PANORAMA_STATUS_LABELS;
   protected readonly visibilityLabels = PANORAMA_VISIBILITY_LABELS;
   protected readonly formatDate = formatPanoramaDate;
@@ -82,12 +87,8 @@ export class AdminPanoramaListComponent implements OnInit {
     this.load(1);
   }
 
-  protected isCurate(): boolean {
-    return this.mode === 'curate';
-  }
-
   protected baseLink(): string {
-    return this.isCurate() ? '/curaduria/panoramas' : '/admin/panoramas';
+    return '/admin/panoramas';
   }
 
   protected applyFilters(): void {

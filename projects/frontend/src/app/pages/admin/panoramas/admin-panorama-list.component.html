@@ -1,25 +1,19 @@
 <section class="admin-page" aria-labelledby="panorama-admin-title">
   <header class="admin-page__header">
     <div>
-      <p class="admin-page__eyebrow">{{ isCurate() ? 'Curaduría' : 'Administración' }}</p>
+      <p class="admin-page__eyebrow">Administración</p>
       <h1 id="panorama-admin-title">Panoramas 360°</h1>
       <p class="admin-page__lead">
         @if (loading()) {
           Cargando registros…
-        } @else if (isCurate()) {
-          {{ meta().total }} panoramas turísticos · revisa derechos y publica o archiva
         } @else {
-          {{ meta().total }} registros · configuración técnica y visitas de inspección
+          {{ meta().total }} registros · curaduría, configuración técnica y visitas de inspección
         }
       </p>
     </div>
     <div class="admin-page__actions">
-      <a class="button button--ghost" [routerLink]="isCurate() ? '/' : '/admin'">
-        {{ isCurate() ? 'Volver al mapa' : 'Volver al panel' }}
-      </a>
-      @if (!isCurate()) {
-        <a class="button button--primary" routerLink="/admin/panoramas/nuevo">Nuevo panorama</a>
-      }
+      <a class="button button--ghost" routerLink="/admin">Volver al panel</a>
+      <a class="button button--primary" routerLink="/admin/panoramas/nuevo">Nuevo panorama</a>
     </div>
   </header>
 
@@ -42,16 +36,14 @@
       </select>
     </div>
 
-    @if (!isCurate()) {
-      <div class="admin-field">
-        <label for="panorama-visibility">Visibilidad</label>
-        <select id="panorama-visibility" formControlName="visibility">
-          @for (option of visibilityOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-        </select>
-      </div>
-    }
+    <div class="admin-field">
+      <label for="panorama-visibility">Visibilidad</label>
+      <select id="panorama-visibility" formControlName="visibility">
+        @for (option of visibilityOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
 
     <div class="admin-toolbar__actions">
       <button type="submit" class="button button--primary">Filtrar</button>
@@ -67,16 +59,8 @@
     <app-page-skeleton variant="table" label="Cargando panoramas…" [rows]="8" />
   } @else if (panoramas().length === 0) {
     <div class="admin-empty">
-      <p>
-        @if (isCurate()) {
-          No hay panoramas turísticos que coincidan con los filtros.
-        } @else {
-          No hay panoramas que coincidan con los filtros.
-        }
-      </p>
-      @if (!isCurate()) {
-        <a class="button button--primary" routerLink="/admin/panoramas/nuevo">Crear el primero</a>
-      }
+      <p>No hay panoramas que coincidan con los filtros.</p>
+      <a class="button button--primary" routerLink="/admin/panoramas/nuevo">Crear el primero</a>
     </div>
   } @else {
     <div class="admin-table-wrap">
@@ -97,10 +81,15 @@
             <tr>
               <td data-label="Título">
                 <span class="admin-table__title">{{ panorama.title }}</span>
-                <span class="admin-table__meta">{{ panorama.width }} × {{ panorama.height }} px</span>
+                <span class="admin-table__meta"
+                  >{{ panorama.width }} × {{ panorama.height }} px</span
+                >
               </td>
               <td data-label="Estado">
-                <span class="admin-badge" [class]="'admin-badge ' + statusBadgeClass(panorama.status)">
+                <span
+                  class="admin-badge"
+                  [class]="'admin-badge ' + statusBadgeClass(panorama.status)"
+                >
                   {{ statusLabels[panorama.status] }}
                 </span>
               </td>
@@ -125,10 +114,13 @@
               <td data-label="Actualizado">{{ formatDate(panorama.updatedAt) }}</td>
               <td data-label="Acciones">
                 <div class="admin-actions">
-                  <a class="button button--ghost button--small" [routerLink]="[baseLink(), panorama.id]">
-                    {{ isCurate() ? 'Revisar' : 'Abrir' }}
+                  <a
+                    class="button button--ghost button--small"
+                    [routerLink]="[baseLink(), panorama.id]"
+                  >
+                    Abrir
                   </a>
-                  @if (!isCurate() && panorama.status !== 'archived') {
+                  @if (panorama.status !== 'archived') {
                     <a
                       class="button button--ghost button--small"
                       [routerLink]="[baseLink(), panorama.id, 'editar']"

@@ -54,17 +54,20 @@ export class AuthService {
     ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
   readonly canContributeEvidence = computed(() => this.currentUserState()?.role === 'user');
+  readonly canAttachReportEvidence = computed(() =>
+    ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
+  );
   readonly canTriageReports = computed(() => this.currentUserState()?.role === 'inspector');
   readonly canInspect = computed(() => this.currentUserState()?.role === 'inspector');
   readonly canUploadEvidence = computed(() => this.currentUserState()?.role === 'inspector');
-  readonly canManageAssets = computed(() =>
-    ['inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
+  readonly canDeleteReports = computed(() => this.currentUserState()?.role === 'admin');
+  readonly canUseTechnicalAssistant = computed(() =>
+    ['historian', 'inspector', 'admin'].includes(this.currentUserState()?.role ?? ''),
   );
   readonly canManagePanoramas = computed(() => this.currentUserState()?.role === 'admin');
-  readonly canPublishPanoramas = computed(() => this.currentUserState()?.role === 'historian');
-  readonly canCuratePanoramas = computed(() =>
-    ['historian', 'admin'].includes(this.currentUserState()?.role ?? ''),
-  );
+  readonly canEditAssets = computed(() => this.currentUserState()?.role === 'admin');
+  readonly canEditContent = computed(() => this.currentUserState()?.role === 'historian');
+  readonly canReviewContent = computed(() => this.currentUserState()?.role === 'historian');
   readonly mustChangePassword = computed(
     () => this.currentUserState()?.mustChangePassword === true,
   );

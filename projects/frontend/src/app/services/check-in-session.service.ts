@@ -1,51 +1,30 @@
 import { Injectable } from '@angular/core';
 
-interface StoredCheckInToken {
-  token: string;
-  expiresAt: number;
-}
-
-const DEFAULT_TTL_MS = 15 * 60 * 1000;
-
 /**
  * Guarda el token del QR solo en memoria. No se escribe en la URL, en
- * sessionStorage ni en localStorage: una recarga completa obliga a escanear
- * o pegar el token de nuevo.
+ * sessionStorage ni en localStorage. El token no caduca en el cliente: el
+ * servidor lo acepta hasta que el administrador invalide explícitamente el QR.
  */
 @Injectable({
   providedIn: 'root',
 })
 export class CheckInSessionService {
-  private readonly tokens = new Map<string, StoredCheckInToken>();
+  private readonly tokens = new Map<string, string>();
 
-  set(locationId: string, token: string, ttlMs = DEFAULT_TTL_MS): void {
+  set(locationId: string, token: string): void {
     if (!locationId || !token) {
       return;
     }
 
-    this.tokens.set(locationId, {
-      token,
-      expiresAt: Date.now() + ttlMs,
-    });
+    this.tokens.set(locationId, token);
   }
 
   get(locationId: string): string | null {
-    const entry = this.tokens.get(locationId);
-
-    if (!entry) {
-      return null;
-    }
-
-    if (entry.expiresAt <= Date.now()) {
-      this.tokens.delete(locationId);
-      return null;
-    }
-
-    return entry.token;
+    return this.tokens.get(locationId) ?? null;
   }
 
   has(locationId: string): boolean {
-    return this.get(locationId) !== null;
+    return this.tokens.has(locationId);
   }
 
   consume(locationId: string): string | null {

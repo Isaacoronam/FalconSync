@@ -1,0 +1,153 @@
+<section class="conservation-page" aria-labelledby="content-list-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Mesa editorial</p>
+      <h1 id="content-list-title" class="conservation-title">Contenido histórico</h1>
+      <p class="conservation-lead">
+        Corrige fichas publicadas y propone fuentes. Una propuesta enviada la revisa otra persona
+        con capacidad editorial antes de aplicarse al punto de interés.
+      </p>
+    </div>
+    <div class="conservation-actions">
+      <a class="button button--ghost" routerLink="/contenido/reportes">Reportes documentales</a>
+      <a class="button button--primary" routerLink="/contenido/nuevo">Nueva propuesta</a>
+    </div>
+  </header>
+
+  <div class="content-tabs" role="tablist" aria-label="Bandejas editoriales">
+    <button
+      type="button"
+      role="tab"
+      class="content-tab"
+      [class.content-tab--active]="tab() === 'mine'"
+      [attr.aria-selected]="tab() === 'mine'"
+      (click)="setTab('mine')"
+    >
+      Mis propuestas
+    </button>
+
+    @if (auth.canReviewContent()) {
+      <button
+        type="button"
+        role="tab"
+        class="content-tab"
+        [class.content-tab--active]="tab() === 'review'"
+        [attr.aria-selected]="tab() === 'review'"
+        (click)="setTab('review')"
+      >
+        Por revisar
+      </button>
+    }
+  </div>
+
+  @if (tab() === 'mine') {
+    <form
+      class="conservation-form conservation-form--inline"
+      [formGroup]="filter"
+      (ngSubmit)="applyFilters()"
+    >
+      <div class="conservation-field">
+        <label for="content-status-filter">Estado</label>
+        <select id="content-status-filter" formControlName="status">
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="conservation-actions">
+        <button type="submit" class="button button--primary">Filtrar</button>
+        <button type="button" class="button button--ghost" (click)="clearFilters()">Limpiar</button>
+      </div>
+    </form>
+  }
+
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <app-page-skeleton variant="table" label="Cargando propuestas editoriales…" [rows]="6" />
+  } @else if (proposals().length === 0) {
+    <div class="conservation-empty">
+      @if (tab() === 'mine') {
+        <p>No tienes propuestas editoriales con este filtro.</p>
+        <a class="button button--primary" routerLink="/contenido/nuevo">Crear la primera</a>
+      } @else {
+        <p>No hay propuestas pendientes de revisión.</p>
+      }
+    </div>
+  } @else {
+    <div class="conservation-table-wrap">
+      <table class="conservation-table">
+        <thead>
+          <tr>
+            <th scope="col">Ficha</th>
+            <th scope="col">Autor</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Resumen del cambio</th>
+            <th scope="col">Actualizada</th>
+            <th scope="col"><span class="conservation-visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (proposal of proposals(); track proposal.id) {
+            <tr>
+              <td data-label="Ficha">
+                <span class="conservation-table__title">
+                  {{ proposal.location?.title ?? 'Ficha no disponible' }}
+                </span>
+                <span class="conservation-table__meta">v{{ proposal.version }}</span>
+              </td>
+              <td data-label="Autor">{{ authorName(proposal.author) }}</td>
+              <td data-label="Estado">
+                <span
+                  class="conservation-badge"
+                  [class]="'conservation-badge ' + statusBadgeClass(proposal.status)"
+                >
+                  {{ statusLabels[proposal.status] }}
+                </span>
+              </td>
+              <td data-label="Resumen del cambio">
+                {{ proposal.changeSummary || 'Sin resumen' }}
+              </td>
+              <td data-label="Actualizada">{{ formatDate(proposal.updatedAt) }}</td>
+              <td data-label="Acciones">
+                <a
+                  class="button button--ghost button--small"
+                  [routerLink]="['/contenido', proposal.id]"
+                >
+                  {{ tab() === 'review' ? 'Revisar' : 'Abrir' }}
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <nav class="conservation-actions" aria-label="Paginación de propuestas editoriales">
+        <span class="conservation-panel__hint">
+          Página {{ meta().page }} de {{ meta().totalPages }} · {{ meta().total }} propuestas
+        </span>
+        <button
+          type="button"
+          class="button button--ghost button--small"
+          [disabled]="meta().page <= 1"
+          (click)="goToPage(meta().page - 1)"
+        >
+          Anterior
+        </button>
+        <button
+          type="button"
+          class="button button--ghost button--small"
+          [disabled]="meta().page >= meta().totalPages"
+          (click)="goToPage(meta().page + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
+  }
+</section>

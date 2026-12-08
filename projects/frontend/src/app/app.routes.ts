@@ -2,9 +2,9 @@ import { Routes } from '@angular/router';
 import {
   adminGuard,
   authGuard,
-  curatorGuard,
   evidenceContributorGuard,
   guestGuard,
+  historianGuard,
   inspectorGuard,
   reportStaffGuard,
 } from './services/guards/auth.guard';
@@ -201,6 +201,23 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'activos',
+        pathMatch: 'full',
+        title: 'Activos patrimoniales | FALCONSYNC',
+        loadComponent: () =>
+          import('./pages/admin/activos/admin-asset-list/admin-asset-list.component').then(
+            (module) => module.AdminAssetListComponent,
+          ),
+      },
+      {
+        path: 'activos/:id/editar',
+        title: 'Editar activo patrimonial | FALCONSYNC',
+        loadComponent: () =>
+          import('./pages/admin/activos/admin-asset-form/admin-asset-form.component').then(
+            (module) => module.AdminAssetFormComponent,
+          ),
+      },
+      {
         path: 'panoramas',
         pathMatch: 'full',
         title: 'Panoramas 360° | FALCONSYNC',
@@ -293,6 +310,53 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'contenido',
+    pathMatch: 'full',
+    title: 'Mesa editorial | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/content-list/content-list.component').then(
+        (module) => module.ContentListComponent,
+      ),
+  },
+  {
+    path: 'contenido/nuevo',
+    title: 'Nueva propuesta editorial | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/content-editor/content-editor.component').then(
+        (module) => module.ContentEditorComponent,
+      ),
+  },
+  {
+    path: 'contenido/reportes',
+    pathMatch: 'full',
+    title: 'Reportes documentales | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/historical-report-list/historical-report-list.component').then(
+        (module) => module.HistoricalReportListComponent,
+      ),
+  },
+  {
+    path: 'contenido/reportes/:id',
+    title: 'Reporte documental | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/historical-report-detail/historical-report-detail.component').then(
+        (module) => module.HistoricalReportDetailComponent,
+      ),
+  },
+  {
+    path: 'contenido/:id',
+    title: 'Propuesta editorial | FALCONSYNC',
+    canActivate: [authGuard, historianGuard],
+    loadComponent: () =>
+      import('./pages/content/content-editor/content-editor.component').then(
+        (module) => module.ContentEditorComponent,
+      ),
+  },
+  {
     path: 'reportes',
     title: 'Mis reportes | FALCONSYNC',
     canActivate: [authGuard, reportStaffGuard],
@@ -344,27 +408,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/conservation/inspection-detail/inspection-detail.component').then(
         (module) => module.InspectionDetailComponent,
-      ),
-  },
-  {
-    path: 'curaduria/panoramas',
-    pathMatch: 'full',
-    title: 'Curaduría de panoramas | FALCONSYNC',
-    canActivate: [authGuard, curatorGuard],
-    data: { mode: 'curate' },
-    loadComponent: () =>
-      import('./pages/admin/panoramas/admin-panorama-list.component').then(
-        (module) => module.AdminPanoramaListComponent,
-      ),
-  },
-  {
-    path: 'curaduria/panoramas/:id',
-    title: 'Revisión del panorama | FALCONSYNC',
-    canActivate: [authGuard, curatorGuard],
-    data: { mode: 'curate' },
-    loadComponent: () =>
-      import('./pages/admin/panoramas/admin-panorama-detail.component').then(
-        (module) => module.AdminPanoramaDetailComponent,
       ),
   },
   {

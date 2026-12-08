@@ -7,6 +7,7 @@ export function createLimiter({
   message,
   skip,
   skipSuccessfulRequests = false,
+  keyGenerator,
 }) {
   return rateLimit({
     windowMs,
@@ -15,6 +16,7 @@ export function createLimiter({
     legacyHeaders: false,
     skip: skip ?? (() => config.nodeEnv === 'test'),
     skipSuccessfulRequests,
+    ...(keyGenerator ? { keyGenerator } : {}),
     handler: (request, response) => {
       const retryAfterSeconds = Math.max(1, Math.ceil(windowMs / 1000));
 
@@ -106,6 +108,9 @@ export const checkInLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 30,
   message: 'Demasiados intentos de check-in. Espera 15 minutos.',
+  // El límite se aplica por usuario autenticado: un grupo en el mismo WiFi
+  // no debe consumir el cupo de los demás visitantes.
+  keyGenerator: (request) => request.user._id.toString(),
 });
 
 export const reportLimiter = createLimiter({

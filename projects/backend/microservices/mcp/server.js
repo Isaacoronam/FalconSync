@@ -6,6 +6,7 @@ import {
   buscarLugar,
   buscarLugarCercano,
   consultarGuia,
+  consultarGuiaTecnica,
   consultarIncidencia,
   consultarMisIncidencias,
   crearIncidencia,
@@ -100,6 +101,26 @@ export function createMcpServer() {
       },
     },
     tool(consultarGuia),
+  );
+
+  server.registerTool(
+    'consultar_guia_tecnica',
+    {
+      title: 'Consultar el asistente técnico',
+      description:
+        'Responde una pregunta técnica sobre conservación con evidencia citada. Solo para cuentas vinculadas con permiso de inspección.',
+      inputSchema: {
+        pregunta: z.string().trim().min(2).max(2000),
+        telegramUserId: z.string().trim().min(1).max(64),
+        telegramChatId: z.string().trim().min(1).max(64).optional(),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
+    },
+    tool(consultarGuiaTecnica),
   );
 
   server.registerTool(

@@ -12,7 +12,7 @@ const temporaryRoot = await mkdtemp(
 process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI =
   process.env.MONGODB_URI_TEST ??
-  'mongodb://127.0.0.1:27017/falconsync_account_deletion_test';
+  'mongodb://127.0.0.1:27018/falconsync_account_deletion_test?replicaSet=falconsyncTest';
 process.env.JWT_ACCESS_SECRET =
   'test-access-secret-with-more-than-32-characters';
 process.env.JWT_REFRESH_SECRET =
@@ -54,6 +54,9 @@ const { default: ConsentEvidence } = await import(
 const { default: AuditLog } = await import(
   '../databases/models/AuditLog.js'
 );
+const { default: LoginAttempt } = await import(
+  '../databases/models/LoginAttempt.js'
+);
 const { verifyPassword } = await import('../microservices/authService.js');
 const { registerVerifiedUser } = await import('./helpers/registerUser.js');
 
@@ -70,6 +73,7 @@ const USER_COLLECTIONS = [
   ConsentChallenge,
   ConsentEvidence,
   AuditLog,
+  LoginAttempt,
   User,
 ];
 

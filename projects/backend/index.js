@@ -2,9 +2,10 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import mongoose from 'mongoose';
 import { config } from './helpers/env.js';
+import { isDatabaseReady } from './databases/db.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { databaseGuard } from './middlewares/databaseGuard.js';
 import { globalLimiter } from './middlewares/rateLimiters.js';
 import { requestContext } from './middlewares/requestContext.js';
 import adminRoutes from './api/admin/adminRoutes.js';
@@ -15,9 +16,13 @@ import authRoutes from './api/auth/authRoutes.js';
 import checkInRoutes from './api/check-ins/checkInRoutes.js';
 import channelRoutes from './api/channels/telegramRoutes.js';
 import conservationRoutes from './api/conservation/conservationRoutes.js';
+import contentRoutes from './api/content/contentRoutes.js';
 import evidenceRoutes from './api/evidence/evidenceRoutes.js';
+import heritageAssetRoutes from './api/heritage-assets/heritageAssetRoutes.js';
+import historicalReportRoutes from './api/historical-reports/historicalReportRoutes.js';
 import locationRoutes from './api/locations/locationRoutes.js';
 import panoramaRoutes from './api/panoramas/panoramaRoutes.js';
+import realtimeRoutes from './api/realtime/realtimeRoutes.js';
 import sourceRoutes from './api/sources/sourceRoutes.js';
 import uploadsRoutes from './api/uploads/uploadsRoutes.js';
 import profileRoutes from './api/users/profileRoutes.js';
@@ -46,15 +51,22 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_request, response) => {
-    response.json({
-      status: 'ok',
-      database:
-        mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    const connected = isDatabaseReady();
+
+    if (!connected) {
+      response.set('Retry-After', '5');
+    }
+
+    response.status(connected ? 200 : 503).json({
+      status: connected ? 'ok' : 'degraded',
+      database: connected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
   });
 
   app.use(config.uploads.publicPrefix, uploadsRoutes);
+  app.use(config.uploads.publicPrefix, notFoundHandler);
+  app.use('/api', databaseGuard);
 
   app.use('/api/auth', authRoutes);
   app.use('/api/legal', legalRoutes);
@@ -65,11 +77,15 @@ export function createApp() {
   app.use('/api/assistant', assistantRoutes);
   app.use('/api/check-ins', checkInRoutes);
   app.use('/api/channels', channelRoutes);
+  app.use('/api/content', contentRoutes);
+  app.use('/api/historical-reports', historicalReportRoutes);
+  app.use('/api/heritage-assets', heritageAssetRoutes);
   app.use('/api', conservationRoutes);
   app.use('/api/evidence', evidenceRoutes);
   app.use('/api/locations', locationRoutes);
   app.use('/api/panoramas', panoramaRoutes);
   app.use('/api/profile', profileRoutes);
+  app.use('/api/realtime', realtimeRoutes);
   app.use('/api/sources', sourceRoutes);
 
   app.use(notFoundHandler);

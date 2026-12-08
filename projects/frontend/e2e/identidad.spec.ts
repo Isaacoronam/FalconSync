@@ -45,7 +45,7 @@ test('Chivito aparece en la guía con avatar y saludo', async ({ page }) => {
 
   await expect(page.locator('.chat__avatar')).toBeVisible();
   await expect(page.locator('.chat__top')).toContainText('Chivito');
-  await expect(page.locator('.chat__top')).toContainText('Guía turístico de FalconSync');
+  await expect(page.locator('.chat__top')).toContainText('Guía patrimonial de FalconSync');
   await expect(page.locator('.chat-welcome')).toContainText('¡Epa! Soy Chivito');
   await page.screenshot({ path: 'test-results/identidad-chat-desktop.png', fullPage: false });
 });

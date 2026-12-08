@@ -1,0 +1,434 @@
+<section class="conservation-page" aria-labelledby="content-editor-title">
+  <header class="conservation-header">
+    <div>
+      <p class="conservation-eyebrow">Mesa editorial</p>
+      <h1 id="content-editor-title" class="conservation-title">
+        @if (isNew()) {
+          Nueva propuesta editorial
+        } @else {
+          {{ proposal()?.location?.title ?? 'Propuesta editorial' }}
+        }
+      </h1>
+      <p class="conservation-lead">
+        @if (isNew()) {
+          Selecciona una ficha publicada y propone cambios de contenido. No se modifican datos
+          técnicos como coordenadas, categoría o estado de conservación.
+        } @else {
+          Propuesta de {{ authorName(proposal()?.author ?? null) }} · versión
+          {{ proposal()?.version }}
+        }
+      </p>
+    </div>
+
+    <div class="conservation-actions">
+      <a class="button button--ghost" routerLink="/contenido">Volver a la bandeja</a>
+      @if (proposal(); as item) {
+        <span
+          class="conservation-badge"
+          [class]="'conservation-badge ' + statusBadgeClass(item.status)"
+        >
+          {{ statusLabel(item.status) }}
+        </span>
+      }
+    </div>
+  </header>
+
+  @if (notice()) {
+    <p class="conservation-success" role="status">{{ notice() }}</p>
+  }
+
+  @if (error()) {
+    <p class="conservation-alert" role="alert">{{ error() }}</p>
+  }
+
+  @if (historicalReport(); as linkedReport) {
+    <section
+      class="conservation-panel conservation-panel--flat"
+      aria-labelledby="content-linked-report-title"
+    >
+      <div class="conservation-panel__header">
+        <h2 id="content-linked-report-title">Reporte documental vinculado</h2>
+        <span
+          class="conservation-badge"
+          [class]="'conservation-badge ' + historicalStatusBadgeClass(linkedReport.status)"
+        >
+          {{ historicalStatusLabel(linkedReport.status) }}
+        </span>
+      </div>
+      <p>
+        <strong>{{ linkedReport.title }}</strong>
+      </p>
+      <p>{{ linkedReport.description }}</p>
+      <p class="conservation-panel__hint">
+        {{ historicalCategoryLabel(linkedReport.category) }} ·
+        {{ linkedReport.location?.title ?? 'Ficha no disponible' }}
+      </p>
+      <a
+        class="button button--ghost button--small"
+        [routerLink]="['/contenido/reportes', linkedReport.id]"
+      >
+        Abrir el reporte
+      </a>
+    </section>
+  } @else if (proposal()?.historicalReport; as linkedReport) {
+    <section
+      class="conservation-panel conservation-panel--flat"
+      aria-labelledby="content-linked-report-title"
+    >
+      <div class="conservation-panel__header">
+        <h2 id="content-linked-report-title">Reporte documental vinculado</h2>
+        <span
+          class="conservation-badge"
+          [class]="'conservation-badge ' + historicalStatusBadgeClass(linkedReport.status)"
+        >
+          {{ historicalStatusLabel(linkedReport.status) }}
+        </span>
+      </div>
+      <p>
+        <strong>{{ linkedReport.title }}</strong>
+      </p>
+      <p class="conservation-panel__hint">{{ historicalCategoryLabel(linkedReport.category) }}</p>
+      <a
+        class="button button--ghost button--small"
+        [routerLink]="['/contenido/reportes', linkedReport.id]"
+      >
+        Abrir el reporte
+      </a>
+    </section>
+  }
+
+  @if (loading()) {
+    <app-page-skeleton variant="form" label="Cargando propuesta editorial…" />
+  } @else {
+    @if (proposal(); as item) {
+      <section
+        class="conservation-panel conservation-panel--flat"
+        aria-labelledby="content-meta-title"
+      >
+        <div class="conservation-panel__header">
+          <h2 id="content-meta-title">Ficha de control</h2>
+          <span class="conservation-panel__hint">v{{ item.version }}</span>
+        </div>
+
+        <div class="content-meta">
+          <p><strong>Autor:</strong> {{ authorName(item.author) }}</p>
+          <p><strong>Estado:</strong> {{ statusLabel(item.status) }}</p>
+          <p><strong>Creada:</strong> {{ formatDate(item.createdAt) }}</p>
+          <p><strong>Enviada:</strong> {{ formatDate(item.submittedAt) }}</p>
+          <p><strong>Revisada:</strong> {{ formatDate(item.reviewedAt) }}</p>
+          @if (item.reviewer) {
+            <p><strong>Revisor:</strong> {{ authorName(item.reviewer) }}</p>
+          }
+        </div>
+
+        @if (item.changeSummary) {
+          <p><strong>Resumen del cambio:</strong> {{ item.changeSummary }}</p>
+        }
+
+        @if (item.reviewComment) {
+          <p><strong>Comentario de revisión:</strong> {{ item.reviewComment }}</p>
+        }
+      </section>
+
+      <section class="conservation-panel" aria-labelledby="content-diff-title">
+        <div class="conservation-panel__header">
+          <h2 id="content-diff-title">Cambios propuestos</h2>
+          <span class="conservation-panel__hint">
+            {{ changedFields().length }} campo(s) con diferencias
+          </span>
+        </div>
+
+        @if (changedFields().length === 0) {
+          <p class="conservation-panel__hint">
+            La propuesta no tiene diferencias guardadas respecto de la ficha original.
+          </p>
+        } @else {
+          @for (field of changedFields(); track field) {
+            <article class="content-diff">
+              <h3>{{ fieldLabels[field] }}</h3>
+              <div class="content-diff__columns">
+                <div>
+                  <h4>Ficha actual</h4>
+                  <pre>{{ baseValue(field) || '—' }}</pre>
+                </div>
+                <div>
+                  <h4>Propuesta</h4>
+                  <pre>{{ proposedValue(field) || '—' }}</pre>
+                </div>
+              </div>
+            </article>
+          }
+        }
+      </section>
+    }
+
+    <form class="conservation-form" [formGroup]="form" novalidate>
+      <fieldset class="conservation-panel" [disabled]="!canEdit()">
+        <legend class="content-legend">Ficha y resumen</legend>
+
+        @if (isNew()) {
+          <div class="conservation-field">
+            <label for="content-location">Punto de interés publicado</label>
+            <select id="content-location" formControlName="locationId" (change)="onTargetChange()">
+              <option value="">Selecciona una ficha publicada</option>
+              @for (target of targets(); track target.id) {
+                <option [value]="target.id">{{ target.title }}</option>
+              }
+            </select>
+            @if (selectedTarget(); as target) {
+              <small>
+                Ficha seleccionada: {{ target.title }}. Última revisión editorial:
+                {{ formatDate(target.contentReviewedAt) }}.
+              </small>
+            }
+          </div>
+        } @else {
+          <div class="conservation-field">
+            <span class="conservation-field__label">Punto de interés</span>
+            <p class="content-location-readonly">
+              {{ proposal()?.location?.title ?? 'Ficha no disponible' }}
+            </p>
+          </div>
+        }
+
+        <div class="conservation-field">
+          <label for="content-summary">Resumen del cambio</label>
+          <textarea
+            id="content-summary"
+            rows="3"
+            formControlName="changeSummary"
+            maxlength="500"
+            placeholder="Explica qué corriges y por qué. Será obligatorio al enviar a revisión."
+          ></textarea>
+          <small>Mínimo 10 caracteres para enviar la propuesta a revisión.</small>
+        </div>
+      </fieldset>
+
+      <fieldset class="conservation-panel" [disabled]="!canEdit()">
+        <legend class="content-legend">Contenido editorial</legend>
+
+        <div class="conservation-field">
+          <label for="content-period">Periodo histórico</label>
+          <input
+            id="content-period"
+            type="text"
+            formControlName="historicalPeriod"
+            maxlength="120"
+            placeholder="Siglo XVIII, 1765, época colonial…"
+          />
+        </div>
+
+        <div class="conservation-field">
+          <label for="content-what-is">Qué es este lugar</label>
+          <textarea
+            id="content-what-is"
+            rows="5"
+            formControlName="whatIs"
+            maxlength="5000"
+            placeholder="Presentación ampliada: qué es, qué lo hace especial y por qué importa."
+          ></textarea>
+        </div>
+
+        <div class="conservation-field">
+          <label for="content-story">Historia del lugar</label>
+          <textarea
+            id="content-story"
+            rows="10"
+            formControlName="historicalStory"
+            maxlength="10000"
+            placeholder="Relato histórico documentado, en lenguaje claro para visitantes."
+          ></textarea>
+          <small>
+            Incluye solo hechos que puedas respaldar con fuentes. La revisión editorial exige otra
+            persona.
+          </small>
+        </div>
+
+        <div class="conservation-field">
+          <label for="content-facts">Datos de interés</label>
+          <textarea
+            id="content-facts"
+            rows="5"
+            formControlName="interestingFactsText"
+            maxlength="2300"
+            placeholder="Un dato por línea (máximo 8, 280 caracteres cada uno)"
+          ></textarea>
+        </div>
+
+        <div class="conservation-field">
+          <label for="content-visitor-info">Información para visitantes</label>
+          <textarea
+            id="content-visitor-info"
+            rows="4"
+            formControlName="visitorInfo"
+            maxlength="2000"
+            placeholder="Acceso, horarios conocidos, recomendaciones o limitaciones."
+          ></textarea>
+        </div>
+
+        <div class="conservation-field">
+          <label for="content-sources">Fuentes consultadas</label>
+          <textarea
+            id="content-sources"
+            rows="5"
+            formControlName="contentSourcesText"
+            maxlength="5000"
+            placeholder="Una URL http(s) por línea (máximo 10)"
+          ></textarea>
+        </div>
+
+        <div class="content-citations">
+          <div class="conservation-panel__header">
+            <h3>Citas estructuradas</h3>
+            @if (canEdit()) {
+              <button
+                type="button"
+                class="button button--ghost button--small"
+                (click)="addCitation()"
+              >
+                Añadir cita
+              </button>
+            }
+          </div>
+
+          @if (citations().length === 0) {
+            <p class="conservation-panel__hint">
+              Sin citas estructuradas. Las fuentes generales se registran arriba.
+            </p>
+          } @else {
+            @for (citation of citations(); track $index) {
+              <article class="content-citation">
+                <div class="content-citation__grid">
+                  <div class="conservation-field">
+                    <label [for]="'content-citation-title-' + $index">Título</label>
+                    <input
+                      [id]="'content-citation-title-' + $index"
+                      type="text"
+                      [value]="citation.title"
+                      maxlength="240"
+                      (input)="updateCitation($index, 'title', $any($event.target).value)"
+                    />
+                  </div>
+
+                  <div class="conservation-field">
+                    <label [for]="'content-citation-url-' + $index">URL</label>
+                    <input
+                      [id]="'content-citation-url-' + $index"
+                      type="url"
+                      [value]="citation.url"
+                      maxlength="500"
+                      placeholder="https://…"
+                      (input)="updateCitation($index, 'url', $any($event.target).value)"
+                    />
+                  </div>
+
+                  <div class="conservation-field">
+                    <label [for]="'content-citation-author-' + $index">Autoría</label>
+                    <input
+                      [id]="'content-citation-author-' + $index"
+                      type="text"
+                      [value]="citation.author"
+                      maxlength="160"
+                      (input)="updateCitation($index, 'author', $any($event.target).value)"
+                    />
+                  </div>
+
+                  <div class="conservation-field">
+                    <label [for]="'content-citation-publisher-' + $index"
+                      >Editorial o institución</label
+                    >
+                    <input
+                      [id]="'content-citation-publisher-' + $index"
+                      type="text"
+                      [value]="citation.publisher"
+                      maxlength="160"
+                      (input)="updateCitation($index, 'publisher', $any($event.target).value)"
+                    />
+                  </div>
+                </div>
+
+                @if (canEdit()) {
+                  <button
+                    type="button"
+                    class="button button--ghost button--small"
+                    (click)="removeCitation($index)"
+                  >
+                    Quitar cita
+                  </button>
+                }
+              </article>
+            }
+          }
+        </div>
+      </fieldset>
+
+      @if (canReview()) {
+        <section class="conservation-panel" aria-labelledby="content-review-title">
+          <div class="conservation-panel__header">
+            <h2 id="content-review-title">Revisión editorial</h2>
+            <span class="conservation-panel__hint">No puedes aprobar tu propia propuesta</span>
+          </div>
+
+          <div class="conservation-field">
+            <label for="content-review-comment">Comentario de revisión</label>
+            <textarea
+              id="content-review-comment"
+              rows="4"
+              formControlName="reviewComment"
+              maxlength="1000"
+              placeholder="Explica la decisión. Es obligatorio para rechazar."
+            ></textarea>
+          </div>
+
+          <div class="conservation-actions">
+            <button
+              type="button"
+              class="button button--primary"
+              [disabled]="reviewing()"
+              (click)="review('approve')"
+            >
+              Aprobar y aplicar
+            </button>
+            <button
+              type="button"
+              class="button button--ghost"
+              [disabled]="reviewing()"
+              (click)="review('reject')"
+            >
+              Rechazar
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (canEdit()) {
+        <div class="conservation-actions conservation-actions--end">
+          <button
+            type="button"
+            class="button button--ghost"
+            [disabled]="saving() || submitting()"
+            (click)="saveDraft()"
+          >
+            {{ saving() ? 'Guardando…' : 'Guardar borrador' }}
+          </button>
+
+          @if (canSubmit()) {
+            <button
+              type="button"
+              class="button button--primary"
+              [disabled]="saving() || submitting()"
+              (click)="submit()"
+            >
+              {{ submitting() ? 'Enviando…' : 'Guardar y enviar a revisión' }}
+            </button>
+          }
+        </div>
+      } @else if (!isNew() && !canReview()) {
+        <p class="conservation-state">
+          Esta propuesta está en modo lectura. Solo el autor puede editarla mientras esté en
+          borrador o rechazada, y solo otra persona con revisión editorial puede aprobarla.
+        </p>
+      }
+    </form>
+  }
+</section>

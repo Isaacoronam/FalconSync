@@ -8,7 +8,7 @@ test('Chivito carga con su estado, sus preguntas de inicio y sin selector de lug
   await expect(page).toHaveTitle('Chivito, tu guía | FALCONSYNC');
   await expect(page.locator('#guide-title')).toContainText('Conoce Coro con Chivito');
   await expect(page.locator('.chat__avatar')).toBeVisible();
-  await expect(page.locator('.chat__top')).toContainText('Guía turístico de FalconSync');
+  await expect(page.locator('.chat__top')).toContainText('Guía patrimonial de FalconSync');
 
   // El spec funciona en los dos modos: sin corpus (Chivito en preparación)
   // y con corpus RAG (Chivito disponible, entrada y preguntas habilitadas).
@@ -40,8 +40,8 @@ test('Chivito carga con su estado, sus preguntas de inicio y sin selector de lug
   // Sin selector de lugar: el lugar se resuelve desde el texto de la pregunta.
   await expect(page.locator('select')).toHaveCount(0);
 
-  // El apoyo técnico no se ofrece a visitantes anónimos.
-  await expect(page.getByRole('button', { name: /Apoyo técnico/ })).toHaveCount(0);
+  // El modo técnico no se ofrece a visitantes anónimos.
+  await expect(page.getByRole('button', { name: /Chivito técnico/ })).toHaveCount(0);
 
   // La guía ofrece continuar en Telegram con el icono de la marca.
   const telegram = page.locator('.chat-telegram__action');

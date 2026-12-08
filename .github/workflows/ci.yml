@@ -39,8 +39,9 @@ jobs:
             projects/frontend/package-lock.json
 
       # Conservation, evidence and E2E use transactions, so MongoDB must run as a
-      # replica set. The same mongod is published on both ports used by the suites
-      # (27017 for most backend tests, 27018 for conservation, evidence and E2E).
+      # replica set. The same mongod is published on both ports: 27018 is the
+      # FalconSync URI used by every suite and E2E; 27017 is the member host
+      # address required by the replica set configuration.
       # Each test file keeps its own database name; do not set MONGODB_URI_TEST
       # globally or every suite would share one database.
       - name: Iniciar MongoDB con replica set

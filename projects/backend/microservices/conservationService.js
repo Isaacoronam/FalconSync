@@ -5,10 +5,14 @@ import HeritageAsset from '../databases/models/HeritageAsset.js';
 import Inspection from '../databases/models/Inspection.js';
 import Intervention from '../databases/models/Intervention.js';
 import Location from '../databases/models/Location.js';
-import Report from '../databases/models/Report.js';
+import Report, { REPORT_STATES } from '../databases/models/Report.js';
 import User from '../databases/models/User.js';
 import { hasCapability } from './authorizationService.js';
 import { notifyReportStateSafely } from './telegram/notifications.js';
+import {
+  notifyNewReportSafely,
+  notifyReportStateChangedSafely,
+} from './realtime/notificationService.js';
 import { HttpError } from '../helpers/HttpError.js';
 
 function fail(status, code, message, details) {
@@ -102,6 +106,7 @@ function publicReport(report) {
   delete result.triage?.notes;
   // La clave de idempotencia es interna del canal y no debe salir por la API.
   delete result.sourceActionKey;
+  delete result.deletedBy;
   return result;
 }
 
@@ -148,6 +153,7 @@ function auditReport(report) {
     category: result.category,
     state: result.state,
     sourceChannel: result.sourceChannel,
+    capturedAt: result.capturedAt,
     triage: result.triage
       ? {
           decision: result.triage.decision,
@@ -156,6 +162,8 @@ function auditReport(report) {
         }
       : undefined,
     inspectionId: result.inspectionId,
+    deletedAt: result.deletedAt ?? null,
+    deletionReason: result.deletionReason,
     version: result.version,
     createdAt: result.createdAt,
     updatedAt: result.updatedAt,
@@ -200,45 +208,20 @@ export function expectedVersionFromHeader(header) {
   return parseVersion(header);
 }
 
-export async function listActiveHeritageAssets() {
-  const assets = await HeritageAsset.find({
-    status: 'active',
-    deletedAt: null,
-  })
-    .select('-notes')
-    .sort({ name: 1 })
-    .limit(200);
-  return assets.map((asset) => asset.toJSON());
-}
-
-export async function createHeritageAsset(input, actorId, correlationId) {
-  return inTransaction(async (session) => {
-    const asset = new HeritageAsset({
-      ...input,
-      createdBy: actorId,
-      updatedBy: actorId,
-    });
-
-    await asset.save({ session });
-    await appendEvent(session, {
-      aggregateType: 'HeritageAsset',
-      aggregateId: asset._id,
-      eventType: 'heritage_asset.created',
-      actorId,
-      toState: asset.status,
-      correlationId,
-    });
-
-    return asset.toJSON();
-  });
-}
-
 async function validateReportTarget(input, session) {
   const assetId = input.heritageAssetId;
   const locationId = input.locationId;
 
   if (!assetId && !locationId) {
     fail(400, 'VALIDATION_ERROR', 'Selecciona un activo patrimonial o un POI');
+  }
+
+  if (assetId && locationId) {
+    fail(
+      400,
+      'VALIDATION_ERROR',
+      'Selecciona un único destino: un activo patrimonial o un POI, no ambos',
+    );
   }
 
   let asset = null;
@@ -281,7 +264,7 @@ async function validateReportTarget(input, session) {
 
 export async function createReport(input, actorId, correlationId) {
   try {
-    return await inTransaction(async (session) => {
+    const result = await inTransaction(async (session) => {
       await validateReportTarget(input, session);
 
       const report = new Report({
@@ -315,7 +298,9 @@ export async function createReport(input, actorId, correlationId) {
 
       return publicReport(report);
     });
-  } catch (error) {
+
+    await notifyNewReportSafely(result, actorId);
+    return result;  } catch (error) {
     // Un reintento del mismo canal no puede duplicar el reporte.
     if (error?.code === 11000 && input.sourceActionKey) {
       const existing = await Report.findOne({
@@ -333,7 +318,7 @@ export async function createReport(input, actorId, correlationId) {
 export async function listOwnReports(actorId, { page = 1, limit = 20 } = {}) {
   const safePage = Math.max(1, Math.min(Number(page) || 1, 100000));
   const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
-  const filter = { reporterId: actorId };
+  const filter = { reporterId: actorId, deletedAt: null };
   const [reports, total] = await Promise.all([
     Report.find(filter)
       .sort({ createdAt: -1, _id: -1 })
@@ -361,6 +346,7 @@ export async function listReportsForTriage(
   const allowedStates = ['received', 'triaged', 'accepted'];
   const filter = {
     state: allowedStates.includes(state) ? state : { $in: allowedStates },
+    deletedAt: null,
   };
   const [reports, total] = await Promise.all([
     Report.find(filter)
@@ -388,6 +374,7 @@ export async function listEvidenceQueue({ page = 1, limit = 20 } = {}) {
   const filter = {
     reporterId: { $in: reporterIds },
     state: { $in: EVIDENCE_QUEUE_STATES },
+    deletedAt: null,
   };
   const [reports, total] = await Promise.all([
     Report.find(filter)
@@ -418,6 +405,7 @@ export async function getEvidenceQueueItem(reportId) {
     _id: reportId,
     reporterId: { $in: reporterIds },
     state: { $in: EVIDENCE_QUEUE_STATES },
+    deletedAt: null,
   });
 
   if (!report) {
@@ -443,8 +431,13 @@ export async function getReport(reportId, actor) {
   const isOwner = report && idOf(report.reporterId) === idOf(actor._id);
   const canReadAll = hasCapability(actor, 'report.read.all');
   const canAudit = hasCapability(actor, 'audit.read');
+  const canDelete = hasCapability(actor, 'report.delete');
 
-  if (!report || (!isOwner && !canReadAll && !canAudit)) {
+  if (
+    !report ||
+    (report.deletedAt && !canDelete) ||
+    (!isOwner && !canReadAll && !canAudit)
+  ) {
     fail(404, 'NOT_FOUND', 'No se encontró el reporte');
   }
 
@@ -463,6 +456,144 @@ export async function getReport(reportId, actor) {
   return { ...publicReport(report), history };
 }
 
+export async function listReportsForAdmin(
+  { state, deleted = false, page = 1, limit = 20 } = {},
+  actor,
+) {
+  if (!hasCapability(actor, 'report.delete')) {
+    fail(403, 'FORBIDDEN', 'No tienes permisos para moderar reportes');
+  }
+
+  const safePage = Math.max(1, Math.min(Number(page) || 1, 100000));
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
+  const filter = {
+    deletedAt: String(deleted) === 'true' ? { $ne: null } : null,
+  };
+
+  if (REPORT_STATES.includes(state)) {
+    filter.state = state;
+  }
+
+  const [reports, total] = await Promise.all([
+    Report.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit),
+    Report.countDocuments(filter),
+  ]);
+
+  return {
+    data: reports.map(auditReport),
+    meta: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      hasMore: safePage * safeLimit < total,
+    },
+  };
+}
+
+export async function deleteReport(
+  reportId,
+  input,
+  actor,
+  expectedVersion,
+  correlationId,
+) {
+  if (!hasCapability(actor, 'report.delete')) {
+    fail(403, 'FORBIDDEN', 'No tienes permisos para eliminar reportes');
+  }
+
+  requireVersion(expectedVersion);
+  const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+
+  if (reason.length < 5 || reason.length > 500) {
+    fail(
+      400,
+      'VALIDATION_ERROR',
+      'Indica un motivo de eliminación de entre 5 y 500 caracteres',
+    );
+  }
+
+  return inTransaction(async (session) => {
+    const report = await Report.findOne({
+      _id: reportId,
+      deletedAt: null,
+    }).session(session);
+
+    if (!report) {
+      fail(404, 'NOT_FOUND', 'No se encontró el reporte');
+    }
+
+    if (report.version !== expectedVersion) {
+      fail(409, 'VERSION_CONFLICT', 'El reporte cambió; vuelve a cargarlo');
+    }
+
+    report.deletedAt = new Date();
+    report.deletedBy = actor._id;
+    report.deletionReason = reason;
+    report.version += 1;
+    await report.save({ session });
+
+    await appendEvent(session, {
+      aggregateType: 'Report',
+      aggregateId: report._id,
+      eventType: 'report.deleted',
+      actorId: actor._id,
+      toState: report.state,
+      reason,
+      correlationId,
+    });
+
+    return auditReport(report);
+  });
+}
+
+export async function restoreReport(
+  reportId,
+  actor,
+  expectedVersion,
+  correlationId,
+) {
+  if (!hasCapability(actor, 'report.delete')) {
+    fail(403, 'FORBIDDEN', 'No tienes permisos para restaurar reportes');
+  }
+
+  requireVersion(expectedVersion);
+
+  return inTransaction(async (session) => {
+    const report = await Report.findOne({
+      _id: reportId,
+      deletedAt: { $ne: null },
+    }).session(session);
+
+    if (!report) {
+      fail(404, 'NOT_FOUND', 'No se encontró un reporte eliminado con ese id');
+    }
+
+    if (report.version !== expectedVersion) {
+      fail(409, 'VERSION_CONFLICT', 'El reporte cambió; vuelve a cargarlo');
+    }
+
+    report.deletedAt = null;
+    report.deletedBy = null;
+    report.deletionReason = undefined;
+    report.version += 1;
+    await report.save({ session });
+
+    await appendEvent(session, {
+      aggregateType: 'Report',
+      aggregateId: report._id,
+      eventType: 'report.restored',
+      actorId: actor._id,
+      toState: report.state,
+      correlationId,
+    });
+
+    return auditReport(report);
+  });
+}
+
 export async function triageReport(
   reportId,
   input,
@@ -474,7 +605,10 @@ export async function triageReport(
 
   let notification = null;
   const result = await inTransaction(async (session) => {
-    const report = await Report.findById(reportId).session(session);
+    const report = await Report.findOne({
+      _id: reportId,
+      deletedAt: null,
+    }).session(session);
 
     if (!report) {
       fail(404, 'NOT_FOUND', 'No se encontró el reporte');
@@ -551,6 +685,7 @@ export async function triageReport(
 
   if (notification) {
     notifyReportStateSafely(notification);
+    notifyReportStateChangedSafely(notification, actor._id);
   }
 
   return result;
@@ -567,7 +702,10 @@ export async function convertReport(
 
   let notification = null;
   const result = await inTransaction(async (session) => {
-    const report = await Report.findById(reportId).session(session);
+    const report = await Report.findOne({
+      _id: reportId,
+      deletedAt: null,
+    }).session(session);
 
     if (!report) {
       fail(404, 'NOT_FOUND', 'No se encontró el reporte');
@@ -709,6 +847,7 @@ export async function convertReport(
 
   if (notification) {
     notifyReportStateSafely(notification);
+    notifyReportStateChangedSafely(notification, actor._id);
   }
 
   return result;

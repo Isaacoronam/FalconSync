@@ -39,7 +39,7 @@ Desde el 2026-11-07 los 23 POI del catálogo están publicados y habilitados par
 La publicación se hizo con revisión documental; la verificación en campo sigue pendiente.
 
 El frontend de aventuras se implementó en el Corte 4 (`../archivo/COROAVENTURA-FRONTEND.md`),
-incluido el escáner QR con cámara y entrada manual. La moderación de contenido sigue
+incluido el escáner QR con cámara, foto del código y entrada manual. La moderación de contenido sigue
 pendiente.
 
 ## Decisiones de diseño
@@ -57,18 +57,29 @@ cruzando esa información con las paradas de la aventura. Esto permite:
 - registrar la visita aunque el POI todavía no pertenezca a una aventura publicada;
 - evitar duplicados globales sin importar cuántas rutas incluyan el lugar.
 
-### 2. Token QR opaco con rotación
+### 2. Token QR estable y reimprimible
 
-- Token aleatorio de 32 bytes en base64url (43 caracteres).
-- Se persiste únicamente su hash SHA-256 en `Location.checkInTokenHash`.
-- El hash tiene `select: false` en Mongoose y además se elimina en `toJSON`.
-- El token en claro solo se devuelve en la respuesta de rotación. No existe un endpoint para
-  recuperarlo.
-- Cada rotación incrementa `checkInTokenVersion`, actualiza `checkInTokenRotatedAt` e
-  invalida cualquier QR impreso o compartido anteriormente.
+- El token se calcula con HMAC-SHA256 a partir del ID del lugar, la versión y
+  `CHECKIN_QR_SECRET` (o una clave derivada de `JWT_ACCESS_SECRET` si el secreto dedicado no
+  está definido). El mismo lugar y la misma versión producen siempre el mismo QR.
+- Se persiste su hash SHA-256 en `Location.checkInTokenHash`. El hash tiene `select: false` en
+  Mongoose y además se elimina en `toJSON`. Nunca se guarda el token en claro.
+- `checkInTokenVersion` empieza en 1 al emitir el QR y solo incrementa cuando el administrador
+  invalida explícitamente el código. `checkInTokenRotatedAt` registra la última emisión o
+  invalidación.
+- **Reimprimir no invalida**: `POST /api/admin/locations/:id/qr` genera o devuelve el QR
+  vigente sin cambiar la versión. Se puede imprimir o descargar cuantas veces haga falta.
+- **Invalidar sí rompe las copias**: `POST /api/admin/locations/:id/qr/rotate` incrementa la
+  versión, reemplaza el hash y deja auditoría `location.qr.rotated`. Exige confirmación en la
+  interfaz.
+- Los QR emitidos antes de este esquema (token aleatorio) se siguen aceptando mediante el hash
+  guardado. No se requiere migración ni reimprimir el catálogo.
 - La comparación se hace en tiempo constante con `crypto.timingSafeEqual` sobre los hashes
-  SHA-256.
+  SHA-256. El servidor acepta el token estable calculado o, durante la transición, el token
+  legado persistido.
 - `CheckIn.tokenVersion` guarda la versión vigente al registrar la visita, para trazabilidad.
+- La primera emisión registra `location.qr.generated`; las reimpresiones no escriben auditoría
+  para no llenar el historial.
 
 El QR codifica este JSON:
 
@@ -76,14 +87,14 @@ El QR codifica este JSON:
 {
   "type": "falconsync-check-in",
   "locationId": "64f0c2...",
-  "token": "token-opaco-de-43-caracteres"
+  "token": "token-estable-de-43-caracteres"
 }
 ```
 
-La rotación devuelve el token y una imagen en `data:` URL:
+La generación o reimpresión devuelve la imagen en `data:` URL:
 
 ```http
-POST /api/admin/locations/:id/qr/rotate?format=svg
+POST /api/admin/locations/:id/qr?format=svg
 Authorization: Bearer <access-token>
 ```
 
@@ -91,27 +102,36 @@ Authorization: Bearer <access-token>
 {
   "data": {
     "location": { "id": "...", "title": "Catedral de Coro" },
-    "token": "<token en claro>",
+    "token": "<token estable>",
     "tokenVersion": 1,
     "rotatedAt": "2026-11-05T12:00:00.000Z",
     "format": "svg",
+    "stable": true,
     "qrDataUrl": "data:image/svg+xml;base64,..."
   }
 }
 ```
 
-`format` admite `svg` (por defecto) o `png`. La respuesta usa `Cache-Control: no-store`.
-El token no se guarda en disco ni en la base de datos en claro. Si se pierde, debe rotarse
-otra vez; el QR anterior dejará de funcionar.
+La invalidación usa la misma respuesta desde `POST /api/admin/locations/:id/qr/rotate`.
+`format` admite `svg` (por defecto) o `png`; el SVG usa corrección de errores `H` y margen 4
+para tolerar impresiones imperfectas. La respuesta usa `Cache-Control: no-store`.
 
-Para generar los QR de todo el catálogo local se usa:
+Para generar o reimprimir los QR de todo el catálogo local se usa:
 
 ```bash
 npm run qr:generate -- --apply
 ```
 
-Los SVG se guardan en `projects/backend/assets/qr-codes/`, que está fuera de Git porque
-contiene tokens. El manifiesto solo registra slug, título, versión y fecha de rotación.
+El comando reimprime el QR estable sin invalidar las copias existentes. `--force` (o
+`--rotate`) es la invalidación explícita y debe usarse solo cuando se quiera romper los QR
+impresos. Los SVG se guardan en `projects/backend/assets/qr-codes/`, que está fuera de Git
+porque contienen tokens. El manifiesto registra slug, título, versión, fecha y modo
+(`generated`, `reprinted` o `rotated`).
+
+Los QR generados en desarrollo usan el secreto de ese entorno. No los imprimas para
+producción: genera los definitivos en el servidor con su propio `CHECKIN_QR_SECRET`. Si el
+secreto cambia, las copias antiguas siguen validando por el hash, pero una reimpresión puede
+producir un QR distinto.
 
 ### 3. Geocerca validada en servidor
 
@@ -436,7 +456,8 @@ Todas las rutas requieren access token, rol `admin` y contraseña cambiada si co
 | `POST` | `/api/admin/adventures/:id/stops` | Añade una parada. |
 | `PATCH` | `/api/admin/adventures/:id/stops/:stopId` | Edita textos o cambia el POI de la parada. |
 | `DELETE` | `/api/admin/adventures/:id/stops/:stopId` | Elimina una parada. |
-| `POST` | `/api/admin/locations/:id/qr/rotate?format=svg\|png` | Rota el token y devuelve el QR una sola vez. |
+| `POST` | `/api/admin/locations/:id/qr?format=svg\|png` | Genera o reimprime el QR estable sin invalidar las copias existentes. |
+| `POST` | `/api/admin/locations/:id/qr/rotate?format=svg\|png` | Invalida el QR vigente y genera la siguiente versión. |
 
 El reordenamiento exige la lista completa de paradas, sin duplicados. Internamente usa dos
 fases con órdenes temporales negativos para evitar colisiones del índice único al intercambiar
@@ -460,7 +481,7 @@ posiciones.
 | `LOCATION_NOT_PUBLISHED` | 409 | Parada sobre POI no publicado o archivado. |
 | `LOCATION_IN_USE` | 409 | POI usado por una aventura publicada. |
 | `LOCATION_NOT_AVAILABLE` | 409 | Check-in sobre POI no publicado o archivado. |
-| `INVALID_CHECK_IN_TOKEN` | 400 | Token ausente, mal formado o invalidado por rotación. |
+| `INVALID_CHECK_IN_TOKEN` | 400 | Token ausente, mal formado o invalidado por una acción explícita del administrador. |
 | `CHECK_IN_OUTSIDE_GEOFENCE` | 400 | Distancia mayor al radio permitido. |
 | `CHECK_IN_ALREADY_EXISTS` | 409 | Check-in duplicado del usuario en el POI. |
 | `INVALID_QR_FORMAT` | 400 | Formato distinto de `svg` o `png`. |
@@ -480,10 +501,11 @@ posiciones.
 - Las insignias se otorgan con un índice único por usuario y origen; el backfill es
   idempotente y no duplica registros.
 - El modo `--apply` del backfill exige `--allow-production` cuando `NODE_ENV=production`.
-- Rate limit específico de check-in: 30 intentos por IP cada 15 minutos. Se desactiva en
-  `NODE_ENV=test` siguiendo el patrón existente.
+- Rate limit específico de check-in: 30 intentos por usuario autenticado cada 15 minutos. Se
+  desactiva en `NODE_ENV=test` siguiendo el patrón existente.
 - No se registran tokens ni hashes en logs ni en metadatos de auditoría.
-- La rotación de QR registra `location.qr.rotated` con versión y formato, sin token.
+- La generación del QR registra `location.qr.generated` la primera vez; la invalidación registra
+  `location.qr.rotated` con versión y formato, sin token.
 - Los cambios de aventura y paradas se auditan.
 - El API público solo expone aventuras `published` sin borrado lógico y paradas con POI
   publicado, visible en catálogo y no provisional.
@@ -513,29 +535,33 @@ Resultado real del 2026-11-13:
 | Seed de POI | 4 | Aprobadas |
 | **Total** | **89** | **89/89 aprobadas** |
 
+La suite completa al 2026-12-08 es 288/288; esta tabla conserva el corte histórico del
+2026-11-13.
+
 La suite `test/adventures.test.js` cubre:
 
-1. QR SVG generado con token opaco de 32 bytes y hash persistido.
-2. Hash y token ausentes de respuestas administrativas y públicas.
-3. Rotación de QR y rechazo del token anterior.
-4. Token inválido rechazado.
-5. Check-in válido dentro del radio.
-6. Check-in duplicado rechazado con `CHECK_IN_ALREADY_EXISTS`.
-7. Check-in fuera de geocerca rechazado.
-8. Radio configurable y límites 10–500 m.
-9. Progreso con check-ins en cualquier orden.
-10. Siguiente parada sugerida correcta.
-11. Ruta completada al visitar todas las paradas.
-12. Check-in global compartido entre aventuras.
-13. POI borrador o archivado rechazado como parada.
-14. POI en uso no puede archivarse ni despublicarse.
-15. Aventura publicada visible; borrador y archivada ocultas.
-16. Reordenamiento completo y rechazo de listas incompletas.
-17. Usuario normal bloqueado en rutas administrativas.
-18. Auditoría de creación, edición, archivo, restauración y rotación de QR.
-19. Check-in rechazado en un POI provisional aunque tenga token vigente.
-20. POI provisional oculto del API público y rechazado como parada de aventura.
-21. POI excluido del catálogo rechazado como parada y check-in.
+1. QR SVG generado con token estable de 43 caracteres y hash persistido.
+2. Hash y token ausentes de respuestas públicas; el token solo se devuelve al administrador.
+3. Reimpresión idempotente: el QR anterior sigue funcionando después de generar otra copia.
+4. Invalidación explícita y rechazo del token anterior.
+5. Token inválido rechazado.
+6. Check-in válido dentro del radio.
+7. Check-in duplicado rechazado con `CHECK_IN_ALREADY_EXISTS`.
+8. Check-in fuera de geocerca rechazado.
+9. Radio configurable y límites 10–500 m.
+10. Progreso con check-ins en cualquier orden.
+11. Siguiente parada sugerida correcta.
+12. Ruta completada al visitar todas las paradas.
+13. Check-in global compartido entre aventuras.
+14. POI borrador o archivado rechazado como parada.
+15. POI en uso no puede archivarse ni despublicarse.
+16. Aventura publicada visible; borrador y archivada ocultas.
+17. Reordenamiento completo y rechazo de listas incompletas.
+18. Usuario normal bloqueado en rutas administrativas.
+19. Auditoría de creación, edición, archivo, restauración, generación e invalidación de QR.
+20. Check-in rechazado en un POI provisional aunque tenga token vigente.
+21. POI provisional oculto del API público y rechazado como parada de aventura.
+22. POI excluido del catálogo rechazado como parada y check-in.
 22. Check-in con foto en modo multipart, metadatos persistidos y limpieza ante error.
 23. Foto servida solo al dueño; otro usuario recibe 404.
 24. Insignia de lugar otorgada en el check-in y devuelta en `achievementsAwarded`.
@@ -551,13 +577,13 @@ La suite `test/adventures.test.js` cubre:
 
 | Criterio | Estado | Evidencia |
 |---|---|---|
-| QR generado | Cumplido | `POST /qr/rotate`, SVG/PNG y prueba automatizada. |
-| Check-in válido | Cumplido | `POST /api/check-ins` dentro del radio, prueba 5. |
+| QR generado y reimprimible | Cumplido | `POST /qr` reimprime sin invalidar; `POST /qr/rotate` invalida. SVG/PNG con prueba automatizada. |
+| Check-in válido | Cumplido | `POST /api/check-ins` dentro del radio, prueba 6. |
 | Duplicado rechazado | Cumplido | `409 CHECK_IN_ALREADY_EXISTS`. |
 | Fuera de geocerca rechazado | Cumplido | `400 CHECK_IN_OUTSIDE_GEOFENCE`. |
-| Token inválido rechazado | Cumplido | `400 INVALID_CHECK_IN_TOKEN`, incluido token rotado. |
+| Token inválido rechazado | Cumplido | `400 INVALID_CHECK_IN_TOKEN`, incluido token invalidado. |
 | Progreso correcto | Cumplido | Orden libre, siguiente parada, porcentaje y cierre. |
-| Pruebas backend verdes | Cumplido | `npm test`: 89/89 (verificado el 2026-11-13). |
+| Pruebas backend verdes | Cumplido | `npm test`: 288/288 (verificado el 2026-12-08). |
 | Foto privada de check-in | Cumplido | Carga posterior con `PUT`, reemplazo/eliminación y acceso solo al dueño. |
 | Insignias persistentes | Cumplido | `UserAchievement`, índice único, backfill y reconciliación. |
 | Documentación | Cumplido | Este documento, `PERFIL.md` y actualización de `FALCONSYNC.md`. |
@@ -575,9 +601,18 @@ La suite `test/adventures.test.js` cubre:
 - El QR puede fotografiarse y compartirse: la geocerca reduce el abuso, pero no sustituye
   controles anti-fraude más fuertes.
 - La ubicación del cliente puede ser simulada; el servidor solo valida coordenadas y radio.
-- No existe revocación sin rotación ni fecha de expiración del token; el token se guarda solo
-  en memoria en el frontend y nunca se añade a la URL de la aplicación.
-- El rate limit de check-in se aplica por IP, no por usuario.
+- El QR no expira por tiempo. Se mantiene válido hasta que el administrador lo invalide
+  explícitamente; reimprimir no lo cambia.
+- El token del QR se guarda solo en memoria en el frontend, sin TTL, y nunca se añade a la URL
+  de la aplicación.
+- El rate limit de check-in se aplica por usuario autenticado, no por IP, para no bloquear a
+  grupos que comparten el WiFi del lugar.
+- El QR estable depende de `CHECKIN_QR_SECRET` (o de `JWT_ACCESS_SECRET` si se omite). Si el
+  secreto cambia, las copias antiguas siguen validando por su hash, pero una reimpresión puede
+  producir un QR distinto; conviene respaldar el secreto.
+- El escáner usa `jsQR` y permite subir una foto del QR. No se cambió el contenido del QR a una
+  URL para no atarlo al dominio mientras el subdominio definitivo sigue pendiente.
+- La cámara exige HTTPS fuera de localhost; en HTTP solo funcionan la foto y la entrada manual.
 - Las insignias son privadas; no hay notificaciones, tablas públicas ni compartición social.
 - No hay moderación de contenido ni revisión por un segundo usuario.
 - El slug de una aventura archivada no se reutiliza automáticamente.

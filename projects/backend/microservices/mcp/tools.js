@@ -86,6 +86,42 @@ export async function consultarGuia({ pregunta, contextLocationId, telegramChatI
   );
 }
 
+/**
+ * El asistente técnico exige una cuenta vinculada con `assistant.inspection`.
+ * Nunca se sirve el corpus técnico a un turista ni a un chat sin vínculo.
+ */
+export async function consultarGuiaTecnica({
+  pregunta,
+  telegramUserId,
+  telegramChatId,
+}) {
+  const question = requireText(pregunta, 'La pregunta', { min: 2, max: 2000 });
+  const { user } = await requireLinkedIdentity(telegramUserId);
+
+  if (user.mustChangePassword) {
+    throw new HttpError(
+      403,
+      'PASSWORD_CHANGE_REQUIRED',
+      'Debes cambiar tu contraseña antes de usar el asistente técnico.',
+    );
+  }
+
+  if (!hasCapability(user, 'assistant.inspection')) {
+    throw new HttpError(
+      403,
+      'FORBIDDEN',
+      'Tu cuenta no tiene permiso para consultar el asistente técnico.',
+    );
+  }
+
+  return queryAssistant(
+    { question },
+    'technical',
+    user,
+    telegramChatId ? { channelKey: telegramChatId } : {},
+  );
+}
+
 export async function buscarLugar({ texto, limite = 5 }) {
   const text = requireText(texto, 'El texto de búsqueda', { min: 2, max: 120 });
   const safeLimit = Math.min(Math.max(Number(limite) || 5, 1), 5);
@@ -157,6 +193,10 @@ export async function estadoVinculo({ telegramUserId }) {
 
   return {
     linked: true,
+    technical:
+      hasCapability(resolved.user, 'assistant.inspection') &&
+      !resolved.user.mustChangePassword,
+    mustChangePassword: resolved.user.mustChangePassword === true,
     user: {
       name: resolved.user.name,
       username: resolved.user.username ?? null,

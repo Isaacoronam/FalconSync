@@ -6,8 +6,9 @@ import { of } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { SiteHeaderComponent } from './site-header.component';
 
-function authenticatedAuthStub(role: 'user' | 'inspector' = 'user') {
-  const staff = role === 'inspector';
+function authenticatedAuthStub(role: 'user' | 'inspector' | 'historian' = 'user') {
+  const staff = role !== 'user';
+  const historian = role === 'historian';
 
   return {
     currentUser: signal({
@@ -22,12 +23,14 @@ function authenticatedAuthStub(role: 'user' | 'inspector' = 'user') {
       updatedAt: '2026-01-01T00:00:00.000Z',
     }),
     isAuthenticated: signal(true),
+    accessToken: signal(null),
     isAdmin: signal(false),
     canCreateReport: signal(staff),
     canReadOwnReports: signal(staff),
     canContributeEvidence: signal(!staff),
-    canPublishPanoramas: signal(false),
-    isInspector: signal(staff),
+    isInspector: signal(role === 'inspector'),
+    canEditContent: signal(historian),
+    canReviewContent: signal(historian),
     logout: () => of(void 0),
   };
 }
@@ -66,6 +69,8 @@ describe('SiteHeaderComponent', () => {
     expect(element.querySelector('.brand__mark')?.getAttribute('width')).toBe('48');
     expect(element.textContent).toContain('Iniciar sesión');
     expect(element.textContent).toContain('Crear cuenta');
+    expect(element.textContent).toContain('Escanear QR');
+    expect(element.querySelector('a[href="/checkin"]')).not.toBeNull();
   });
 
   it('muestra el nombre completo y el acceso directo a aportar evidencia del turista', async () => {
@@ -104,6 +109,20 @@ describe('SiteHeaderComponent', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('#areas-menu')?.textContent).toContain('Reportes');
+  });
+
+  it('muestra Contenido en Áreas para el historiador', async () => {
+    const fixture = await createHeader(authenticatedAuthStub('historian'));
+    const element = fixture.nativeElement as HTMLElement;
+
+    const areasTrigger = [...element.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+      button.textContent?.includes('Áreas'),
+    );
+    expect(areasTrigger).toBeDefined();
+    areasTrigger?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('#areas-menu')?.textContent).toContain('Contenido');
   });
 
   it('abre y cierra la hoja móvil con bloqueo de scroll', async () => {

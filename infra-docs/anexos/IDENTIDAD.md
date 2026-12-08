@@ -276,7 +276,7 @@ insignias históricas.
 | Generación reproducible | `npm --prefix projects/frontend run brand:assets` y `brand:poses` |
 | Tests de frontend | `npm run test:frontend` |
 | Build | `npm run build` |
-| Tests de backend | `npm run test:backend` (requiere MongoDB; conservation exige replica set en 27018) |
+| Tests de backend | `npm run test:backend` (requiere MongoDB; todas las suites usan el replica set de un nodo en 27018) |
 | E2E identidad | `npm run e2e -- e2e/identidad.spec.ts e2e/brand.spec.ts e2e/guia.spec.ts` → 9/9 aprobadas (2026-11-26) |
 | E2E check-in | `npm run e2e -- e2e/coro-aventura.spec.ts` → 6/6 aprobadas, incluida la celebración y la ausencia de modal en duplicados (2026-11-26) |
 | E2E navegación y carga | `npm run e2e -- e2e/navigation.spec.ts e2e/loading.spec.ts e2e/registro.spec.ts` → 8/8 aprobadas (2026-11-26) |

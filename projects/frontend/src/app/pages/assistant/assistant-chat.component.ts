@@ -31,8 +31,8 @@ import { apiErrorMessage } from '../../services/utils/api-error';
 
 const TOURIST_PROMPTS = [
   '¿Qué es Coro?',
-  '¿Qué es FALCONSYNC?',
-  '¿Qué es el adobe y qué es la tapia?',
+  '¿Quién fundó Coro?',
+  '¿Qué lugares puedo visitar en Coro?',
   '¿Dónde está la Catedral y a qué hora son las misas?',
 ];
 
@@ -80,7 +80,7 @@ export class AssistantChatComponent implements OnInit {
   protected readonly status = signal<AssistantStatus | null>(null);
   protected readonly statusState = signal<StatusState>('loading');
   protected readonly canUseTechnical = computed(() =>
-    this.auth.hasAnyRole('historian', 'inspector'),
+    this.auth.hasAnyRole('historian', 'inspector', 'admin'),
   );
   protected readonly touristAvailable = computed(() => this.status()?.tourist.available === true);
   protected readonly technicalAvailable = computed(

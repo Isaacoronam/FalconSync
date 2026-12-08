@@ -10,7 +10,7 @@
   <section class="admin-page panorama-admin" aria-labelledby="panorama-detail-title">
     <header class="admin-page__header">
       <div>
-        <p class="admin-page__eyebrow">{{ isCurate() ? 'Curaduría' : 'Administración' }}</p>
+        <p class="admin-page__eyebrow">Administración</p>
         <h1 id="panorama-detail-title">{{ p.title }}</h1>
         <p class="admin-page__lead">
           <span class="admin-badge" [class]="'admin-badge ' + statusBadgeClass(p.status)">
@@ -113,14 +113,7 @@
           <p class="admin-panel__note">Este panorama está archivado y ya no se puede editar.</p>
         } @else {
           <p class="admin-panel__note">
-            No tienes una acción editorial disponible para este panorama en su estado actual.
-          </p>
-        }
-
-        @if (p.visibility === 'public' && auth.isAdmin()) {
-          <p class="admin-panel__note">
-            La aprobación y publicación de visitas turísticas corresponde al historiador. Como
-            administración puedes preparar la ficha técnica y las imágenes.
+            No tienes una acción disponible para este panorama en su estado actual.
           </p>
         }
 
@@ -130,7 +123,9 @@
             <dd>
               @if (p.location) {
                 @if (auth.isAdmin()) {
-                  <a [routerLink]="['/admin/poi', p.location.id, 'editar']">{{ p.location.title }}</a>
+                  <a [routerLink]="['/admin/poi', p.location.id, 'editar']">{{
+                    p.location.title
+                  }}</a>
                 } @else {
                   {{ p.location.title }}
                 }
@@ -185,13 +180,22 @@
         <div>
           <h3>Derechos</h3>
           <ul class="panorama-checklist">
-            <li [class.panorama-checklist--ok]="p.author" [class.panorama-checklist--pending]="!p.author">
+            <li
+              [class.panorama-checklist--ok]="p.author"
+              [class.panorama-checklist--pending]="!p.author"
+            >
               Autoría declarada: {{ p.author || 'pendiente' }}
             </li>
-            <li [class.panorama-checklist--ok]="p.license" [class.panorama-checklist--pending]="!p.license">
+            <li
+              [class.panorama-checklist--ok]="p.license"
+              [class.panorama-checklist--pending]="!p.license"
+            >
               Licencia: {{ p.license || 'pendiente' }}
             </li>
-            <li [class.panorama-checklist--ok]="p.credit" [class.panorama-checklist--pending]="!p.credit">
+            <li
+              [class.panorama-checklist--ok]="p.credit"
+              [class.panorama-checklist--pending]="!p.credit"
+            >
               Crédito visible: {{ p.credit || 'pendiente' }}
             </li>
             <li
@@ -204,7 +208,8 @@
               [class.panorama-checklist--ok]="p.permitDocumented"
               [class.panorama-checklist--pending]="!p.permitDocumented"
             >
-              Permiso de captura o publicación: {{ p.permitDocumented ? 'documentado' : 'no documentado' }}
+              Permiso de captura o publicación:
+              {{ p.permitDocumented ? 'documentado' : 'no documentado' }}
             </li>
             <li
               [class.panorama-checklist--ok]="p.licenseUrl || p.rightsNotes"
@@ -212,7 +217,9 @@
             >
               Referencia de licencia o nota documental:
               @if (p.licenseUrl) {
-                <a [href]="p.licenseUrl" target="_blank" rel="noopener noreferrer">{{ p.licenseUrl }}</a>
+                <a [href]="p.licenseUrl" target="_blank" rel="noopener noreferrer">{{
+                  p.licenseUrl
+                }}</a>
               } @else {
                 {{ p.rightsNotes || 'pendiente' }}
               }
@@ -270,7 +277,9 @@
         </div>
         <div>
           <dt>Original</dt>
-          <dd>{{ formatBytes(p.bytes) }} · SHA-256 <code class="panorama-code">{{ p.checksum }}</code></dd>
+          <dd>
+            {{ formatBytes(p.bytes) }} · SHA-256 <code class="panorama-code">{{ p.checksum }}</code>
+          </dd>
         </div>
         <div>
           <dt>Derivado público</dt>

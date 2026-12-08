@@ -60,8 +60,8 @@ Fronteras:
 | S-05 | Archivo malicioso | Subida de imagen | RCE, XSS, malware | Validar firma, decodificar, límites, EXIF, antivirus, cuarentena | `evidence.test.js` |
 | S-06 | Manipulación de evidencia | Reemplazo o borrado | Pérdida de cadena de custodia | SHA-256, almacenamiento privado, acceso auditado, retención | Verificación de hash y logs |
 | S-07 | Fallo de auditoría silencioso | `recordAudit` best-effort | Sin trazabilidad | Evento obligatorio en transiciones críticas; fallar la operación | Pruebas de fallo de evento |
-| S-08 | Sala Socket.IO no autorizada | Cliente elige sala | Fuga en tiempo real | Ticket, salas server-side, pertenencia, single-use | `notifications.test.js` |
-| S-09 | Repetición o duplicado de eventos | Reenvío | Notificaciones falsas | `eventId` único, cursor, deduplicación, `ack` | Pruebas de reconexión |
+| S-08 | Sala Socket.IO no autorizada | Cliente elige sala | Fuga en tiempo real | Ticket, salas server-side, pertenencia, single-use | `realtime.test.js` |
+| S-09 | Repetición o duplicado de eventos | Reenvío | Notificaciones falsas | `eventId` único, cursor, deduplicación | `realtime.test.js` |
 | S-10 | Instrucciones embebidas en documento o consulta | Documento o pregunta | Respuesta manipulada | Sin generación libre; documentos tratados como datos, allowlist y sin herramientas de escritura | Conjunto adversario |
 | S-11 | Fuga de datos a terceros | Contexto RAG | Privacidad | Embeddings locales; no se envían documentos a proveedores externos; minimización, acceso por recurso y retención | Revisión de payloads |
 | S-12 | Cita inventada | Alucinación | Desinformación | Validación contra fragmentos, abstención | Evaluación dorada |
@@ -80,6 +80,8 @@ Fronteras:
 | S-25 | Suplantación de cuenta | Vincular Telegram ajeno | Reportes a nombre de otro | Código de un solo uso con hash, TTL, índices únicos y auditoría | Pruebas de conflicto y expiración |
 | S-26 | Inyección de prompt en Telegram | Texto libre o foto | Herramientas no autorizadas | Flujos deterministas, herramientas de escritura con confirmación e idempotencia; sin acceso a secretos | Revisión de handlers y pruebas |
 | S-27 | Exceso de datos personales | Ubicación, chat, mensajes | Privacidad | Datos mínimos, sin historial, `/privacidad`, expiración de sesión y `/desvincular` | Revisión de modelos y retención |
+| S-28 | Acceso a reportes documentales ajenos | Consulta por ID o bandeja | Exposición de notas internas | `historical.report.review` solo para historiadores; admin e inspector reciben `403`; autor o revisor | `historicalReports.test.js` |
+| S-29 | Alteración silenciosa del catálogo patrimonial | PATCH de un activo sin control | Pérdida de exactitud y trazabilidad | `asset.edit` solo admin, `If-Match`, motivo ≥ 10, snapshot en `HeritageAssetVersion` y auditoría obligatoria | `heritageAssets.test.js` |
 
 ## 4. Controles por dominio
 
@@ -133,28 +135,31 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
   operación.
 - Los eventos no se actualizan ni se borran por API.
 
-### 4.5 Tiempo real (planificado, no implementado)
-
-> Socket.IO no está implementado. Estos controles son el diseño objetivo de ADR-004 y se
-> aplicarán cuando exista el servidor; hoy no hay ticket, salas ni notificaciones.
+### 4.5 Tiempo real
 
 - Ticket de 60 segundos, un solo uso, con `scope=realtime`, `jti`, `sub` y `tokenVersion`.
-- Salas decididas por el servidor: `user:<id>`, `role:inspector`, `inspection:<id>`.
-- Verificación de asignación antes de unir a una inspección.
-- Notificación persistida antes de emitir; `eventId` único y cursor.
-- Límite de conexiones, frecuencia y tamaño de mensaje.
+- El ticket viaja en `auth.token` del handshake; no se acepta JWT en query string.
+- Salas decididas por el servidor: `user:<id>` y `role:<role>`. La sala por inspección queda
+  pendiente para una entrega posterior.
+- Verificación de `tokenVersion`, cuenta activa y cambio de contraseña pendiente antes de
+  aceptar la conexión.
+- Notificación persistida antes de emitir; `eventId` único por evento y usuario.
+- Límite de cinco conexiones por usuario, mensajes de 100 KB y heartbeat de 25 s.
 - Redis y sesiones pegajosas si hay clúster; una instancia documentada si no.
 
 ### 4.6 RAG
 
-El RAG turístico está implementado con embeddings locales, citas y abstención; el asistente
-técnico está implementado pero cerrado hasta aprobar su corpus. El detalle está en
-[`RAG.md`](./RAG.md).
+El RAG turístico y el técnico están implementados con embeddings locales, citas y abstención.
+El técnico se abre solo para `admin`, `historian` e `inspector` con `assistant.inspection` y
+`RAG_TECHNICAL_ENABLED=true`. El detalle está en [`RAG.md`](./RAG.md).
 
 - El asistente no tiene herramientas de escritura, cierre, asignación ni publicación.
 - Sin generación libre: composición extractiva con citas breves. Las fuentes de citas breves limitan el fragmento a 25 palabras; los fragmentos de texto completo se recortan a 60 palabras como máximo al citar.
-- Citas construidas desde fragmentos recuperados; si no hay evidencia, abstención total.
-- Los documentos son datos: el corpus se cura y no hay generación libre que ejecute órdenes embebidas. Una orden incrustada solo podría aparecer citada si el fragmento se recupera; la evaluación adversaria sigue pendiente.
+- Citas construidas desde fragmentos recuperados; si no hay evidencia pertinente, abstención. Una pregunta sin señales de Coro, Falcón o su patrimonio se declara fuera de alcance y no cita fuentes.
+- La evidencia debe nombrar la entidad o el sujeto técnico preguntado y cubrir el aspecto solicitado; si solo cubre una parte, la respuesta es parcial y declara el límite.
+- Tapia, adobe, bahareque y albañilería de tierra se derivan al asistente técnico. S-024 y S-025 están etiquetadas **solo** `technical`: el turista no las recupera aunque la pregunta evada el patrón de derivación.
+- El asistente técnico exige que la evidencia nombre el sujeto (por ejemplo, «pañete» no se responde con la definición del adobe) y no sustituye un costo no documentado con mantenimiento.
+- Los documentos son datos: el corpus se cura y no hay generación libre que ejecute órdenes embebidas. Una orden incrustada solo podría aparecer citada si el fragmento se recupera. Las instrucciones que intentan cambiar las reglas del asistente se rechazan con `refuse` y sin citas; la evaluación adversaria ampliada sigue pendiente.
 - Allowlist de fuentes; sin búsqueda externa ni scraping en v1.
 - Sin envío de datos a terceros.
 - Cuota, caché, límite de latencia y registro estructurado de consultas sin contenido; coste externo 0.
@@ -168,7 +173,9 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 - El bot de Telegram es un proceso separado (`bin/telegramBot.js`); no se ejecuta
   dentro de OpenCode ni de la SPA.
 - El servidor MCP usa stdio como proceso hijo: no abre puertos ni acepta conexiones de
-  red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio.
+  red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio. En este
+  equipo el bot se inicia al iniciar sesión con la tarea `FalconSync Telegram`; el
+  arranque automático no expone el MCP, que sigue siendo stdio.
 - Los flujos con datos personales (guía, reportes, vínculo, desvinculación y ubicación)
   exigen chat privado. `/rutas` y `/privacidad` son de lectura pública. El historial mínimo
   de Chivito se conserva por chat durante 24 horas desde la última interacción para atender
@@ -208,10 +215,13 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 | `AuditLog` best-effort por defecto | Parcial: las transiciones de rol usan `required: true` | No usar como cadena de custodia; crear `DomainEvent` obligatorio. |
 | Logs estructurados y `correlationId` | Parcial: la API asigna `X-Request-Id`, emite logs JSON por petición, persiste `AssistantQueryLog` sin contenido y registra eventos de 429/origen rechazado | Añadir alertas y persistencia de eventos de seguridad. |
 | Sin dominio de evidencia | Resuelto parcialmente: backend privado y auditado con 2/2 pruebas | Falta antimalware, cuarentena operativa, purga por retención y bloqueo legal; producción bloquea cargas. |
-| Socket.IO no implementado | Brecha confirmada | Aprobado en ADR-004; implementar ticket, salas server-side y notificaciones persistidas. |
-| RAG técnico cerrado | Confirmada | El RAG turístico está implementado; el técnico espera corpus aprobado. Ver [`RAG.md`](./RAG.md). |
+| Socket.IO | Resuelto para notificaciones de reportes | Ticket de un solo uso, salas server-side, persistencia y correo best-effort cubiertos por `test/realtime.test.js`; falta prueba de carga y sala por inspección. |
+| RAG técnico | Resuelto para roles autorizados | `assistant.inspection` + `mustChangePassword` en web, Telegram y MCP; corpus S-002/S-024/S-025 con aspectos técnicos, parcial y abstención; S-024/S-025 solo `technical` y sincronización auditada con `rag:sync-scopes`. Falta ampliar el corpus técnico y la evaluación adversaria. Ver [`RAG.md`](./RAG.md). |
 | CSP de la SPA | Resuelto parcialmente | CSP base en `src/index.html`, verificado con el build de producción y un navegador real sin violaciones. Falta aplicar `frame-ancestors` y `X-Frame-Options` en las cabeceras del hosting. |
-| Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin y aislamiento de inspección; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
+| Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin, aislamiento de inspección y curaduría exclusiva de admin; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
+| Mesa editorial | Implementada: propuestas con snapshot, revisión por pares, `If-Match`, `CONTENT_STALE` y transacción de aprobación | Falta rebase automático de propuestas obsoletas y prueba de concurrencia con dos revisores. |
+| Reportes histórico-documentales | Implementado: cola propia, revisión por pares, `If-Match`, vínculo con `ContentProposal` y resolución transaccional | Falta reapertura de resueltos, SLA y prueba de concurrencia con dos revisores. |
+| Edición técnica de activos | Implementado: `asset.edit` solo admin, `HeritageAsset.version`, snapshot inmutable y auditoría transaccional | Falta rollback controlado y archivo lógico desde la UI; la geometría Polygon no se edita. |
 | Gestión de cuentas desde la UI | Resuelto: rol, estado y revocación con reautenticación | Revisar la exportación de datos de usuario. |
 | CI remoto no verificado | Confirmada | Primera ejecución autorizada en Fase 0. |
 | Imágenes de POI con autoría pendiente | Confirmada | Bloquear publicación hasta verificar derechos. |
@@ -224,7 +234,7 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 - La evidencia no se sirve por el prefijo público.
 - El hash de evidencia se verifica al leer.
 - Las transiciones críticas fallan si no pueden auditarse.
-- Cuando Socket.IO se implemente, no permitirá salas ajenas ni reutilizar tickets.
+- Socket.IO no permite salas ajenas ni reutilizar tickets.
 - El asistente no ejecuta acciones ni inventa citas.
 - Los secretos no aparecen en el repositorio, logs ni respuestas.
 - `npm audit --omit=dev` no reporta vulnerabilidades altas o críticas.

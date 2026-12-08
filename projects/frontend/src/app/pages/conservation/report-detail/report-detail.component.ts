@@ -73,7 +73,6 @@ export class ReportDetailComponent implements OnInit {
   protected readonly notice = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
   protected readonly refreshing = signal(false);
-
   protected readonly triageForm = this.formBuilder.group({
     decision: [''],
     reason: [''],
@@ -108,6 +107,50 @@ export class ReportDetailComponent implements OnInit {
     );
   });
 
+  protected readonly targetAddress = computed(() => {
+    const report = this.report();
+    if (!report) {
+      return '';
+    }
+
+    if (report.heritageAssetId) {
+      const asset = this.assets().find((item) => item.id === report.heritageAssetId);
+      return asset?.address ?? '';
+    }
+
+    return this.locations().find((item) => item.id === report.locationId)?.address ?? '';
+  });
+
+  protected readonly targetMapUrl = computed(() => {
+    const report = this.report();
+    if (!report) {
+      return null;
+    }
+
+    if (report.heritageAssetId) {
+      const asset = this.assets().find((item) => item.id === report.heritageAssetId);
+      const geometry = asset?.geometry;
+      if (geometry?.type === 'Point' && Array.isArray(geometry.coordinates)) {
+        const [longitude, latitude] = geometry.coordinates as [number, number];
+        return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+      }
+      return null;
+    }
+
+    const location = this.locations().find((item) => item.id === report.locationId);
+    if (location?.location?.coordinates) {
+      const [longitude, latitude] = location.location.coordinates;
+      return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+    }
+
+    return null;
+  });
+
+  /** El admin recibe una proyección de auditoría sin datos personales ni evidencia. */
+  protected readonly isAuditView = computed(
+    () => this.auth.isAdmin() && this.report()?.reporterId === undefined,
+  );
+
   protected readonly matchingAssets = computed(() => {
     const report = this.report();
     if (!report?.locationId) {
@@ -137,7 +180,8 @@ export class ReportDetailComponent implements OnInit {
     const report = this.report();
     return Boolean(
       report &&
-      this.auth.canUploadEvidence() &&
+      !this.isAuditView() &&
+      this.auth.canAttachReportEvidence() &&
       report.reporterId === this.auth.currentUser()?.id &&
       !['rejected', 'closed'].includes(report.state),
     );
@@ -150,6 +194,12 @@ export class ReportDetailComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('evidencia') === 'parcial') {
+      this.notice.set(
+        'El reporte se creó correctamente, pero uno o más archivos no se pudieron adjuntar. Reintenta desde el panel de evidencia.',
+      );
+    }
+
     this.load();
     this.loadOptions();
   }

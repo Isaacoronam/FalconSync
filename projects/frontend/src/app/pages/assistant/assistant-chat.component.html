@@ -41,7 +41,7 @@
       </ul>
       @if (mode() === 'technical') {
         <p class="guide-context__notice">
-          El apoyo técnico es preliminar. No constituye diagnóstico ni autoriza una intervención.
+          Chivito técnico es preliminar. No constituye diagnóstico ni autoriza una intervención.
         </p>
       }
     </aside>
@@ -90,9 +90,9 @@
             (click)="setMode('technical')"
           >
             @if (technicalAvailable()) {
-              Apoyo técnico preliminar
+              Chivito técnico
             } @else {
-              Apoyo técnico (en preparación)
+              Chivito técnico (en preparación)
             }
           </button>
         }
@@ -124,7 +124,7 @@
                 @if (mode() === 'tourist') {
                   {{ chivito.name }} · {{ chivito.role }}
                 } @else {
-                  Apoyo técnico preliminar
+                  {{ technicalGuideName }}
                 }
               </p>
               <h3>
@@ -136,9 +136,9 @@
               </h3>
               <p>
                 @if (mode() === 'tourist') {
-                  ¡Epa! Soy Chivito. Elige una pregunta para empezar o escribe la tuya.
+                  ¡Epa! Soy Chivito, tu guía patrimonial personal. Elige una pregunta para empezar o escribe la tuya.
                 } @else {
-                  Comparte una duda general. No envíes datos personales ni informes de inspección.
+                  Soy Chivito, tu asistente técnico. Comparte una duda general sobre materiales o conservación; no envíes datos personales ni informes de inspección.
                 }
               </p>
               <div class="chat-prompts" aria-label="Preguntas sugeridas">
@@ -166,7 +166,7 @@
                   ? 'Tu pregunta'
                   : mode() === 'tourist'
                     ? 'Respuesta de Chivito'
-                    : 'Respuesta del apoyo técnico'
+                    : 'Respuesta de Chivito técnico'
               "
             >
               @if (message.role === 'assistant' && mode() === 'tourist') {

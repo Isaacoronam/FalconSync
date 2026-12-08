@@ -14,6 +14,7 @@ import { hashPassword } from '../microservices/authService.js';
 import { ensureLegalDocuments } from '../microservices/legal/legalService.js';
 import { generateUniqueUsername } from '../microservices/usernameService.js';
 import { seedLocations } from '../seeders/seedLocations.js';
+import { seedHeritageAssets } from '../seeders/seedHeritageAssets.js';
 import { ingestManifest, verifyCorpus } from './ingestRagCorpus.js';
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,23 +27,14 @@ const INSPECTOR_PASSWORD = 'InspectorE2E123';
 const HISTORIAN_EMAIL = 'historian@e2e.local';
 const HISTORIAN_PASSWORD = 'HistorianE2E123';
 
-// Corpus que usa la suite E2E: incluye las versiones vigentes S-037 (FAQ) y
-// S-039 (investigación POI) después de sus fuentes predecesoras. Solo se
-// ingiere cuando el entorno que lanza la suite pide el corpus RAG a propósito.
-// El orden importa: cada reemplazo se ingiere después de la fuente que sustituye.
+// Corpus activo que usa la suite E2E: fuentes oficiales (S-002, S-003), contexto
+// externo (S-024 a S-032) y documentación interna (S-036, S-037, S-039). Se
+// ingiere sin la cadena de sustitución porque la base E2E se crea desde cero;
+// así la suite mide el mismo corpus que producción y no re-embebe las versiones
+// históricas.
 const RAG_CORPUS_MANIFESTS = [
   'S-002',
   'S-003',
-  'S-020',
-  'S-021',
-  'S-033',
-  'S-034',
-  'S-035',
-  'S-038',
-  'S-039',
-  'S-036',
-  'S-022',
-  'S-037',
   'S-024',
   'S-025',
   'S-026',
@@ -52,6 +44,9 @@ const RAG_CORPUS_MANIFESTS = [
   'S-030',
   'S-031',
   'S-032',
+  'S-036',
+  'S-037',
+  'S-039',
 ];
 
 /**
@@ -59,7 +54,7 @@ const RAG_CORPUS_MANIFESTS = [
  * declaran como verificador de derechos al historiador del entorno de
  * desarrollo; aquí se sustituye en memoria por el historiador E2E recién
  * creado, que es el único historiador activo de esta base. La activación no es
- * necesaria: los 21 manifiestos ya declaran status=active.
+ * necesaria: los 14 manifiestos activos ya declaran status=active.
  */
 async function ingestE2eCorpus(historian) {
   const startedAt = Date.now();
@@ -84,6 +79,9 @@ async function ingestE2eCorpus(historian) {
     );
     const input = JSON.parse(await readFile(manifestPath, 'utf8'));
     input.source.rightsVerifiedBy = historian._id.toString();
+    // La base E2E se crea desde cero: no existen las fuentes históricas que
+    // declaran sustituir los manifiestos activos.
+    delete input.supersedesSourceId;
 
     const { applied, summary } = await ingestManifest({
       input,
@@ -170,6 +168,8 @@ async function prepareDatabase() {
     { $set: { mustChangePassword: false } },
   );
 
+  await seedHeritageAssets({ quiet: true });
+
   await ensureAdmin({
     email: PENDING_ADMIN_EMAIL,
     password: PENDING_ADMIN_PASSWORD,
@@ -193,6 +193,10 @@ async function prepareDatabase() {
     email: HISTORIAN_EMAIL,
     name: 'Historiador E2E',
   });
+  await ensureHistorian({
+    email: 'historian2@e2e.local',
+    name: 'Historiador Dos E2E',
+  });
 
   if (config.assistant.touristEnabled && config.assistant.corpusVersion) {
     console.log(
@@ -206,7 +210,7 @@ async function prepareDatabase() {
   }
 
   console.log(
-    '[e2e] Base de datos reiniciada con 25 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y un historiador.',
+    '[e2e] Base de datos reiniciada con 25 POI publicados, un admin operativo, un admin pendiente de cambio de contraseña, tres inspectores y dos historiadores.',
   );
 }
 

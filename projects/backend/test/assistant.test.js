@@ -29,12 +29,21 @@ const {
   clearAssistantCaches,
   FALLBACK_MESSAGE,
   GREETING_MESSAGE,
+  HOW_ARE_YOU_MESSAGE,
+  HUMAN_MESSAGE,
+  IDENTITY_MESSAGE,
+  OUT_OF_SCOPE_MESSAGE,
   PRICE_ABSTENTION_MESSAGE,
   ROUTE_NOTICE,
   SCHEDULE_ABSTENTION_MESSAGE,
+  TECHNICAL_GREETING_MESSAGE,
+  TECHNICAL_SCOPE_MESSAGE,
   queryAssistant,
   splitSubQueries,
 } = await import('../microservices/assistantService.js');
+const { TECHNICAL_ABSTENTION_MESSAGE } = await import(
+  '../microservices/technicalAssistantService.js'
+);
 const { modelIdentity, setEmbedderForTests } = await import('../microservices/embeddingService.js');
 const { config } = await import('../helpers/env.js');
 const FAQ_MANIFEST = JSON.parse(
@@ -325,8 +334,10 @@ describe('Asistentes RAG', () => {
     assert.equal(noEvidence.status, 200, JSON.stringify(noEvidence.body));
     assert.equal(noEvidence.body.data.abstained, true);
     assert.equal(noEvidence.body.data.answerType, 'abstention');
-    assert.equal(noEvidence.body.data.abstentionReason, 'NO_EVIDENCE');
-    assert.equal(noEvidence.body.data.answer, FALLBACK_MESSAGE);
+    // Una pregunta sin ninguna señal de Coro, Falcón o su patrimonio se declara
+    // fuera de alcance en vez de buscar el fragmento más parecido.
+    assert.equal(noEvidence.body.data.abstentionReason, 'OUT_OF_SCOPE');
+    assert.equal(noEvidence.body.data.answer, OUT_OF_SCOPE_MESSAGE);
     assert.equal(await Message.countDocuments({}), 0);
   });
 
@@ -596,6 +607,227 @@ describe('Asistentes RAG', () => {
     assert.equal(tourist.status, 503);
   });
 
+  it('responde tapia y adobe en el asistente técnico con fuentes context C', async () => {
+    const historian = await createUser('historian-tecnico@assistant.local', 'historian');
+    const token = await authorizationFor(historian.email);
+
+    const anchor = await createSource({
+      sourceId: 'S-002',
+      level: 'A',
+      usagePolicy: 'final',
+    });
+    await createChunk(anchor, {
+      chunkKey: 'S-002#tecnico.ancla',
+      text: 'Coro y su Puerto fueron inscritos en 1993 con los criterios iv y v.',
+      assistantScopes: ['technical'],
+    });
+    const adobe = await createSource({
+      sourceId: 'S-024',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(adobe, {
+      chunkKey: 'S-024#adobe',
+      text: 'El adobe es un bloque de barro moldeado y secado al aire libre.',
+      assistantScopes: ['technical'],
+      questions: ['¿Qué es el adobe?'],
+    });
+    const tapia = await createSource({
+      sourceId: 'S-025',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(tapia, {
+      chunkKey: 'S-025#tapial',
+      text: 'La técnica del tapial consiste en rellenar un encofrado con capas de tierra compactada.',
+      assistantScopes: ['technical'],
+      questions: ['¿Cómo se construye la tapia?'],
+    });
+
+    const adobeResponse = await request(app)
+      .post('/api/assistant/inspection/query')
+      .set('Authorization', token)
+      .send({ question: '¿Qué es el adobe?' });
+
+    assert.equal(adobeResponse.status, 200, JSON.stringify(adobeResponse.body));
+    assert.equal(adobeResponse.body.data.abstained, false);
+    assert.equal(adobeResponse.body.data.citations[0].sourceId, 'S-024');
+    assert.equal(adobeResponse.body.data.citations[0].sourceLevel, 'C');
+    assert.equal(adobeResponse.body.data.citations[0].kind, 'context');
+
+    const tapiaResponse = await request(app)
+      .post('/api/assistant/inspection/query')
+      .set('Authorization', token)
+      .send({ question: '¿Cómo se construye la tapia?' });
+
+    assert.equal(tapiaResponse.status, 200, JSON.stringify(tapiaResponse.body));
+    assert.equal(tapiaResponse.body.data.abstained, false);
+    assert.equal(tapiaResponse.body.data.citations[0].sourceId, 'S-025');
+    assert.match(tapiaResponse.body.data.answer, /encofrado/i);
+  });
+
+  it('responde de forma parcial cuando falta un aspecto técnico', async () => {
+    const historian = await createUser('historian-parcial@assistant.local', 'historian');
+    const token = await authorizationFor(historian.email);
+    const anchor = await createSource({ sourceId: 'S-002', level: 'A', usagePolicy: 'final' });
+    await createChunk(anchor, {
+      chunkKey: 'S-002#parcial.ancla',
+      text: 'Coro y su Puerto fueron inscritos en 1993 con los criterios iv y v.',
+      assistantScopes: ['technical'],
+    });
+    const adobe = await createSource({
+      sourceId: 'S-024',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(adobe, {
+      chunkKey: 'S-024#adobe.parcial',
+      text: 'El adobe es un ladrillo hecho con barro que se seca al aire libre.',
+      assistantScopes: ['technical'],
+      questions: ['¿Qué es el adobe?'],
+    });
+
+    const response = await request(app)
+      .post('/api/assistant/inspection/query')
+      .set('Authorization', token)
+      .send({ question: '¿Qué es el adobe y su tiempo de curado?' });
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.decision, 'partial');
+    assert.equal(response.body.data.answerType, 'partial');
+    assert.deepEqual(response.body.data.coveredAspects, ['definition']);
+    assert.ok(response.body.data.missingAspects.includes('curing'));
+    assert.match(response.body.data.answer, /Esto es lo que tengo verificado/);
+    assert.match(response.body.data.answer, /tiempo de curado o secado/);
+    assert.ok(response.body.data.suggestions.length > 0);
+  });
+
+  it('se abstiene ante un costo técnico sin fuente verificada', async () => {
+    const historian = await createUser('historian-costos@assistant.local', 'historian');
+    const token = await authorizationFor(historian.email);
+    const anchor = await createSource({ sourceId: 'S-002', level: 'A', usagePolicy: 'final' });
+    await createChunk(anchor, {
+      chunkKey: 'S-002#costos.ancla',
+      text: 'Coro y su Puerto fueron inscritos en 1993 con los criterios iv y v.',
+      assistantScopes: ['technical'],
+    });
+    const maintenance = await createSource({
+      sourceId: 'S-025',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(maintenance, {
+      chunkKey: 'S-025#mantenimiento.costos',
+      text: 'La tierra puede tener problemas si no se le da mantenimiento, sobre todo si se expone al agua.',
+      assistantScopes: ['technical'],
+      questions: ['¿Cómo se mantiene un muro de tierra?'],
+    });
+
+    const response = await request(app)
+      .post('/api/assistant/inspection/query')
+      .set('Authorization', token)
+      .send({ question: '¿Cuánto cuesta restaurar una tapia?' });
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.abstained, true);
+    assert.equal(response.body.data.decision, 'abstain_no_evidence');
+    assert.equal(response.body.data.abstentionReason, 'NO_EVIDENCE');
+    assert.equal(response.body.data.answer, TECHNICAL_ABSTENTION_MESSAGE);
+    assert.equal(response.body.data.citations.length, 0);
+    assert.ok(response.body.data.missingAspects.includes('cost'));
+    assert.equal(response.body.data.suggestions.length, 3);
+  });
+
+  it('compone una respuesta técnica con evidencia de dos fuentes', async () => {
+    const historian = await createUser('historian-compuesta@assistant.local', 'historian');
+    const token = await authorizationFor(historian.email);
+    const anchor = await createSource({ sourceId: 'S-002', level: 'A', usagePolicy: 'final' });
+    await createChunk(anchor, {
+      chunkKey: 'S-002#compuesta.ancla',
+      text: 'Coro y su Puerto fueron inscritos en 1993 con los criterios iv y v.',
+      assistantScopes: ['technical'],
+    });
+    const adobe = await createSource({
+      sourceId: 'S-024',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(adobe, {
+      chunkKey: 'S-024#adobe.compuesta',
+      text: 'El adobe es un ladrillo hecho con barro y secado al aire libre.',
+      assistantScopes: ['technical'],
+      questions: ['¿Qué es el adobe?'],
+    });
+    const humidity = await createSource({
+      sourceId: 'S-025',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(humidity, {
+      chunkKey: 'S-025#humedad.compuesta',
+      text: 'Para garantizar la durabilidad del muro de tierra es importante protegerlo frente a la humedad con aleros y zócalos.',
+      assistantScopes: ['technical'],
+      questions: ['¿Cómo se protege un muro de tierra de la humedad?'],
+    });
+
+    const response = await request(app)
+      .post('/api/assistant/inspection/query')
+      .set('Authorization', token)
+      .send({ question: '¿Qué es el adobe y cómo se protege de la humedad?' });
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.decision, 'answer');
+    assert.equal(response.body.data.abstained, false);
+    const sourceIds = response.body.data.sources.map(({ id }) => id);
+    assert.ok(sourceIds.includes('S-024'));
+    assert.ok(sourceIds.includes('S-025'));
+    assert.match(response.body.data.answer, /ladrillo/i);
+    assert.match(response.body.data.answer, /aleros/i);
+  });
+
+  it('no expone fuentes técnicas al asistente turístico', async () => {
+    const touristSource = await createSource({
+      sourceId: 'S-002',
+      level: 'A',
+      usagePolicy: 'final',
+    });
+    await createChunk(touristSource, {
+      chunkKey: 'S-002#frontera.ancla',
+      text: 'Coro y su Puerto fueron inscritos en 1993 con los criterios iv y v.',
+      assistantScopes: ['tourist'],
+    });
+    const technicalSource = await createSource({
+      sourceId: 'S-024',
+      level: 'C',
+      usagePolicy: 'context',
+      indexingPolicy: 'full_text',
+    });
+    await createChunk(technicalSource, {
+      chunkKey: 'S-024#frontera.adobe',
+      text: 'El barro es abundante, económico y reciclable; el adobe se seca al aire libre.',
+      assistantScopes: ['technical'],
+      questions: ['¿Qué es el adobe?'],
+    });
+
+    const response = await askTourist('¿Cuáles son las ventajas del barro en Coro?');
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.ok(
+      response.body.data.sources.every(({ id }) => id !== 'S-024'),
+      JSON.stringify(response.body.data.sources),
+    );
+    assert.ok(
+      response.body.data.citations.every(({ sourceId }) => sourceId !== 'S-024'),
+      JSON.stringify(response.body.data.citations),
+    );
+  });
+
   it('no permite publicar fuentes no finales ni citas largas', async () => {
     const pointerSource = await createSource({
       sourceId: 'S-006',
@@ -675,7 +907,8 @@ describe('Asistentes RAG', () => {
       .send({ question: '¿Cómo diagnóstico una fisura en un muro de tapia?' });
     assert.equal(technicalResponse.status, 200);
     assert.equal(technicalResponse.body.data.abstained, true);
-    assert.equal(technicalResponse.body.data.abstentionReason, 'OUT_OF_SCOPE');
+    assert.equal(technicalResponse.body.data.abstentionReason, 'TECHNICAL_SCOPE');
+    assert.equal(technicalResponse.body.data.answer, TECHNICAL_SCOPE_MESSAGE);
   });
 
   it('no acepta datos de inspección que el asistente aún no está autorizado a consultar', async () => {
@@ -816,27 +1049,23 @@ describe('Asistentes RAG', () => {
       poiSlugs: ['monumento-de-las-madres'],
       questions: ['¿Qué es el Monumento de las Madres?'],
     });
-    const tapial = await createSource({
-      sourceId: 'S-025',
-      level: 'C',
-      usagePolicy: 'context',
-      indexingPolicy: 'full_text',
-    });
-    await createChunk(tapial, {
-      chunkKey: 'S-025#generalidades.tapial',
-      text: 'La técnica del tapial consiste en rellenar un encofrado con capas de tierra.',
-      questions: ['¿Cómo construir con tapia?'],
+    await createChunk(ficha, {
+      chunkKey: 'S-021#poi.casa-del-sol',
+      ordinal: 1,
+      text: 'La Casa del Sol es una vivienda colonial del casco histórico de Coro.',
+      questions: ['¿Qué es la Casa del Sol?'],
     });
 
     const response = await request(app).post('/api/assistant/tourist/query').send({
-      question: 'como construir con tapia',
+      question: '¿Qué es la Casa del Sol?',
       contextLocationId: poi._id.toString(),
     });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.data.abstained, false);
     assert.equal(response.body.data.poi, null);
-    assert.equal(response.body.data.citations[0].sourceId, 'S-025');
+    assert.equal(response.body.data.citations[0].sourceId, 'S-021');
+    assert.match(response.body.data.answer, /Casa del Sol/);
   });
 
   it('rechaza un contextLocationId con formato inválido e ignora un lugar no publicado', async () => {
@@ -863,7 +1092,7 @@ describe('Asistentes RAG', () => {
     assert.equal(unpublished.body.data.poi, null);
   });
 
-  it('devuelve tres sugerencias respondibles cuando no hay evidencia', async () => {
+  it('declara fuera de alcance una pregunta ajena y sugiere temas de la guía', async () => {
     const source = await createSource();
     const questions = [
       '¿En qué año inscribieron a Coro?',
@@ -878,10 +1107,12 @@ describe('Asistentes RAG', () => {
       .send({ question: '¿Qué infraestructura existe en Marte?' });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
-    assert.equal(response.body.data.answer, FALLBACK_MESSAGE);
+    assert.equal(response.body.data.abstentionReason, 'OUT_OF_SCOPE');
+    assert.equal(response.body.data.answer, OUT_OF_SCOPE_MESSAGE);
     assert.equal(response.body.data.suggestions.length, 3);
     for (const suggestion of response.body.data.suggestions) {
-      assert.ok(questions.includes(suggestion), suggestion);
+      assert.equal(typeof suggestion, 'string');
+      assert.ok(suggestion.length > 0, suggestion);
     }
   });
 
@@ -1046,7 +1277,7 @@ describe('Asistentes RAG', () => {
     assert.equal(response.body.data.citations.length, 0);
   });
 
-  it('explica la arquitectura de tierra sin tratarla como orientación técnica', async () => {
+  it('deriva la arquitectura de tierra al asistente técnico aunque exista una ficha turística', async () => {
     const source = await createSource();
     await createChunk(source, {
       chunkKey: 'S-024#p1.01',
@@ -1059,8 +1290,28 @@ describe('Asistentes RAG', () => {
       .send({ question: '¿Qué es el adobe?' });
 
     assert.equal(cultural.status, 200, JSON.stringify(cultural.body));
-    assert.equal(cultural.body.data.abstained, false);
-    assert.ok(cultural.body.data.citations.length >= 1);
+    assert.equal(cultural.body.data.abstained, true);
+    assert.equal(cultural.body.data.abstentionReason, 'TECHNICAL_SCOPE');
+    assert.equal(cultural.body.data.answer, TECHNICAL_SCOPE_MESSAGE);
+    assert.deepEqual(cultural.body.data.citations, []);
+    assert.equal(cultural.body.data.suggestions.length, 3);
+
+    for (const question of [
+      '¿Qué es la tierra apisonada?',
+      '¿Cómo relleno un muro de barro?',
+      '¿Qué es un pañete?',
+      '¿Cómo se construye un muro de tapial?',
+      '¿Cómo se prepara la mezcla de barro?',
+    ]) {
+      const response = await request(app)
+        .post('/api/assistant/tourist/query')
+        .send({ question });
+
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.equal(response.body.data.abstentionReason, 'TECHNICAL_SCOPE', question);
+      assert.equal(response.body.data.answer, TECHNICAL_SCOPE_MESSAGE, question);
+      assert.deepEqual(response.body.data.citations, [], question);
+    }
 
     const diagnostic = await request(app)
       .post('/api/assistant/tourist/query')
@@ -1068,7 +1319,8 @@ describe('Asistentes RAG', () => {
 
     assert.equal(diagnostic.status, 200);
     assert.equal(diagnostic.body.data.abstained, true);
-    assert.equal(diagnostic.body.data.abstentionReason, 'OUT_OF_SCOPE');
+    assert.equal(diagnostic.body.data.abstentionReason, 'TECHNICAL_SCOPE');
+    assert.equal(diagnostic.body.data.answer, TECHNICAL_SCOPE_MESSAGE);
   });
 
   it('devuelve siempre fuentes citadas en cada respuesta con contenido', async () => {
@@ -1247,6 +1499,105 @@ describe('Asistentes RAG', () => {
 
     assert.equal(mixed.status, 200, JSON.stringify(mixed.body));
     assert.notEqual(mixed.body.data.answerType, 'greeting');
+  });
+
+  it('reconoce identidad, «cómo estás» y dialecto venezolano sin consultar el corpus', async () => {
+    const source = await createSource();
+    await createChunk(source);
+
+    for (const question of ['qlq', 'epale', 'quihubo', 'que mas', 'hablame', 'hablale', 'cuentame']) {
+      const response = await request(app)
+        .post('/api/assistant/tourist/query')
+        .send({ question });
+
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.equal(response.body.data.answerType, 'greeting', question);
+      assert.equal(response.body.data.answer, GREETING_MESSAGE, question);
+      assert.equal(response.body.data.suggestions.length, 3, question);
+    }
+
+    for (const question of [
+      'como estas',
+      'todo bien',
+      'todo fino',
+      'como te va',
+      'que tal',
+      'hola como estas',
+    ]) {
+      const response = await request(app)
+        .post('/api/assistant/tourist/query')
+        .send({ question });
+
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.equal(response.body.data.answerType, 'smalltalk', question);
+      assert.equal(response.body.data.answer, HOW_ARE_YOU_MESSAGE, question);
+      assert.equal(response.body.data.suggestions.length, 3, question);
+    }
+
+    for (const question of [
+      'que eres',
+      'quien eres',
+      'cual es tu funcion',
+      'para que sirves',
+      'como te llamas',
+    ]) {
+      const response = await request(app)
+        .post('/api/assistant/tourist/query')
+        .send({ question });
+
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.equal(response.body.data.answerType, 'identity', question);
+      assert.equal(response.body.data.answer, IDENTITY_MESSAGE, question);
+      assert.equal(response.body.data.suggestions.length, 3, question);
+    }
+
+    for (const question of ['eres un bot', 'eres humano', 'eres una persona']) {
+      const response = await request(app)
+        .post('/api/assistant/tourist/query')
+        .send({ question });
+
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.equal(response.body.data.answerType, 'identity', question);
+      assert.equal(response.body.data.answer, HUMAN_MESSAGE, question);
+    }
+
+    // Un saludo dentro de una pregunta real no la reemplaza.
+    for (const question of ['hablame de Coro', '¿Cómo está la Catedral?']) {
+      const response = await request(app)
+        .post('/api/assistant/tourist/query')
+        .send({ question });
+
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.notEqual(response.body.data.answerType, 'greeting', question);
+      assert.notEqual(response.body.data.answerType, 'smalltalk', question);
+      assert.notEqual(response.body.data.answerType, 'identity', question);
+    }
+  });
+
+  it('presenta a Chivito técnico a los usuarios autorizados', async () => {
+    const historian = await createUser('historian-saludo@assistant.local', 'historian');
+    const token = await authorizationFor(historian.email);
+    const source = await createSource({
+      sourceId: 'S-002',
+      level: 'A',
+      usagePolicy: 'final',
+    });
+    await createChunk(source, {
+      chunkKey: 'S-002#tecnico.saludo',
+      text: 'Coro y su Puerto fueron inscritos en 1993 con los criterios iv y v.',
+      assistantScopes: ['technical'],
+    });
+
+    const response = await request(app)
+      .post('/api/assistant/inspection/query')
+      .set('Authorization', token)
+      .send({ question: 'hola' });
+
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assert.equal(response.body.data.answerType, 'greeting');
+    assert.equal(response.body.data.answer, TECHNICAL_GREETING_MESSAGE);
+    assert.equal(response.body.data.suggestions.length, 3);
+    assert.deepEqual(response.body.data.citations, []);
   });
 
   it('normaliza la pregunta curada y no confunde «ciudad de Coro» con un POI', async () => {
@@ -1689,7 +2040,7 @@ describe('Asistentes RAG', () => {
     );
   });
 
-  it('responde «construir con tapia» sin tratarlo como orientación técnica', async () => {
+  it('deriva «construir con tapia» al asistente técnico', async () => {
     await createFinalCorpus();
     const source = await createSource({
       sourceId: 'S-025',
@@ -1708,8 +2059,10 @@ describe('Asistentes RAG', () => {
       .send({ question: 'como construir con tapia' });
 
     assert.equal(response.status, 200, JSON.stringify(response.body));
-    assert.equal(response.body.data.abstained, false);
-    assert.notEqual(response.body.data.abstentionReason, 'OUT_OF_SCOPE');
-    assert.match(response.body.data.answer, /encofrado/i);
+    assert.equal(response.body.data.abstained, true);
+    assert.equal(response.body.data.abstentionReason, 'TECHNICAL_SCOPE');
+    assert.equal(response.body.data.answer, TECHNICAL_SCOPE_MESSAGE);
+    assert.doesNotMatch(response.body.data.answer, /encofrado/i);
+    assert.deepEqual(response.body.data.citations, []);
   });
 });

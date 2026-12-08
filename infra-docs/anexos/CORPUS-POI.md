@@ -5,9 +5,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.1 |
-| Fecha | 2026-11-26 |
-| Estado | Verificación documental y actualización aplicada al seed y al corpus S-033. Las propuestas de §4 se integraron en `seeders/locationResearch.js`; las fichas públicas y el chatbot ya las usan |
+| Versión | 1.2 |
+| Fecha | 2026-12-07 |
+| Estado | Verificación documental y actualización aplicada al seed y al corpus S-033/S-039. Las propuestas de §4 se integraron en `seeders/locationResearch.js`; las fichas públicas y el chatbot ya las usan. En esta revisión se corrige la atribución del Museo Cruxent y se registran los huecos de propiedad y biografía |
 | Relacionados | [`FUENTES-RAG.md`](./FUENTES-RAG.md) v1.10, [`ADR/ADR-005-rag-fuentes.md`](../ADR/ADR-005-rag-fuentes.md), [`REQUISITOS.md`](../REQUISITOS.md) (RN-20 y RN-22) |
 
 > Alcance: los 25 POI publicados. Las afirmaciones se citan con los identificadores S-### de `FUENTES-RAG.md` §5.
@@ -38,7 +38,7 @@ Códigos de estado según `FUENTES-RAG.md` §4: P-UNESCO-ENTORNO, P-UNESCO-FUERA
 | 8 | Iglesia de San Francisco (`iglesia-de-san-francisco`) | Religioso | P-UNESCO-ENTORNO | Sí | Templo de tres naves. Torre neogótica de c. 1900, de 50 m. Reconstrucción profunda en 2006. Casa de los Capriles adquirida en 1985 (S-006 y S-011 coinciden) | Aclarar su relación con el Museo Diocesano (§3) |
 | 9 | Iglesia de San Clemente (`iglesia-de-san-clemente`) | Religioso | P-UNESCO-ENTORNO | Sí | Origen en un templo del siglo XVI. Edificio actual del siglo XVIII. Planta de cruz (S-006, sin cita primaria) | Buscar fuente primaria (S-014) |
 | 10 | Cruz de San Clemente (`cruz-de-san-clemente`) | Monumento | TURÍSTICO (sin designación) | No | Tradición local: vínculo con los primeros años de la ciudad y con una misa de 1527. Solo tradición | Mantener la etiqueta `Tradición local` |
-| 11 | Casa Balcón de los Arcaya (`casa-balcon-de-los-arcaya`) | Arquitectura | P-NACIONAL (declarada en 1960 según S-006; Gaceta pendiente) y P-UNESCO-ENTORNO | Sí | Construcción estimada hacia 1725. Familia Arcaya desde mediados del siglo XIX. Sede del Museo José María Cruxent: arqueología, antropología y paleontología (S-006) | Añadir el museo. Verificar apertura |
+| 11 | Casa Balcón de los Arcaya (`casa-balcon-de-los-arcaya`) | Arquitectura | P-NACIONAL (declarada en 1960 según S-006; Gaceta pendiente) y P-UNESCO-ENTORNO | Sí | Construcción estimada hacia 1725. Familia Arcaya desde mediados del siglo XIX. Sede del Museo José María Cruxent: arqueología, antropología y paleontología (S-026; el museo **no** está en S-039). Propietario original y constructor sin documentar | Añadir el museo a la ficha de S-039 en una versión nueva. Verificar apertura, propiedad original y autoría |
 | 12 | Museo de Arte de Coro (`museo-de-arte-de-coro`) | Museo | TURÍSTICO (institución) | Sí | Inaugurado el 26/11/1988 en la casona conocida como Balcón Bolívar o de los Sénior. Bolívar se alojó allí el 23/12/1826, «se dice» (S-006). Más de 200 exposiciones (S-006) | Sustituir «Casa de las Catorce Ventanas» (no sustentado) |
 | 13 | Museo Alberto Henríquez (`museo-alberto-henriquez`) | Museo | TURÍSTICO (institución) | Sí | Sin fuente verificada | Quitar `unesco` hasta verificar. Pendiente |
 | 14 | Museo Guadalupano (`museo-guadalupano`) | Museo | TURÍSTICO (institución) | Sí | La Virgen de Guadalupe es patrona del estado Falcón (S-008). Sin datos verificados del museo | Quitar `unesco`. Pendiente |
@@ -82,7 +82,7 @@ Las propuestas son para aprobación del responsable de contenido. Esta versión 
 3. **Museo Diocesano** (visita): «El último dato verificado, de 2018, indica que el museo estaba cerrado al público por falta de personal y de presupuesto (S-011). Confirma con la Arquidiócesis de Coro antes de planificar la visita.»
 4. **Museo de Arte de Coro** (historia): «El museo se inauguró el 26/11/1988 en la casona conocida como Balcón Bolívar o de los Sénior (S-006). La tradición vincula la casa con la estancia de Bolívar en 1826; el dato debe confirmarse en S-014.»
 5. **Teatro Armonía** (historia): «El proyecto se aprobó en 1890 y se materializó el 05/12/1891 en la calle Talavera. Un incendio lo destruyó el 31/07/1945, y fue reconstruido por el arquitecto José Espósito. Está previsto como sede permanente de la Orquesta Sinfónica de Falcón (S-006, pendiente de una segunda fuente).»
-6. **Casa Balcón de los Arcaya** (visita): añadir: «Alberga el Museo José María Cruxent, de arqueología, antropología y paleontología (S-006). Verifica si está abierto antes de la visita.»
+6. **Casa Balcón de los Arcaya** (visita): añadir: «Alberga el Museo José María Cruxent, de arqueología, antropología y paleontología (S-026). Verifica si está abierto antes de la visita.» S-039 no incluye este dato: debe incorporarse en una versión nueva del manifiesto.
 7. **Ciudad Deportiva**: «Confirma si este espacio corresponde al Complejo Polideportivo Libertador Simón Bolívar, en el Parque Los Orumos (S-006). La información sobre sus instalaciones debe verificarse localmente.»
 8. **Monumento de las Madres**: «Está en el Paseo Monseñor Francisco José Iturriza, con una plaza dedicada a las madres, la entrada a los Médanos de Coro y una concha acústica (S-006).»
 9. **Plaza Antillana**: añadir: «En la plaza se celebran los carnavales «Arena, Sol y Mar» (S-008). La fecha de la edición debe confirmarse.»
@@ -92,12 +92,14 @@ Las propuestas son para aprobación del responsable de contenido. Esta versión 
 1. Estado actual del Museo Diocesano, con la Arquidiócesis de Coro.
 2. Decreto del Parque Nacional: fecha y superficie (Gaceta Oficial o INPARQUES; S-015 y S-017).
 3. Designación del Balcón de los Arcaya (Gaceta Oficial o IPC).
-4. Lectura directa de la bibliografía de S-014: González Batista, Blanca de Lima, Arcaya (1996), Beaujón (1982).
-5. Dirección actual del Teatro Armonía y fecha de reinauguración (Orquesta Sinfónica de Falcón o Gobernación).
-6. Identidad del informe de 2008 frente a la ficha 658, por comparación manual de SHA-256.
-7. Texto íntegro del Informe SOC 2026, doc. 224543, y traducción revisada de las decisiones oficiales 48 COM 7A.36 y 48 COM 8C.2.
-8. Horarios y accesos de los museos: Museo de Arte, Casa Museo Locos de la Vela, Museo Alberto Henríquez y Museo Guadalupano.
-9. Nombre oficial del complejo deportivo («Ciudad Deportiva»).
+4. Propietario original y constructor de la Casa Balcón de los Arcaya (notarías, archivo diocesano o S-014).
+5. Biografías verificadas de Juan de Ampíes, Juan Crisóstomo Falcón y José María Cruxent: hoy el corpus solo sostiene respuestas parciales.
+6. Lectura directa de la bibliografía de S-014: González Batista, Blanca de Lima, Arcaya (1996), Beaujón (1982).
+7. Dirección actual del Teatro Armonía y fecha de reinauguración (Orquesta Sinfónica de Falcón o Gobernación).
+8. Identidad del informe de 2008 frente a la ficha 658, por comparación manual de SHA-256.
+9. Texto íntegro del Informe SOC 2026, doc. 224543, y traducción revisada de las decisiones oficiales 48 COM 7A.36 y 48 COM 8C.2.
+10. Horarios y accesos de los museos: Museo de Arte, Casa Museo Locos de la Vela, Museo Alberto Henríquez y Museo Guadalupano.
+11. Nombre oficial del complejo deportivo («Ciudad Deportiva»).
 
 ## 6. Candidatos a nuevos POI (no añadidos)
 
@@ -121,6 +123,10 @@ La investigación de 2026-11-26 se aplicó mediante `projects/backend/seeders/lo
 complementa —sin borrar— el contenido anterior de `seedLocations.js`. El corpus `S-033` se genera
 desde ese archivo con `npm run rag:generate-poi` y sustituye a `S-021` en la ingesta E2E. Las
 fichas públicas muestran `whatIs`, historia, detalles, visita, fuentes y fecha de revisión.
+
+La clasificación de la tabla §2 se aplica además a `Location.patrimonialStatus` desde
+`seeders/seedLocations.js`; los 10 POI con valor patrimonial verificable o pendiente se enlazan
+a un `HeritageAsset` primario con `npm run seed:assets`.
 
 ### Correcciones aplicadas respecto de la tabla §2
 

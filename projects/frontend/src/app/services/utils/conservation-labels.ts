@@ -1,6 +1,5 @@
 import {
   DamageCategory,
-  HeritageAssetType,
   InspectionResult,
   InspectionState,
   InspectionType,
@@ -77,16 +76,6 @@ export const INTERVENTION_TYPE_LABELS: Record<InterventionType, string> = {
   restoration: 'Restauración',
   monitoring: 'Monitoreo',
   other: 'Otra',
-};
-
-export const ASSET_TYPE_LABELS: Record<HeritageAssetType, string> = {
-  building: 'Edificación',
-  monument: 'Monumento',
-  urban_space: 'Espacio urbano',
-  archaeological_site: 'Sitio arqueológico',
-  museum: 'Museo',
-  natural_site: 'Sitio natural',
-  other: 'Otro',
 };
 
 export function formatBytes(bytes: number): string {

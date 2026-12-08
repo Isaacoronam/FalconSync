@@ -23,9 +23,14 @@
     "@angular/forms": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/router": "^22.3.2",
+    "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
+    "socket.io-client": "^4.8.4",
     "tslib": "^2.3.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",

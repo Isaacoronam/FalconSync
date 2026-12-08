@@ -15,7 +15,8 @@
 
 El canal de Telegram permite:
 
-- consultar la guía patrimonial con las mismas citas y abstenciones del sitio web;
+- consultar la guía patrimonial con las mismas citas, respuestas parciales y abstenciones del sitio web, incluidos saludos, identidad y small talk;
+- derivar tapia, adobe y bahareque a Chivito técnico, disponible solo para cuentas con `assistant.inspection` (`historian`, `inspector` o `admin`) y sin cambio de contraseña pendiente;
 - buscar lugares publicados, ver los cercanos y consultar la «Ruta del Casco Histórico de Coro»;
 - vincular una cuenta de FalconSync con un código de un solo uso o con un enlace directo;
 - crear reportes de conservación con texto y ubicación para cuentas con `report.create`
@@ -115,7 +116,10 @@ npm run telegram:webhook:delete
 
 El bot es un proceso independiente: `npm run dev` levanta solo la API y no inicia el
 bot. En desarrollo debe quedar una terminal dedicada abierta; si se cierra, el bot se
-detiene y hay que volver a ejecutar `npm run telegram:start`.
+detiene y hay que volver a ejecutar `npm run telegram:start`. En este equipo, la tarea
+programada `FalconSync Telegram` lo arranca al iniciar sesión mediante
+`%LOCALAPPDATA%\FalconSync\start-telegram.vbs`, sin ventana y sin duplicar la instancia;
+el MCP se inicia como hijo cuando se usa una herramienta.
 
 En polling debe existir una sola instancia del bot. Si hay un webhook activo,
 `getUpdates` falla; el arranque en polling intenta eliminarlo. Un error `409 Conflict`
@@ -235,7 +239,9 @@ npm --prefix projects/frontend test -- --watch=false
 Las pruebas cubren: código de un solo uso, expiración, conflicto entre cuentas,
 herramientas MCP, detalle de una incidencia propia, idempotencia de reportes,
 rechazo sin vínculo, búsqueda cercana, aviso de cambio de estado, formato de
-mensajes, paginación y límites. El E2E de `/guia` verifica el enlace a Telegram y el
+mensajes, paginación y límites. También cubren que un turista no accede a
+`consultar_guia_tecnica`, que un rol autorizado sí y que una contraseña pendiente
+bloquea el modo técnico. El E2E de `/guia` verifica el enlace a Telegram y el
 de `/perfil` verifica el deep link con el código.
 
 ## 13. Limitaciones y pendientes
