@@ -67,9 +67,16 @@ Las rutas de detalle son:
 - Asistente: `GET /assistant/status`; `POST /assistant/tourist/query` (público con rate
   limit) y `POST /assistant/inspection/query` (con `assistant.inspection`). La consulta
   acepta `contextLocationId` como pista de seguimiento que nunca filtra; la respuesta
-  incluye `suggestions`, `options` y `poi`. Turismo mantiene hasta seis respuestas con
-  sus citas durante 24 h desde la última interacción; `sourceTurnId` solicita las fuentes
-  de una respuesta concreta y `showSources` indica si deben presentarse. Ver
+  incluye `decision`, `coveredAspects`, `missingAspects`, `suggestions`, `options` y `poi`.
+  `decision` distingue respuesta, parcial, aclaración, abstención y negativa. El turista
+  deriva tapia/adobe/bahareque con `TECHNICAL_SCOPE`; la ruta técnica exige
+  `assistant.inspection` y `technical.available` solo es true con `RAG_TECHNICAL_ENABLED=true`
+  y corpus técnico. El técnico evalúa aspectos técnicos (definición, composición, técnica,
+  curado, durabilidad, humedad, sismo, patología, mantenimiento, ventajas, limitaciones,
+  comparación y costos), puede responder `partial` y se abstiene con `abstain_no_evidence`
+  cuando el aspecto no está documentado. Turismo mantiene hasta seis respuestas con sus citas
+  durante 24 h desde la última interacción; `sourceTurnId` solicita las fuentes de una
+  respuesta concreta y `showSources` indica si deben presentarse. Ver
   [`../infra-docs/RAG.md`](../infra-docs/RAG.md) y ADR-011.
 - Mesa editorial (solo `historian`): `GET /content` con `scope=mine|review`; `GET
   /content/targets` y `/content/targets/:id`; `GET /content/:id`; `POST /content`; `PATCH
@@ -96,7 +103,8 @@ Las rutas de detalle son:
   y el detalle en [`INTEGRACION-TELEGRAM.md`](../infra-docs/anexos/INTEGRACION-TELEGRAM.md).
 
 El check-in y la foto pueden guardarse en fases separadas. Los tokens de QR no deben
-guardarse ni registrarse en claro fuera del flujo de rotación.
+guardarse ni registrarse en claro fuera del flujo de generación o invalidación; el servidor
+solo persiste su hash.
 
 Los tokens de verificación de correo y de consentimiento son de un solo uso, se guardan
 hasheados y nunca deben aparecer en logs ni en la URL después de consumidos. El registro no

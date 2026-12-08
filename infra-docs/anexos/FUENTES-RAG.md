@@ -5,9 +5,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.17 |
-| Fecha | 2026-11-30 |
-| Estado | Guía turística V8: 25 fichas publicadas; S-039 sustituye a S-038 en investigación, S-036 mantiene el catálogo y S-037 sustituye a S-022 en FAQ/contexto. La ingesta E2E usa 21 manifiestos. El asistente técnico permanece cerrado. Ver [`CORPUS-POI.md`](./CORPUS-POI.md) |
+| Versión | 1.20 |
+| Fecha | 2026-12-07 |
+| Estado | Guía turística V11: small talk venezolano, identidad, derivación técnica y Chivito técnico con pipeline propio, aspectos técnicos, parciales y abstención. El corpus activo se mantiene en 14 fuentes y 216 fragmentos; S-024/S-025 son contexto C etiquetado solo `technical`. S-039 no incluye el Museo Cruxent ni la propiedad familiar (S-026). |
 | Decisiones | D-03 (revisada), D-04 (diferida), D-12, D-21 (retirada), D-24 a D-29 (aceptadas el 2026-11-20), D-32 / ADR-011 |
 | Documentos relacionados | [`REQUISITOS.md`](../REQUISITOS.md), [`PLAN-IMPLEMENTACION.md`](../archivo/PLAN-IMPLEMENTACION.md), [`ADR/ADR-005-rag-fuentes.md`](../ADR/ADR-005-rag-fuentes.md), [`SEGURIDAD.md`](../SEGURIDAD.md), [`OPERACION.md`](../OPERACION.md) |
 
@@ -73,6 +73,10 @@
 - **Composición:** deduplicación de frases repetidas, capitalización del inicio, retiro del aviso «Historia, horarios y estado actual no están verificados» cuando otra cita aporta historia y aviso explícito cuando se pide una ruta que el corpus no tiene.
 - **Evaluación v4 (2026-11-25):** `rag-golden-v4.json` con 134 casos (los 125 de v3, con p-20 y p-30 corregidos, más 9 casos de saludo, ciudad, producto, turismo, tapia, ruta y ficha con historia) → **134/134 y todas las metas cumplidas** (p95 54 ms). Regresión v2 con `--sources`: **59/59**. El v3 queda congelado: 123/125, con p-20 y p-30 como expectativas obsoletas de falsos positivos léxicos; `unmetTargets` sigue vacío. Informes en `corpus/evaluation/rag-golden-v4-report.json` y `rag-golden-v3-2026-11-25-report.json`.
 - **Evaluación v5 (2026-11-26):** `rag-golden-v5.json` con 146 casos. Corrige p-18 (Casa del Tesoro), p-45 (visitas nocturnas), p-48 (estacionamiento) y oos-07 (ruta del casco) y añade 12 casos de ciudad/POI, dobles/triples, Ruta del Casco Histórico, bus a los Médanos, distancia, horario y precio. Resultado: **146/146, 0 fallos, `unmetTargets` vacío**; `sourceHit` 0.92, `citationValidity` 1, `fallbackExact` 1, p95 110 ms. Resumen: [`evaluacion-rag/rag-v5-2026-11-26.json`](../evidencia/evaluacion-rag/rag-v5-2026-11-26.json); informe: `corpus/evaluation/rag-golden-v5-report.json`.
+- **Capa de decisión v6 (2026-12-07):** registro de entidades y alias, filtro de evidencia por entidad, cobertura por aspecto, parcial transparente y rechazo de inyecciones. `rag-golden-v6.json` con 46 casos: **46/46, 0 fallos, `unmetTargets` vacío**; `decisionAccuracy` 1, `requiredFactRecall` 1, `falseAnswerRate` 0, `outOfScopeCitationRate` 0, `citationValidity` 1 y p95 82 ms. Resumen: [`evaluacion-rag/rag-v6-2026-12-07.json`](../evidencia/evaluacion-rag/rag-v6-2026-12-07.json); informe: `corpus/evaluation/rag-golden-v6-report.json`.
+- **Small talk y técnico v7 (2026-12-07):** saludos venezolanos, identidad, «¿cómo estás?» y derivación de tapia/adobe/bahareque al asistente técnico. El técnico usa S-002 (A `final`) y S-024/S-025 (C `context`) con `assistantScopes: technical`. `rag-golden-v7.json` con 62 casos: **62/62, 0 fallos, `unmetTargets` vacío**; `decisionAccuracy` 1, `requiredFactRecall` 1, `falseAnswerRate` 0, `outOfScopeCitationRate` 0, `citationValidity` 1, p95 69 ms en la corrida original (122 ms en la regresión del 2026-12-07 por carga de la máquina). Resumen: [`evaluacion-rag/rag-v7-2026-12-07.json`](../evidencia/evaluacion-rag/rag-v7-2026-12-07.json); informe: `corpus/evaluation/rag-golden-v7-report.json`.
+- **Técnico propio v8 (2026-12-07):** `technicalAssistantService.js` con aspectos técnicos (definición, composición, técnica, curado, durabilidad, humedad, sismo, patología, mantenimiento, ventajas, limitaciones, comparación y costos), aceptación por cobertura, filtro de sujeto, parcial y abstención. S-024/S-025 quedan **solo** en `assistantScopes: technical`; la desviación del turista ya no depende únicamente del patrón de intención. `rag-golden-v8.json` con 76 casos: **76/76, 0 fallos, `unmetTargets` vacío**; `decisionAccuracy` 1, `requiredFactRecall` 1, `abstentionAccuracy` 1, `falseAnswerRate` 0, `citationValidity` 1, p95 74 ms. Informe: `corpus/evaluation/rag-golden-v8-report.json`.
+- **Corrección de metadatos (2026-12-07):** S-036, S-037 y S-039 declaran `rightsVerifiedBy: 6b0ddd663faff97908143d0c`, el historiador que ya constaba en la base y en la activación del 2026-11-30. No cambia texto, checksum ni estado.
 - Corpus de desarrollo 27018 reingerido y verificado: 14 fuentes, 132 fragmentos, sin problemas.
 - **Verificación integral (2026-11-25):** `npm run verify` en verde: 164/164 backend, 89/89 frontend, build correcto y 23 E2E aprobadas + 5 omitidas por diseño (guía apagada). El E2E con RAG habilitado aprobó 6 casos y omitió 1 (el caso D del modo sin corpus). La iteración posterior de identidad Chivito, el mismo día, dejó 164/164 backend, 94/94 frontend, build correcto y 29/29 E2E aprobadas + 5 omitidas; no cambió el corpus ni la recuperación.
 
@@ -294,8 +298,8 @@ Fecha de consulta: 17/11/2026, salvo indicación.
 | S-021 | Proyecto FALCONSYNC, fichas históricas de los 23 POI publicados (generado desde `seedLocations.js`) | C, dato interno del sistema | Contenido interno; atribución al propio sistema | `superseded` desde 2026-11-26 por S-033; se conserva como versión anterior. Acreditaba lo publicado, no historia, horarios ni estado actual |
 | S-022 | Proyecto FALCONSYNC, preguntas frecuentes y alcance de la guía (V3) | C, dato interno del sistema | Contenido interno; atribución al propio sistema | `superseded` desde 2026-11-30 por S-037; se conserva como versión anterior |
 | S-023 | Proyecto FALCONSYNC, ficha del POI `cataratas-de-hueque` | C, dato interno del sistema | Contenido interno | `draft`: su manifiesto exige que el POI esté publicado y sigue en borrador |
-| S-024 | Apuntes, Revista Digital de Arquitectura, «Arquitectura con barro» (Arq. Gonzalo Vélez J., 18/08/2010) | C | Sin licencia abierta; cita ≤25 palabras con atribución y enlace | `active` (2026-11-23, instrucción del responsable); contexto cultural de adobe/tapia/bahareque; nunca estado de conservación ni prescripción de obra |
-| S-025 | ASFE/ASIAPRODI (Proyecto OXLAJUJ TZ'IKIN), *Ficha técnica: sistema constructivo adobe/tapial* | C | Sin licencia abierta; cita ≤25 palabras con atribución | `active` (2026-11-23, instrucción del responsable); referencia técnica con bibliografía citada; no es norma de obra ni diagnóstico |
+| S-024 | Apuntes, Revista Digital de Arquitectura, «Arquitectura con barro» (Arq. Gonzalo Vélez J., 18/08/2010) | C | Sin licencia abierta; cita ≤25 palabras con atribución y enlace | `active` (2026-11-23, instrucción del responsable); contexto cultural/técnico de adobe/tapia/bahareque. Desde 2026-12-07 sus fragmentos son **solo `technical`**; el turista no los recupera. Nunca estado de conservación ni prescripción de obra |
+| S-025 | ASFE/ASIAPRODI (Proyecto OXLAJUJ TZ'IKIN), *Ficha técnica: sistema constructivo adobe/tapial* | C | Sin licencia abierta; cita ≤25 palabras con atribución | `active` (2026-11-23, instrucción del responsable); referencia técnica con bibliografía citada. Desde 2026-12-07 sus fragmentos son **solo `technical`**; no es norma de obra ni diagnóstico |
 | S-026 | Wikipedia (es), *Coro (Venezuela)* — resúmenes propios (introducción, transporte, casco, arquitectura, fiestas, gastronomía, bandera) | D | CC BY-SA 4.0 | `active` (2026-11-23); resúmenes ≤25 palabras con atribución y enlace; nunca única autoridad de un hecho normativo o de estado actual |
 | S-027 | Wikipedia (es), *La Vela de Coro* — resúmenes propios (Los Locos, Marcha de la Fe, UNESCO 1993, Miranda 1806) | D | CC BY-SA 4.0 | `active` (2026-11-23); resúmenes ≤25 palabras con atribución y enlace |
 | S-028 | Wikivoyage (es), *Santa Ana de Coro* — resúmenes propios (llegada, Médanos en bus, rutas cercanas, posadas) | D | CC BY-SA 4.0 | `active` (2026-11-23); resúmenes ≤25 palabras con atribución y enlace; no sustenta precios ni horarios de restaurantes |
@@ -309,7 +313,7 @@ Fecha de consulta: 17/11/2026, salvo indicación.
 | S-036 | Proyecto FALCONSYNC, catálogo de los 25 POI publicados (2026-11-30), generado desde MongoDB | C, documentación del proyecto | Contenido interno; atribución al propio sistema | `active`; 25 fragmentos de orientación con alias de nombres anteriores; sustituye a S-034 |
 | S-037 | Proyecto FALCONSYNC, preguntas frecuentes y alcance de la guía (V4, 2026-11-30) | C, documentación del proyecto | Contenido interno; atribución al propio sistema | `active`; 12 fragmentos, reemplaza S-022 y cubre contexto UNESCO, fundación y rutas |
 | S-038 | Proyecto FALCONSYNC, investigación patrimonial de los 25 lugares, revisión V2 (2026-11-30) | C, documentación del proyecto | Contenido interno; fuentes externas citadas en cada ficha | `superseded` desde 2026-11-30 por S-039 |
-| S-039 | Proyecto FALCONSYNC, investigación patrimonial de los 25 lugares, revisión V3 (2026-11-30) | C, documentación del proyecto | Contenido interno; fuentes externas citadas en cada ficha | `active`; 100 fragmentos, reemplaza S-038 y prioriza la cronología del Arco |
+| S-039 | Proyecto FALCONSYNC, investigación patrimonial de los 25 lugares, revisión V3 (2026-11-30) | C, documentación del proyecto | Contenido interno; fuentes externas citadas en cada ficha | `active`; 100 fragmentos, reemplaza S-038 y prioriza la cronología del Arco. No incluye el Museo Cruxent ni la propiedad familiar; esos datos están en S-026 |
 
 Matriz de política y estado documental propuesto:
 
@@ -491,10 +495,12 @@ Compensación: sin generación libre la redacción es menos fluida, pero cada af
 
 ### 8.2 Asistente técnico
 
-- Usa fuentes A, B y C técnico. No usa POI turísticos no patrimoniales ni fuentes E para diagnosticar.
+- Usa fuentes A, B y C técnico con `assistantScopes: technical`. No usa POI turísticos no patrimoniales ni fuentes E para diagnosticar.
 - No usa datos de inspección en v1 (aceptado, §10).
 - No tiene herramientas de escritura, cierre, asignación ni publicación. No confirma severidad ni ordena intervenciones.
-- Responde «no consta» cuando la fuente no cubre el activo o la fecha.
+- Responde «no consta» cuando la fuente no cubre el activo, la fecha o el aspecto.
+- Detecta aspectos técnicos y aplica parcial transparente: responde lo documentado y declara lo que falta con `missingAspects`. Un costo sin fuente produce abstención, no una respuesta con mantenimiento.
+- Exige que la evidencia nombre el sujeto técnico preguntado. «¿Qué es un pañete?» se abstiene si el corpus no lo documenta; no se responde con la definición del adobe.
 - Puede explicar principios documentados de arquitectura colonial, tapia y adobe, y presentar causas posibles de deterioro como orientación preliminar; debe distinguir norma, evidencia e hipótesis.
 - No prescribe mezclas, cantidades, secuencias de obra ni reparaciones para un inmueble concreto sin evaluación profesional in situ. Ante riesgo estructural o de seguridad, deriva a inspección profesional.
 

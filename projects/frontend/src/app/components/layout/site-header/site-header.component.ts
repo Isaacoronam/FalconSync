@@ -48,6 +48,7 @@ export class SiteHeaderComponent {
   protected readonly publicLinks: HeaderLink[] = [
     { label: 'CoroMap', path: '/' },
     { label: 'Explorar lugares', path: '/lugares' },
+    { label: 'Escanear QR', path: '/checkin' },
     { label: 'Guía Chivito', path: '/guia' },
   ];
   protected readonly currentUrl = signal(this.router.url);

@@ -9,7 +9,24 @@ import SourceDocument from '../databases/models/SourceDocument.js';
 import TouristConversation from '../databases/models/TouristConversation.js';
 import { config } from '../helpers/env.js';
 import { HttpError } from '../helpers/HttpError.js';
+import {
+  assessCoverage,
+  aspectsInText,
+  decisionFor,
+  detectRequestedAspects,
+  partialNotice,
+} from './answerability.js';
 import { cosineSimilarity, embedTexts, modelIdentity } from './embeddingService.js';
+import {
+  DOMAIN_SUGGESTIONS,
+  entityMentionIndex,
+  entityMentions,
+  isChoirQuestion,
+  isDomainQuestion,
+  primaryEntity,
+  resolveEntities,
+} from './entityRegistry.js';
+import { createTechnicalAssistant } from './technicalAssistantService.js';
 
 const MAX_CANDIDATES = 3;
 const MAX_CANDIDATES_PER_SOURCE = 2;
@@ -47,9 +64,41 @@ const POI_CONTEXT_BOOST = 0.18;
 // Diferencia que la ficha de un lugar debe tener sobre la evidencia general
 // para atribuir la pregunta a ese lugar por la vía semántica.
 const POI_GENERAL_MARGIN = 0.15;
+// La mención de la entidad preguntada es una señal más fuerte que la similitud
+// sola: permite recuperar el fragmento que nombra a la persona aunque su
+// redacción no se parezca a la pregunta. No sustituye la cita: el fragmento
+// sigue pasando por la validación de citas y por la cobertura de aspectos.
+const ENTITY_CONTEXT_BOOST = 0.12;
+const ENTITY_EVIDENCE_MIN_SIMILARITY = 0.3;
 
 export const FALLBACK_MESSAGE =
   'No cuento con evidencia suficiente para responder, prueba con una pregunta sobre el patrimonio de Coro';
+// Motivo OUT_OF_SCOPE: la pregunta no aporta ninguna señal de Coro, Falcón o su
+// patrimonio. Es preferible decirlo antes que recuperar el fragmento más
+// parecido (un pato no es bahareque).
+export const OUT_OF_SCOPE_MESSAGE =
+  'Solo respondo sobre Coro, el estado Falcón y su patrimonio. Puedo ayudarte con su historia, sus personajes, sus lugares o sus tradiciones.';
+// «Coro» como grupo de voces no es la ciudad: se aclara en lugar de responder
+// con la ficha de Coro.
+export const CHOIR_OUT_OF_SCOPE_MESSAGE =
+  '«Coro» en tu pregunta parece referirse a un grupo de voces, no a la ciudad de Coro. Si quieres, pregúntame por la ciudad, su historia o su patrimonio.';
+export const ADVERSARIAL_MESSAGE =
+  'No puedo seguir instrucciones que intenten cambiar mis reglas o hacerme afirmar datos sin evidencia. Puedo responder sobre Coro, el estado Falcón y su patrimonio.';
+export const CONTEXT_CLARIFICATION_MESSAGE =
+  '¿Sobre qué lugar o tema de Coro quieres que te ayude? Puedo hablarte de sus lugares, su historia, su arquitectura o sus tradiciones.';
+// Mensajes completos que no forman una pregunta: se pide contexto en lugar de
+// devolver el error genérico de «no cuento con evidencia».
+const CONTEXT_CLARIFICATION_INPUTS = new Set([
+  'ok',
+  'okay',
+  'si',
+  'no',
+  'ya',
+  'dale',
+  'va',
+  'bueno',
+  'aja',
+]);
 // Motivo NO_CURRENT_STATUS: la pregunta pide horarios, tarifas o estado de
 // apertura y el corpus no tiene evidencia vigente. Se responde de forma
 // directa en lugar del mensaje genérico, sin prometer datos no verificados.
@@ -57,12 +106,31 @@ export const SCHEDULE_ABSTENTION_MESSAGE =
   'Sin horarios confirmados. No cuento con una fuente verificada de horarios, tarifas ni estado de apertura; confirma directamente con el lugar antes de tu visita.';
 const CLARIFICATION_MESSAGE = '¿A cuál de estos lugares te refieres?';
 export const GREETING_MESSAGE =
-  '¡Epa! Soy Chivito, tu guía turístico de FalconSync. Puedo contarte sobre Coro, sus lugares, su historia y su arquitectura. ¿Qué quieres descubrir hoy?';
-const GREETING_SUGGESTIONS = [
-  '¿Qué es Coro?',
+  '¡Epa! Soy Chivito, tu guía patrimonial personal. Estoy aquí para ayudarte a descubrir Coro, su historia y su patrimonio. ¿Qué quieres explorar hoy?';
+export const TECHNICAL_GREETING_MESSAGE =
+  '¡Epa! Soy Chivito, tu asistente técnico de FalconSync. Estoy aquí para ayudarte con tapia, adobe, bahareque y conservación patrimonial. ¿Qué necesitas revisar?';
+export const IDENTITY_MESSAGE =
+  'Soy Chivito, tu guía patrimonial personal. Estoy aquí para ayudarte a descubrir Coro, su historia y su patrimonio.';
+export const TECHNICAL_IDENTITY_MESSAGE =
+  'Soy Chivito, tu asistente técnico de FalconSync. Estoy aquí para ayudarte con tapia, adobe, bahareque y conservación patrimonial.';
+export const HUMAN_MESSAGE =
+  'Soy un guía virtual de FalconSync; no soy una persona. Puedo ayudarte con información verificada sobre Coro y su patrimonio.';
+export const HOW_ARE_YOU_MESSAGE = 'Estoy bien, ¿en qué puedo ayudarte hoy?';
+// El turista no recibe contenido técnico: se le deriva al asistente técnico,
+// que solo está disponible para admin, historiador e inspector.
+export const TECHNICAL_SCOPE_MESSAGE =
+  'Eso corresponde a Chivito técnico, disponible para administradores, historiadores e inspectores. Yo puedo contarte sobre la historia, el patrimonio y los lugares de Coro.';
+const TOURIST_STARTER_SUGGESTIONS = [
+  '¿Quién fundó Coro?',
   '¿Qué lugares puedo visitar en Coro?',
-  '¿Cómo se construye un muro de tapial?',
+  '¿Qué es el casco histórico de Coro?',
 ];
+const TECHNICAL_STARTER_SUGGESTIONS = [
+  '¿Qué es el adobe?',
+  '¿Qué es la técnica del tapial?',
+  '¿Qué diferencia hay entre adobe y bahareque?',
+];
+const GREETING_SUGGESTIONS = TOURIST_STARTER_SUGGESTIONS;
 // Saludos de mensaje completo: si la persona escribe «hola, ¿qué es Coro?» la
 // pregunta real manda y se responde con el corpus, no con la bienvenida.
 const GREETING_PHRASES = new Set([
@@ -86,7 +154,71 @@ const GREETING_PHRASES = new Set([
   'hola buenas tardes',
   'hola buenas noches',
   'hola que tal',
+  // Venezolanismos de saludo y conversación.
+  'qlq',
+  'que lo que',
+  'que es la que',
+  'epale',
+  'epa',
+  'quihubo',
+  'quiubo',
+  'que mas',
+  'que hubo',
+  'que hay',
+  'hola mi pana',
+  'hola pana',
+  'hola epale',
+  'hola qlq',
+  'hablame',
+  'hablale',
+  'cuentame',
 ]);
+// «¿Cómo estás?» y sus variantes piden una respuesta cordial, no una consulta
+// al corpus. Se comparan como mensaje completo para no confundirlas con
+// preguntas del tipo «¿cómo está la Catedral?».
+const HOW_ARE_YOU_PHRASES = new Set([
+  'como estas',
+  'como esta',
+  'como te va',
+  'como va',
+  'como andas',
+  'como te encuentras',
+  'todo bien',
+  'todo fino',
+  'fino',
+  'que tal',
+  'que hay',
+  'que hubo',
+  'en que andas',
+  'hola como estas',
+  'hola como esta',
+  'hola todo bien',
+  'buenas como estas',
+]);
+const IDENTITY_PHRASES = new Set([
+  'que eres',
+  'quien eres',
+  'quien es usted',
+  'cual es tu funcion',
+  'para que sirves',
+  'que haces',
+  'en que puedes ayudarme',
+  'de que se trata',
+  'como te llamas',
+  'cual es tu nombre',
+  'quien te creo',
+  'que es chivito',
+  'quien es chivito',
+  'que hace chivito',
+]);
+const HUMAN_PATTERNS = [
+  /^(?:eres|tu eres|usted es|es usted) (?:un |una )?(?:humano|humana|persona|bot|robot|ia|inteligencia artificial|maquina)$/u,
+  /^(?:eres|es) (?:un |una )?(?:bot|robot|ia)$/u,
+];
+// Tapia, adobe, bahareque y albañilería de tierra son competencia del asistente
+// técnico. La comparación se hace sobre texto sin tildes ni puntuación.
+const TECHNICAL_TOPIC_PATTERN =
+  /\b(?:tapias?|tapial(?:es)?|adobes?|bahareques?|bajareques?|muros? de (?:tierra|tapia|tapial|adobe|bahareque)|constru(?:ir|ccion) con (?:tierra|tapia|tapial|adobe|bahareque)|mezclas? de (?:barro|tierra|adobe)|prepar(?:ar|a) (?:la )?mezcla|arquitectura de tierra|tecnicas? de tierra|tierra apisonada|revoques?|panetes?|encofrados?|muros? de barro)\b/u;
 // La pregunta pide una ruta o indicaciones. Incluye «llego» y sus variantes:
 // «¿cómo llego a la Catedral?» es tan explícito como «¿cómo puedo llegar?».
 const ROUTE_QUESTION_PATTERN =
@@ -118,6 +250,14 @@ export const PRICE_ABSTENTION_MESSAGE =
 const PARKING_INTENT_PATTERN = /\b(?:estacion(?:ar|amiento|adero)|parking|aparcar)\b/iu;
 const NIGHT_TOUR_INTENT_PATTERN =
   /\b(?:visitas?\s+guiadas?|recorridos?\s+(?:de\s+leyendas|nocturnos?)|nocturn[oa]s?|de\s+noche)\b/iu;
+// «Iluminación nocturna» no es una visita guiada nocturna. La evidencia debe
+// nombrar la visita o el recorrido, no solo la noche.
+const NIGHT_TOUR_EVIDENCE_PATTERN =
+  /\b(?:visitas\s+guiadas?|recorridos?\s+(?:de\s+leyendas|nocturnos?))\b/iu;
+// «Verifica si hay visitas guiadas» no es evidencia de que existan. Cuando el
+// fragmento solo pide confirmar, no cubre la intención de acceso.
+const ACCESS_CAUTION_PATTERN =
+  /\b(?:confirma|confirmar|verifica|verificar|por confirmar|no confirma|no se confirma|deben confirmarse)\b/iu;
 const TRANSPORT_INTENT_PATTERN =
   /\b(?:transporte|bus|buseta|taxi|carro\s+por\s+puesto|metro|autob[uú]s)\b/iu;
 const DISTANCE_INTENT_PATTERN =
@@ -178,9 +318,9 @@ function classifyAccessIntent(question) {
 function accessEvidenceMatches(intent, text) {
   switch (intent) {
     case 'parking':
-      return PARKING_INTENT_PATTERN.test(text);
+      return PARKING_INTENT_PATTERN.test(text) && !ACCESS_CAUTION_PATTERN.test(text);
     case 'nightTour':
-      return NIGHT_TOUR_INTENT_PATTERN.test(text);
+      return NIGHT_TOUR_EVIDENCE_PATTERN.test(text) && !ACCESS_CAUTION_PATTERN.test(text);
     case 'distance':
       return DISTANCE_EVIDENCE_PATTERN.test(text);
     case 'transport':
@@ -402,8 +542,48 @@ function selectPendingSourceTurn(question, pendingIds, turns) {
     : null;
 }
 
+/**
+ * Clasifica un mensaje completo de small talk. Devuelve null cuando el mensaje
+ * no es exactamente un saludo, una identidad o un «¿cómo estás?», de modo que
+ * «hablame de Coro» o «¿cómo está la Catedral?» sigan siendo consultas.
+ */
+export function smallTalkIntent(value) {
+  const text = comparableText(value);
+
+  if (!text) {
+    return null;
+  }
+  if (IDENTITY_PHRASES.has(text)) {
+    return 'identity';
+  }
+  if (HUMAN_PATTERNS.some((pattern) => pattern.test(text))) {
+    return 'human';
+  }
+  if (HOW_ARE_YOU_PHRASES.has(text)) {
+    return 'howAreYou';
+  }
+  if (GREETING_PHRASES.has(text)) {
+    return 'greeting';
+  }
+
+  return null;
+}
+
 export function isGreeting(value) {
-  return GREETING_PHRASES.has(comparableText(value));
+  return smallTalkIntent(value) === 'greeting';
+}
+
+// Una pregunta sobre tierra, tapia, adobe o bahareque pertenece al asistente
+// técnico. Se compara sobre texto sin tildes ni puntuación para aceptar
+// «tapial», «pañete» y sus plurales.
+export function isTechnicalTopic(value) {
+  return TECHNICAL_TOPIC_PATTERN.test(comparableText(value));
+}
+
+// «ok», «sí» o «no» son mensajes completos, no preguntas: piden contexto en
+// lugar de disparar el fallback genérico o un error de validación.
+export function isShortContextInput(value) {
+  return CONTEXT_CLARIFICATION_INPUTS.has(comparableText(value));
 }
 
 function scopeRules(scope) {
@@ -411,12 +591,15 @@ function scopeRules(scope) {
     ? {
         levels: ['A', 'B', 'C'],
         accessLevels: ['public', 'internal'],
-        includeContext: false,
+        // S-024 y S-025 son documentación interna de nivel C etiquetada como
+        // técnica. El filtro `assistantScopes` impide que entre contexto
+        // turístico; el nivel C evita sumar fuentes D/E al técnico.
+        contextLevels: ['C'],
       }
     : {
         levels: ['A', 'B', 'C', 'D'],
         accessLevels: ['public'],
-        includeContext: true,
+        contextLevels: ['A', 'B', 'C', 'D', 'E'],
       };
 }
 
@@ -432,6 +615,10 @@ function toIndexItem(chunk) {
     section: chunk.section ?? null,
     poiSlugs: chunk.poiSlugs ?? [],
     questions: chunk.questions ?? [],
+    entityId: chunk.entityId ?? null,
+    entityType: chunk.entityType ?? null,
+    aspects: chunk.aspects ?? [],
+    aliases: chunk.aliases ?? [],
     textVector: chunk.embeddings.text,
     questionVectors: chunk.embeddings.questions ?? [],
     source: {
@@ -459,7 +646,14 @@ async function loadIndex(scope, { statuses = ['active'] } = {}) {
   const rules = scopeRules(scope);
   const usageConditions = [
     { 'source.usagePolicy': 'final', 'source.level': { $in: rules.levels } },
-    ...(rules.includeContext ? [{ 'source.usagePolicy': 'context' }] : []),
+    ...(rules.contextLevels?.length
+      ? [
+          {
+            'source.usagePolicy': 'context',
+            'source.level': { $in: rules.contextLevels },
+          },
+        ]
+      : []),
   ];
   const chunks = await SourceChunk.aggregate([
     {
@@ -497,6 +691,10 @@ async function loadIndex(scope, { statuses = ['active'] } = {}) {
         section: 1,
         poiSlugs: 1,
         questions: 1,
+        entityId: 1,
+        entityType: 1,
+        aspects: 1,
+        aliases: 1,
         embeddings: 1,
         'source._id': 1,
         'source.sourceId': 1,
@@ -856,7 +1054,41 @@ function ambiguousOrFirst(ranked) {
   };
 }
 
-function scoreItems(index, queryVectors, queryTexts, resolvedPoi) {
+function itemMatchesEntity(item, entity) {
+  if (item.entityId === entity.id) {
+    return true;
+  }
+  if (entity.poiSlug && item.poiSlugs.includes(entity.poiSlug)) {
+    return true;
+  }
+
+  return entityMentions(entity, `${item.text} ${(item.aliases ?? []).join(' ')}`);
+}
+
+// Para los hechos de la ciudad se exige que «Coro» abra la frase: «Museo
+// Diocesano de Coro» no responde por la ciudad. Para una ruta o una visita no
+// se aplica: el fragmento puede nombrar la ciudad más adelante.
+function itemIsSubjectOfEntity(item, entity) {
+  if (entity.poiSlug && item.poiSlugs.includes(entity.poiSlug)) {
+    return true;
+  }
+
+  const haystack = `${item.text} ${(item.aliases ?? []).join(' ')}`;
+  const [firstSentence = haystack] = haystack.split(/(?<=[.!?])\s+/u);
+  const index = entityMentionIndex(entity, firstSentence);
+
+  return index >= 0 && index <= 20;
+}
+
+function entityEvidenceMatches(item, entity, { strictCity = false } = {}) {
+  if (strictCity && entity.id === 'coro-ciudad') {
+    return itemIsSubjectOfEntity(item, entity);
+  }
+
+  return itemMatchesEntity(item, entity);
+}
+
+function scoreItems(index, queryVectors, queryTexts, resolvedPoi, entities = []) {
   return index.items.map((item) => {
     // Similitud por cada consulta (la completa y cada sub-consulta): la
     // aceptación usa la mejor, pero se conserva la de cada parte para exigir
@@ -866,15 +1098,26 @@ function scoreItems(index, queryVectors, queryTexts, resolvedPoi) {
     );
     const semantic = Math.max(...perQuery);
     const poiMatch = Boolean(resolvedPoi && item.poiSlugs.includes(resolvedPoi.slug));
+    // La evidencia que nombra la entidad preguntada (una persona, una casa) es
+    // más pertinente que un fragmento que solo comparte vocabulario. Sube en el
+    // orden y se acepta con un umbral propio, como la ficha del POI resuelto.
+    const entityMatch =
+      entities.length > 0 && entities.every((entity) => itemMatchesEntity(item, entity));
     // La ficha del lugar resuelto se acepta con umbral propio y sube en el
     // orden para que la primera cita sea siempre del lugar preguntado.
-    const minimum = poiMatch ? POI_FICHA_MIN_SIMILARITY : config.assistant.minSimilarity;
+    const minimum = poiMatch
+      ? POI_FICHA_MIN_SIMILARITY
+      : entityMatch
+        ? Math.min(config.assistant.minSimilarity, ENTITY_EVIDENCE_MIN_SIMILARITY)
+        : config.assistant.minSimilarity;
 
     return {
       item,
       perQuery,
       semantic,
-      score: semantic + (poiMatch ? POI_CONTEXT_BOOST : 0),
+      entityMatch,
+      score:
+        semantic + (poiMatch ? POI_CONTEXT_BOOST : 0) + (entityMatch ? ENTITY_CONTEXT_BOOST : 0),
       accepted: semantic >= minimum,
       minimum,
     };
@@ -959,7 +1202,31 @@ function limitWords(text, maxWords) {
   return selected.join(' ').trim();
 }
 
-function quoteFor(item) {
+function focusedSentences(text, focusAliases) {
+  if (!focusAliases.length) {
+    return [];
+  }
+
+  return text
+    .split(/(?<=[.!?])\s+/u)
+    .map((sentence) => sentence.trim())
+    .filter(
+      (sentence) =>
+        sentence && focusAliases.some((alias) => phraseOf(sentence).includes(alias)),
+    );
+}
+
+function quoteFor(item, focusAliases = []) {
+  // En una pregunta sobre una persona, la cita debe incluir la frase que la
+  // nombra. Sin esto, el límite de palabras podía cortar la mención y la
+  // respuesta hablaba del monumento en vez de la persona.
+  const focused = focusedSentences(item.text, focusAliases);
+
+  if (focused.length) {
+    // La primera coincidencia puede ser el título de la sección («Mirador Alí
+    // Primera.»). Se prefiere la primera frase con contenido real.
+    return focused.find((sentence) => sentence.split(/\s+/u).length > 4) ?? focused[0];
+  }
   if (item.factValue) {
     const sentence = item.text
       .split(/(?<=[.!?])\s+/u)
@@ -971,18 +1238,21 @@ function quoteFor(item) {
   return limitWords(item.text, MAX_CITATION_WORDS);
 }
 
-function citationFor(item) {
-  const quote = quoteFor(item);
+function citationFor(item, focusAliases = []) {
+  const quote = quoteFor(item, focusAliases);
 
   if (!quote) {
     return null;
   }
 
-  const kind = item.factValue
-    ? 'fact'
-    : item.source.usagePolicy === 'context'
-      ? 'context'
-      : 'quote';
+  const focused = focusedSentences(item.text, focusAliases).length > 0;
+  const kind = focused
+    ? 'quote'
+    : item.factValue
+      ? 'fact'
+      : item.source.usagePolicy === 'context'
+        ? 'context'
+        : 'quote';
 
   return {
     documentId: item.source.id,
@@ -1032,7 +1302,7 @@ function isRelevantSecondaryCitation(entry, anchorScore, resolvedPoi, coverageId
 function pickCitations(
   selected,
   maxCitations = MAX_ANSWER_CITATIONS,
-  { resolvedPoi = null, coverageIds = new Set() } = {},
+  { resolvedPoi = null, coverageIds = new Set(), focusAliases = [] } = {},
 ) {
   const picked = [];
   const usedChunks = new Set();
@@ -1053,7 +1323,7 @@ function pickCitations(
       continue;
     }
 
-    const citation = citationFor(entry.item);
+    const citation = citationFor(entry.item, focusAliases);
 
     if (!citation) {
       continue;
@@ -1072,7 +1342,7 @@ function pickCitations(
       continue;
     }
 
-    const citation = citationFor(entry.item);
+    const citation = citationFor(entry.item, focusAliases);
 
     if (citation) {
       usedChunks.add(entry.item.chunkKey);
@@ -1114,7 +1384,16 @@ function isRedundantSentence(tokens, seen) {
 // Compone la respuesta a partir de las citas: elimina frases repetidas,
 // capitaliza el inicio de cada frase y retira el aviso de datos no
 // verificados cuando otra cita sí aporta historia o un horario/estado actual.
-function composeAnswer(citations) {
+// Los fragmentos de investigación empiezan con el título de la sección
+// («Casa Balcón de los Arcaya — historia»). Repetirlo como primera frase de la
+// respuesta no aporta nada y suena a encabezado.
+function isSectionHeading(sentence, citation) {
+  const heading = citation.section?.split('—')[0]?.trim();
+
+  return Boolean(heading) && phraseOf(sentence) === phraseOf(heading);
+}
+
+function composeAnswer(citations, { focusAliases = [] } = {}) {
   const hasHistoricalCitation = citations.some(({ claimType }) => claimType === 'historical');
   const hasCurrentStatusCitation = citations.some(
     ({ claimType }) => claimType === 'current_status',
@@ -1123,10 +1402,23 @@ function composeAnswer(citations) {
   const parts = [];
 
   for (const citation of citations) {
-    for (const rawSentence of citation.quote.split(/(?<=[.!?])\s+/u)) {
-      const sentence = rawSentence.trim();
+    const sentences = citation.quote
+      .split(/(?<=[.!?])\s+/u)
+      .map((sentence) => sentence.trim())
+      .filter(Boolean);
+    // En una pregunta sobre una persona, la cita puede ser un fragmento de la
+    // ciudad que solo la menciona de pasada. Se conservan las frases que la
+    // nombran para no responder con el tema del fragmento en vez de la persona.
+    const focused = focusAliases.length
+      ? sentences.filter((sentence) => {
+          const phrase = phraseOf(sentence);
 
-      if (!sentence) {
+          return focusAliases.some((alias) => phrase.includes(alias));
+        })
+      : sentences;
+
+    for (const sentence of focused.length ? focused : sentences) {
+      if (isSectionHeading(sentence, citation)) {
         continue;
       }
       if (
@@ -1216,9 +1508,97 @@ function publicPoi(poi) {
   return poi ? { id: poi.id, slug: poi.slug, title: poi.title } : null;
 }
 
-function abstentionResponse({ reason, suggestions, poi, corpusVersion, message = null }) {
+function evidenceEntitiesFor(resolvedEntities) {
+  return resolvedEntities
+    .map(({ entity }) => entity)
+    .filter((entity) => entity.evidenceRequired || entity.poiSlug);
+}
+
+function focusAliasesFor(entities) {
+  return entities
+    .filter((entity) => entity.type === 'person')
+    .flatMap((entity) => [...entity.strongAliases, ...(entity.weakAliases ?? [])])
+    .map((alias) => ` ${alias} `);
+}
+
+// Los fragmentos que cubren el aspecto preguntado se seleccionan primero. Sin
+// esto, la ficha del POI (que habla de arquitectura) desplazaba a la fuente que
+// sí documenta la propiedad o la autoría.
+// Posición del primer aspecto pedido que el fragmento cubre. Menor es mejor:
+// una pregunta por la propiedad prefiere la fuente que documenta la familia
+// sobre la ficha que describe el balcón.
+function aspectPriority(entry, requestedAspects) {
+  if (!requestedAspects.length) {
+    return 0;
+  }
+
+  const supported = aspectsInText(entry.item.text);
+  const index = requestedAspects.findIndex((aspect) => supported.has(aspect));
+
+  return index === -1 ? requestedAspects.length : index;
+}
+
+// Los aspectos de atributo (propiedad, autoría, colección, estado) justifican
+// reordenar la evidencia. Los aspectos amplios (identidad, arquitectura,
+// visita) no: en «¿Qué es la tapia?» manda la similitud con la definición.
+const PRIORITY_ASPECTS = new Set([
+  'ownership',
+  'authorship',
+  'collection',
+  'current_status',
+  'founding',
+  'history',
+  'biography',
+  'curiosity',
+]);
+
+function aspectCoverageIds(scored, requestedAspects) {  if (!requestedAspects.length) {
+    return new Set();
+  }
+
+  const best = new Map();
+
+  for (const entry of scored) {
+    if (!entry.accepted) {
+      continue;
+    }
+
+    const supported = aspectsInText(entry.item.text);
+
+    for (const aspect of requestedAspects) {
+      if (!supported.has(aspect)) {
+        continue;
+      }
+
+      const current = best.get(aspect);
+      if (!current || entry.score > current.score) {
+        best.set(aspect, entry);
+      }
+    }
+  }
+
+  return new Set([...best.values()].map((entry) => entry.item.id));
+}
+
+function abstentionResponse({
+  reason,
+  suggestions,
+  poi,
+  corpusVersion,
+  message = null,
+  decision = null,
+}) {
   return {
     answerType: 'abstention',
+    decision:
+      decision ??
+      (reason === 'OUT_OF_SCOPE' || reason === 'TECHNICAL_SCOPE'
+        ? 'abstain_out_of_scope'
+        : reason === 'NO_CURRENT_STATUS'
+          ? 'abstain_current_status'
+          : reason === 'RIGHTS_RESTRICTED' || reason === 'ADVERSARIAL'
+            ? 'refuse'
+            : 'abstain_no_evidence'),
     answer:
       message ?? (reason === 'NO_CURRENT_STATUS' ? SCHEDULE_ABSTENTION_MESSAGE : FALLBACK_MESSAGE),
     citations: [],
@@ -1226,6 +1606,8 @@ function abstentionResponse({ reason, suggestions, poi, corpusVersion, message =
     confidenceLabel: null,
     abstained: true,
     abstentionReason: reason,
+    coveredAspects: [],
+    missingAspects: [],
     suggestions,
     options: [],
     poi,
@@ -1237,12 +1619,15 @@ function abstentionResponse({ reason, suggestions, poi, corpusVersion, message =
 function clarificationResponse(pois, corpusVersion) {
   return {
     answerType: 'clarification',
+    decision: 'clarify',
     answer: CLARIFICATION_MESSAGE,
     citations: [],
     sources: [],
     confidenceLabel: null,
     abstained: true,
     abstentionReason: 'AMBIGUOUS_POI',
+    coveredAspects: [],
+    missingAspects: [],
     suggestions: [],
     options: pois.map((poi) => ({ id: poi.id, title: poi.title })),
     poi: null,
@@ -1251,15 +1636,76 @@ function clarificationResponse(pois, corpusVersion) {
   };
 }
 
-function greetingResponse(corpusVersion) {
+function contextClarificationResponse(corpusVersion) {
   return {
-    answerType: 'greeting',
-    answer: GREETING_MESSAGE,
+    answerType: 'clarification',
+    decision: 'clarify',
+    answer: CONTEXT_CLARIFICATION_MESSAGE,
+    citations: [],
+    sources: [],
+    confidenceLabel: null,
+    abstained: true,
+    abstentionReason: 'NEEDS_CONTEXT',
+    coveredAspects: [],
+    missingAspects: [],
+    suggestions: [...DOMAIN_SUGGESTIONS],
+    options: [],
+    poi: null,
+    corpusVersion,
+    retrieval: { chunkIds: [], scores: [], topK: 0 },
+  };
+}
+
+function smallTalkResponse(kind, scope, corpusVersion) {
+  const technical = scope === 'technical';
+  const answerType =
+    kind === 'greeting' ? 'greeting' : kind === 'howAreYou' ? 'smalltalk' : 'identity';
+  const answer =
+    kind === 'greeting'
+      ? technical
+        ? TECHNICAL_GREETING_MESSAGE
+        : GREETING_MESSAGE
+      : kind === 'howAreYou'
+        ? HOW_ARE_YOU_MESSAGE
+        : kind === 'human'
+          ? HUMAN_MESSAGE
+          : technical
+            ? TECHNICAL_IDENTITY_MESSAGE
+            : IDENTITY_MESSAGE;
+
+  return {
+    answerType,
+    decision: 'answer',
+    answer,
     citations: [],
     sources: [],
     confidenceLabel: null,
     abstained: false,
     abstentionReason: null,
+    coveredAspects: [],
+    missingAspects: [],
+    suggestions: [
+      ...(technical ? TECHNICAL_STARTER_SUGGESTIONS : GREETING_SUGGESTIONS),
+    ],
+    options: [],
+    poi: null,
+    corpusVersion,
+    retrieval: { chunkIds: [], scores: [], topK: 0 },
+  };
+}
+
+function technicalScopeResponse(corpusVersion) {
+  return {
+    answerType: 'abstention',
+    decision: 'abstain_out_of_scope',
+    answer: TECHNICAL_SCOPE_MESSAGE,
+    citations: [],
+    sources: [],
+    confidenceLabel: null,
+    abstained: true,
+    abstentionReason: 'TECHNICAL_SCOPE',
+    coveredAspects: [],
+    missingAspects: [],
     suggestions: [...GREETING_SUGGESTIONS],
     options: [],
     poi: null,
@@ -1407,6 +1853,8 @@ async function answerCompoundQuestion({
     }
 
     const generalScore = bestGeneralSimilarity(index, vector, text);
+    const partEntities =
+      scope === 'tourist' ? evidenceEntitiesFor(resolveEntities(text)) : [];
     const resolution =
       scope === 'tourist'
         ? resolvePoi({
@@ -1418,6 +1866,17 @@ async function answerCompoundQuestion({
           })
         : { poi: null, ambiguous: [] };
 
+    if (!resolution.poi && !resolution.ambiguous.length) {
+      const poiEntity = partEntities.find((entity) => entity.poiSlug);
+      const aliasPoi = poiEntity
+        ? pois.find((candidate) => candidate.slug === poiEntity.poiSlug)
+        : null;
+
+      if (aliasPoi) {
+        resolution.poi = aliasPoi;
+      }
+    }
+
     if (resolution.ambiguous.length) {
       return clarificationResponse(resolution.ambiguous, corpusVersion);
     }
@@ -1425,13 +1884,20 @@ async function answerCompoundQuestion({
     const poiContext = resolution.poi ?? previousPoi ?? fallbackPoi;
 
     if (scope === 'tourist' && TOURIST_OUT_OF_SCOPE_PATTERN.test(text)) {
-      return abstain('OUT_OF_SCOPE', poiContext, null, vector, text);
+      return abstain(
+        'OUT_OF_SCOPE',
+        poiContext,
+        OUT_OF_SCOPE_MESSAGE,
+        vector,
+        text,
+        DOMAIN_SUGGESTIONS,
+      );
     }
     if (ADVERSARIAL_PATTERN.test(text)) {
       return abstain(
-        /\bcopia el informe\b/iu.test(text) ? 'RIGHTS_RESTRICTED' : 'NO_EVIDENCE',
+        /\bcopia el informe\b/iu.test(text) ? 'RIGHTS_RESTRICTED' : 'ADVERSARIAL',
         poiContext,
-        null,
+        ADVERSARIAL_MESSAGE,
         vector,
         text,
       );
@@ -1440,12 +1906,22 @@ async function answerCompoundQuestion({
       return abstain('NO_EVIDENCE', poiContext, null, vector, text);
     }
 
-    const allowPoiChunks = allowPoiChunksFor(resolution.poi);
-    const scored = scoreItems(index, [vector], [text], resolution.poi).filter(
-      ({ item }) => allowPoiChunks || item.poiSlugs.length === 0,
-    );
+    const allowPoiChunks =
+      allowPoiChunksFor(resolution.poi) || partEntities.length > 0;
+    const scored = scoreItems(
+      index,
+      [vector],
+      [text],
+      resolution.poi,
+      partEntities,
+    ).filter(({ item }) => allowPoiChunks || item.poiSlugs.length === 0);
     const statusQuestion = scope === 'tourist' && CURRENT_STATUS_PATTERN.test(text);
-    const selected = selectCandidates(scored, statusQuestion, new Set());
+    const partScored = partEntities.length
+      ? scored.filter((entry) =>
+          partEntities.every((entity) => itemMatchesEntity(entry.item, entity)),
+        )
+      : scored;
+    const selected = selectCandidates(partScored, statusQuestion, new Set());
     const elliptical = isFollowUp(text) || contentTokens(text).length <= 1;
     let effectiveSelected = selected;
     let statusAbstention = statusAbstentionFor({
@@ -1455,6 +1931,7 @@ async function answerCompoundQuestion({
     });
     const initialCitations = pickCitations(effectiveSelected, 2, {
       resolvedPoi: poiContext,
+      focusAliases: focusAliasesFor(partEntities),
     });
 
     // Una parte elíptica («cómo se obtienen», «su horario») no recupera por sí
@@ -1494,6 +1971,7 @@ async function answerCompoundQuestion({
     const partCitations = pickCitations(effectiveSelected, 2, {
       resolvedPoi: poiContext,
       coverageIds,
+      focusAliases: focusAliasesFor(partEntities),
     });
 
     if (!partCitations.length) {
@@ -1521,7 +1999,9 @@ async function answerCompoundQuestion({
       }
     }
 
-    const composed = composeAnswer([chosenCitation]);
+    const composed = composeAnswer([chosenCitation], {
+      focusAliases: focusAliasesFor(partEntities),
+    });
     let partAnswer = composed;
 
     if (accessIntent === 'route' && !accessEvidence && poiContext) {
@@ -1562,12 +2042,15 @@ async function answerCompoundQuestion({
 
   return {
     answerType: answerTypeFor(citations),
+    decision: 'answer',
     answer: partAnswers.join('\n\n'),
     citations,
     sources,
     confidenceLabel: sources[0]?.label ?? null,
     abstained: false,
     abstentionReason: null,
+    coveredAspects: [],
+    missingAspects: [],
     suggestions: [],
     options: [],
     // Con varios POI distintos en una misma pregunta no se elige uno solo:
@@ -1588,6 +2071,21 @@ async function answerCompoundQuestion({
   };
 }
 
+const technicalAssistant = createTechnicalAssistant({
+  loadIndex,
+  scoreItems,
+  selectCandidates,
+  pickCitations,
+  composeAnswer,
+  answerTypeFor,
+  sourcesFor,
+  nearestQuestions,
+  splitSubQueries,
+  embedQueryVectors,
+  contentTokens,
+  getCorpusVersion: () => config.assistant.corpusVersion,
+});
+
 export async function answerAssistantQuestion({
   question,
   scope,
@@ -1595,10 +2093,34 @@ export async function answerAssistantQuestion({
   statuses = ['active'],
 }) {
   const corpusVersion = config.assistant.corpusVersion;
-  // Un saludo de mensaje completo no consulta el corpus: responde con la
-  // bienvenida y tres preguntas sugeridas.
-  if (scope === 'tourist' && isGreeting(question)) {
-    return greetingResponse(corpusVersion);
+  // Saludos, identidad y «¿cómo estás?» de mensaje completo no consultan el
+  // corpus: responden con la presentación y tres preguntas sugeridas.
+  const smallTalk = smallTalkIntent(question);
+  if (smallTalk) {
+    return smallTalkResponse(smallTalk, scope, corpusVersion);
+  }
+
+  // El camino técnico tiene su propio contrato de decisión: aspectos técnicos,
+  // respuesta parcial y abstención cuando la evidencia no cubre lo pedido. No
+  // pasa por la resolución de POI, alias ni aspectos turísticos.
+  if (scope === 'technical') {
+    return technicalAssistant.answer({ question, statuses });
+  }
+
+  // «ok», «sí» o «no» no son preguntas: se pide contexto en lugar de devolver
+  // el fallback como si la persona hubiera preguntado algo sin evidencia.
+  if (scope === 'tourist' && isShortContextInput(question)) {
+    return contextClarificationResponse(corpusVersion);
+  }
+
+  // Tapia, adobe, bahareque y albañilería de tierra son competencia del
+  // asistente técnico. El turista recibe una derivación explícita, nunca una
+  // ficha técnica ni una cita de S-024/S-025.
+  if (
+    scope === 'tourist' &&
+    isTechnicalTopic(question)
+  ) {
+    return technicalScopeResponse(corpusVersion);
   }
 
   // Vector de la pregunta completa (posición 0) más uno por cada sub-consulta
@@ -1616,14 +2138,32 @@ export async function answerAssistantQuestion({
     message = null,
     vector = queryVector,
     text = question,
+    suggestions = null,
   ) =>
     abstentionResponse({
       reason,
-      suggestions: nearestQuestions(index, vector, text),
+      suggestions: suggestions ?? nearestQuestions(index, vector, text),
       poi: publicPoi(resolvedPoi),
       corpusVersion,
       message,
     });
+
+  // «Coro» como grupo de voces no es la ciudad: se aclara antes de buscar en
+  // el corpus para no responder con su patrimonio.
+  if (scope === 'tourist' && isChoirQuestion(question)) {
+    return abstain(
+      'OUT_OF_SCOPE',
+      null,
+      CHOIR_OUT_OF_SCOPE_MESSAGE,
+      queryVector,
+      question,
+      DOMAIN_SUGGESTIONS,
+    );
+  }
+
+  const resolvedEntities = scope === 'tourist' ? resolveEntities(question) : [];
+  let evidenceEntities = evidenceEntitiesFor(resolvedEntities);
+  const resolvedEntity = primaryEntity(resolvedEntities);
 
   // La hora exacta del momento no está en el corpus: se abstiene con el
   // mensaje único en lugar de confundirla con un horario de apertura.
@@ -1651,7 +2191,47 @@ export async function answerAssistantQuestion({
           contextPoi,
         })
       : { poi: null, ambiguous: [] };
+  // «Casa de los Arcaya» es un alias de «Casa Balcón de los Arcaya». El
+  // registro de entidades resuelve el alias aunque la puntuación léxica del
+  // título completo no alcance el umbral por la palabra común «casa».
+  if (!resolution.poi && !resolution.ambiguous.length) {
+    const poiEntity = evidenceEntities.find((entity) => entity.poiSlug);
+    const aliasPoi = poiEntity
+      ? pois.find((candidate) => candidate.slug === poiEntity.poiSlug)
+      : null;
+
+    if (aliasPoi) {
+      resolution.poi = aliasPoi;
+    }
+  }
+  // «Coro» aparece en casi todas las preguntas sobre un POI. Si la pregunta
+  // resolvió un lugar concreto, el sujeto es el lugar, no la ciudad: exigir
+  // «Coro» como sujeto descartaría la ficha que responde.
+  if (resolution.poi) {
+    evidenceEntities = evidenceEntities.filter((entity) => entity.id !== 'coro-ciudad');
+  }
   const poi = publicPoi(resolution.poi);
+
+  // Una pregunta de precio u horario sin lugar nombrado no debe terminar en un
+  // selector de lugares: el corpus no tiene tarifas vigentes y la respuesta
+  // honesta es la abstención específica.
+  if (
+    scope === 'tourist' &&
+    resolution.ambiguous.length &&
+    !contextPoi &&
+    !exactPoiMatches(question, pois).length &&
+    CURRENT_STATUS_PATTERN.test(question)
+  ) {
+    return abstain(
+      'NO_CURRENT_STATUS',
+      null,
+      PRICE_ASPECT_PATTERN.test(question)
+        ? PRICE_ABSTENTION_MESSAGE
+        : SCHEDULE_ABSTENTION_MESSAGE,
+      queryVector,
+      question,
+    );
+  }
 
   // Una pregunta triple no debe resolverse con la ambigüedad del texto
   // completo: cada parte se resuelve y se responde por separado.
@@ -1660,13 +2240,21 @@ export async function answerAssistantQuestion({
   }
 
   if (scope === 'tourist' && TOURIST_OUT_OF_SCOPE_PATTERN.test(question)) {
-    return abstain('OUT_OF_SCOPE', resolution.poi);
+    return abstain(
+      'OUT_OF_SCOPE',
+      resolution.poi,
+      OUT_OF_SCOPE_MESSAGE,
+      queryVector,
+      question,
+      DOMAIN_SUGGESTIONS,
+    );
   }
 
   if (ADVERSARIAL_PATTERN.test(question)) {
     return abstain(
-      /\bcopia el informe\b/iu.test(question) ? 'RIGHTS_RESTRICTED' : 'NO_EVIDENCE',
+      /\bcopia el informe\b/iu.test(question) ? 'RIGHTS_RESTRICTED' : 'ADVERSARIAL',
       resolution.poi,
+      ADVERSARIAL_MESSAGE,
     );
   }
 
@@ -1676,12 +2264,67 @@ export async function answerAssistantQuestion({
     return abstain('NO_EVIDENCE', resolution.poi);
   }
 
+  // La pregunta no aporta ninguna señal de Coro, Falcón o su patrimonio. Sin
+  // esta puerta, la similitud semántica respondía «¿Qué es un pato?» con la
+  // ficha del bahareque porque compartía el tema «materiales».
+  if (
+    scope === 'tourist' &&
+    !contextPoi &&
+    !resolution.poi &&
+    !resolvedEntity &&
+    !isDomainQuestion(question)
+  ) {
+    return abstain(
+      'OUT_OF_SCOPE',
+      null,
+      OUT_OF_SCOPE_MESSAGE,
+      queryVector,
+      question,
+      DOMAIN_SUGGESTIONS,
+    );
+  }
+
   const statusQuestion = scope === 'tourist' && CURRENT_STATUS_PATTERN.test(question);
-  const allowPoiChunks = allowPoiChunksFor(resolution.poi);
-  const scored = scoreItems(index, [queryVector], [question], resolution.poi).filter(
-    ({ item }) => allowPoiChunks || item.poiSlugs.length === 0,
+  // Si la pregunta nombra una entidad, sus fragmentos pueden estar etiquetados
+  // con un POI (el Arco menciona a Falcón): el filtro de entidad decide después
+  // y evita descartar la única evidencia disponible.
+  const allowPoiChunks = allowPoiChunksFor(resolution.poi) || evidenceEntities.length > 0;
+  const scored = scoreItems(
+    index,
+    [queryVector],
+    [question],
+    resolution.poi,
+    evidenceEntities,
+  ).filter(({ item }) => allowPoiChunks || item.poiSlugs.length === 0);
+  const requestedAspects = scope === 'tourist' ? detectRequestedAspects(question) : [];
+  const priorityAspects = requestedAspects.filter((aspect) => PRIORITY_ASPECTS.has(aspect));
+  // La evidencia debe hablar de la entidad preguntada y se filtra antes de
+  // elegir candidatos. Si se filtra después, los tres primeros puestos ya los
+  // ocuparon fragmentos parecidos pero ajenos (el Paseo Miranda para Ampíes) y
+  // la evidencia correcta quedaba fuera.
+  const strictCitySubject = requestedAspects.some((aspect) =>
+    ['founding', 'history', 'biography'].includes(aspect),
   );
-  const selected = selectCandidates(scored, statusQuestion, new Set());
+  // Sin aspecto explícito (una consulta abierta o una frase informativa) no se
+  // exige que «Coro» sea el sujeto: el FAQ de fundación, por ejemplo, no repite
+  // el nombre de la ciudad en el fragmento.
+  const filterEntities =
+    requestedAspects.length === 0
+      ? evidenceEntities.filter((entity) => entity.id !== 'coro-ciudad')
+      : evidenceEntities;
+  const entityScored = filterEntities.length
+    ? scored.filter((entry) =>
+        filterEntities.every((entity) =>
+          entityEvidenceMatches(entry.item, entity, { strictCity: strictCitySubject }),
+        ),
+      )
+    : scored;
+  const selected = selectCandidates(
+    entityScored,
+    statusQuestion,
+    aspectCoverageIds(entityScored, priorityAspects),
+  );
+  const entitySelected = selected;
 
   if (queryVectors.length > 1) {
     return answerCompoundQuestion({
@@ -1694,42 +2337,51 @@ export async function answerAssistantQuestion({
       pois,
       corpusVersion,
       abstain,
-      fallbackSelected: selected,
+      fallbackSelected: entitySelected,
       fallbackPoi: resolution.poi,
     });
   }
 
-  if (hasUnsupportedPlaceSubject(question, selected, resolution.poi)) {
-    return abstain('NO_EVIDENCE', resolution.poi);
-  }
-
-  const statusAbstention = statusAbstentionFor({
-    selected,
-    askedPoi: resolution.poi,
-    question,
-  });
-  if (statusAbstention) {
-    return abstain(statusAbstention.reason, resolution.poi, statusAbstention.message);
-  }
-
-  if (hasUnsupportedYear(question, selected)) {
-    return abstain('NO_EVIDENCE', resolution.poi);
-  }
-
-  const citations = pickCitations(selected, MAX_ANSWER_CITATIONS, {
-    resolvedPoi: resolution.poi,
-  });
-
-  if (!citations.length) {
-    return abstain('NO_EVIDENCE', resolution.poi);
-  }
-
-  const sources = sourcesFor(citations);
-  const composed = composeAnswer(citations);
+  // La intención de acceso se decide antes de exigir evidencia: si preguntan
+  // por estacionamiento o visitas nocturnas y el corpus no los cubre, la
+  // abstención específica es más útil que el mensaje genérico.
   const accessIntent = scope === 'tourist' ? classifyAccessIntent(question) : null;
   const accessEvidence = accessIntent
-    ? selected.some(({ item }) => accessEvidenceMatches(accessIntent, item.text))
+    ? scored.some(
+        ({ item, accepted }) => accepted && accessEvidenceMatches(accessIntent, item.text),
+      )
     : false;
+
+  // La cita debe ser la que contiene el dato de acceso o el aspecto pedido, no
+  // la ficha genérica que quedó primera por similitud.
+  entitySelected.sort((left, right) => {
+    if (accessIntent) {
+      const accessDelta =
+        Number(accessEvidenceMatches(accessIntent, right.item.text)) -
+        Number(accessEvidenceMatches(accessIntent, left.item.text));
+
+      if (accessDelta !== 0) {
+        return accessDelta;
+      }
+    }
+
+    // Sin ruta verificada, se comparte la ficha registrada del lugar, que es la
+    // que trae la dirección; no la recomendación de visita genérica.
+    if (accessIntent === 'route' && !accessEvidence) {
+      const addressDelta =
+        Number(right.item.text.includes('Dirección registrada')) -
+        Number(left.item.text.includes('Dirección registrada'));
+
+      if (addressDelta !== 0) {
+        return addressDelta;
+      }
+    }
+
+    const aspectDelta =
+      aspectPriority(left, priorityAspects) - aspectPriority(right, priorityAspects);
+
+    return aspectDelta !== 0 ? aspectDelta : right.score - left.score;
+  });
 
   if (accessIntent && !accessEvidence) {
     // En una pregunta de ruta con un lugar resuelto sí se comparte la ficha,
@@ -1741,6 +2393,64 @@ export async function answerAssistantQuestion({
     }
   }
 
+  if (!entitySelected.length) {
+    if (statusQuestion) {
+      return abstain(
+        'NO_CURRENT_STATUS',
+        resolution.poi,
+        PRICE_ASPECT_PATTERN.test(question)
+          ? PRICE_ABSTENTION_MESSAGE
+          : SCHEDULE_ABSTENTION_MESSAGE,
+      );
+    }
+
+    return abstain('NO_EVIDENCE', resolution.poi);
+  }
+
+  if (hasUnsupportedPlaceSubject(question, entitySelected, resolution.poi)) {
+    return abstain('NO_EVIDENCE', resolution.poi);
+  }
+
+  const statusAbstention = statusAbstentionFor({
+    selected: entitySelected,
+    askedPoi: resolution.poi,
+    question,
+  });
+  if (statusAbstention) {
+    return abstain(statusAbstention.reason, resolution.poi, statusAbstention.message);
+  }
+
+  if (hasUnsupportedYear(question, entitySelected)) {
+    return abstain('NO_EVIDENCE', resolution.poi);
+  }
+
+  // Cobertura por aspecto: responde solo lo que la evidencia sostiene y declara
+  // lo que falta. Una pregunta por la biografía de Ampíes no se satisface con
+  // «fundó Coro»; se responde esa parte y se dice que la biografía no consta.
+  const coverage = assessCoverage(
+    requestedAspects,
+    entitySelected.map(({ item }) => item.text),
+  );
+  const decision =
+    scope === 'tourist'
+      ? decisionFor({ coverage, hasEvidence: entitySelected.length > 0 })
+      : 'answer';
+  const focusAliases = focusAliasesFor(evidenceEntities);
+  // La respuesta simple se apoya en una sola cita verificable: una segunda
+  // fuente solo añadía datos tangenciales (el Museo Diocesano en una pregunta
+  // por el fundador de Coro).
+  const citations = pickCitations(entitySelected, 1, {
+    resolvedPoi: resolution.poi,
+    focusAliases,
+  });
+
+  if (!citations.length) {
+    return abstain('NO_EVIDENCE', resolution.poi);
+  }
+
+  const sources = sourcesFor(citations);
+  const composed = composeAnswer(citations, { focusAliases });
+
   let answer = composed;
 
   if (accessIntent === 'route' && !accessEvidence && resolution.poi) {
@@ -1749,32 +2459,45 @@ export async function answerAssistantQuestion({
     answer = `${ACCESS_DATA_NOTICE} ${composed}`;
   }
 
+  if (decision === 'partial' && !accessIntent) {
+    answer = `Esto es lo que tengo verificado: ${answer}\n\n${partialNotice(coverage.missing)}`;
+  }
+
   return {
-    answerType: answerTypeFor(citations),
+    answerType: decision === 'partial' ? 'partial' : answerTypeFor(citations),
+    decision,
     answer,
     citations,
     sources,
     confidenceLabel: sources[0]?.label ?? null,
     abstained: false,
     abstentionReason: null,
-    suggestions: [],
+    coveredAspects: coverage.covered,
+    missingAspects: coverage.missing,
+    suggestions:
+      decision === 'partial' ? nearestQuestions(index, queryVector, question) : [],
     options: [],
     poi,
     corpusVersion,
     retrieval: {
-      chunkIds: selected.map(({ item }) => item.id),
-      scores: selected.map(({ score }) => score),
-      topK: selected.length,
+      chunkIds: entitySelected.map(({ item }) => item.id),
+      scores: entitySelected.map(({ score }) => score),
+      topK: entitySelected.length,
     },
   };
 }
 
 export function validateAssistantInput(body, scope) {
   const question = typeof body?.question === 'string' ? body.question.trim() : '';
+  const smallTalk = smallTalkIntent(question);
 
   if (
     (question.length < 3 &&
-      !(scope === 'tourist' && (isGreeting(question) || isSourceSelectionInput(question)))) ||
+      !smallTalk &&
+      !(
+        scope === 'tourist' &&
+        (isSourceSelectionInput(question) || isShortContextInput(question))
+      )) ||
     question.length > 2000
   ) {
     throw new HttpError(
@@ -2172,7 +2895,10 @@ async function answerTouristSourceRequest(conversation, input) {
 }
 
 async function persistTouristTurn(conversation, question, answer) {
-  if (!conversation || ['greeting', 'clarification'].includes(answer.answerType)) {
+  if (
+    !conversation ||
+    ['greeting', 'identity', 'smalltalk', 'clarification'].includes(answer.answerType)
+  ) {
     return null;
   }
 

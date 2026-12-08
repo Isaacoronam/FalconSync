@@ -139,6 +139,17 @@ async function rotateQr(locationId, format = 'svg') {
   return response.body.data;
 }
 
+async function generateQr(locationId, format = 'svg') {
+  const response = await asAdmin(
+    request(app).post(
+      `/api/admin/locations/${locationId}/qr?format=${format}`,
+    ),
+  );
+
+  assert.equal(response.status, 200, JSON.stringify(response.body));
+  return response.body.data;
+}
+
 function checkInPayload(locationId, token, overrides = {}) {
   return {
     locationId,
@@ -342,6 +353,25 @@ describe('CoroAventura — aventuras, QR y check-in', () => {
     );
     assert.equal(validToken.status, 201, JSON.stringify(validToken.body));
     assert.equal(validToken.body.data.tokenVersion, 2);
+  });
+
+  it('reimprimir el QR no invalida la copia que ya está colocada', async () => {
+    const location = await createLocation({ title: 'POI QR reimpresión' });
+
+    const first = await generateQr(location.id);
+    const second = await generateQr(location.id, 'png');
+
+    assert.equal(first.token, second.token);
+    assert.equal(first.tokenVersion, 1);
+    assert.equal(second.tokenVersion, 1);
+    assert.equal(first.stable, true);
+
+    const created = await asUser(request(app).post('/api/check-ins')).send(
+      checkInPayload(location.id, first.token),
+    );
+
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    assert.equal(created.body.data.tokenVersion, 1);
   });
 
   it('registra un check-in válido dentro del radio y rechaza el duplicado', async () => {

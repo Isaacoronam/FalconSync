@@ -64,7 +64,7 @@ projects/frontend/
 - `src/app/services/adventure-api.service.ts`: cliente HTTP de aventuras y paradas.
 - `src/app/services/check-in-api.service.ts`: cliente HTTP de check-in; usa JSON o `multipart/form-data` según haya foto.
 - `src/app/services/profile-api.service.ts`: perfil, avatar y blobs privados.
-- `src/app/services/qr-admin-api.service.ts`: cliente HTTP de rotación de QR.
+- `src/app/services/qr-admin-api.service.ts`: cliente HTTP para generar, reimprimir e invalidar el QR de un POI.
 - `src/app/models/location.model.ts`: contrato TypeScript de `Location`.
 - `src/app/models/admin.model.ts`: resumen, POI administrativo y auditoría.
 - `src/app/models/adventure.model.ts`: contratos TypeScript de aventuras, paradas, progreso, check-in y QR.
@@ -94,15 +94,15 @@ projects/frontend/
 - `/admin/aventuras/nuevo` y `/admin/aventuras/:id/editar`: creación y edición de
   aventuras.
 - `/admin/aventuras/:id/paradas`: gestión y reordenamiento de paradas.
-- `/admin/locations/:id/qr`: generación, impresión y descarga de QR de check-in.
+- `/admin/locations/:id/qr`: generación, reimpresión, impresión, descarga e invalidación del QR de check-in.
 
 Públicas:
 
 - `/aventuras`: catálogo de recorridos publicados.
 - `/aventuras/:slug`: detalle de recorrido con paradas ordenadas.
 - `/aventuras/:slug/progreso`: progreso del usuario autenticado.
-- `/checkin`: escáner QR con cámara (`BarcodeDetector`) y entrada manual; el token se guarda
-  solo en memoria y no se añade a la URL.
+- `/checkin`: escáner QR con cámara (`jsQR`), subida de una foto del QR y entrada manual; el
+  token se guarda solo en memoria, sin TTL, y no se añade a la URL.
 - `/checkin/:locationId`: check-in con geolocalización y foto posterior opcional.
 - `/perfil`: perfil privado del usuario autenticado, con avatar, estadísticas, insignias,
   Chivito y galería paginada de visitas.

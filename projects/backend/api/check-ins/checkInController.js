@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import CheckIn from '../../databases/models/CheckIn.js';
 import Location from '../../databases/models/Location.js';
 import { reconcileAchievementsForLocation } from '../../microservices/achievementService.js';
-import { verifyCheckInToken } from '../../microservices/checkInTokenService.js';
+import { verifyLocationCheckInToken } from '../../microservices/checkInTokenService.js';
 import { storageAdapter } from '../../microservices/storage/index.js';
 import { HttpError } from '../../helpers/HttpError.js';
 import { haversineDistanceMeters } from '../../helpers/geo.js';
@@ -111,7 +111,35 @@ export async function createCheckIn(request, response) {
     );
   }
 
-  if (!verifyCheckInToken(token, location.checkInTokenHash)) {
+  const existingCheckIn = await CheckIn.findOne({
+    user: request.user._id,
+    location: location._id,
+  }).select('_id');
+
+  if (existingCheckIn) {
+    // Un reintento del cliente no debe dejar la insignia pendiente para
+    // siempre si el primer otorgamiento falló. Se responde antes de validar
+    // el token para que un usuario con insignia no vea un error de QR viejo.
+    await awardAchievementsSafely({
+      userId: request.user._id,
+      location,
+      checkInId: existingCheckIn._id,
+    });
+
+    throw new HttpError(
+      409,
+      'CHECK_IN_ALREADY_EXISTS',
+      'Ya registraste un check-in en este punto de interés',
+    );
+  }
+
+  if (
+    !verifyLocationCheckInToken(token, {
+      locationId: location._id,
+      version: location.checkInTokenVersion,
+      legacyHash: location.checkInTokenHash,
+    })
+  ) {
     throw new HttpError(
       400,
       'INVALID_CHECK_IN_TOKEN',
@@ -137,27 +165,6 @@ export async function createCheckIn(request, response) {
         distanceMeters: Math.round(distanceMeters),
         radiusMeters,
       },
-    );
-  }
-
-  const existingCheckIn = await CheckIn.findOne({
-    user: request.user._id,
-    location: location._id,
-  }).select('_id');
-
-  if (existingCheckIn) {
-    // Un reintento del cliente no debe dejar la insignia pendiente para
-    // siempre si el primer otorgamiento falló.
-    await awardAchievementsSafely({
-      userId: request.user._id,
-      location,
-      checkInId: existingCheckIn._id,
-    });
-
-    throw new HttpError(
-      409,
-      'CHECK_IN_ALREADY_EXISTS',
-      'Ya registraste un check-in en este punto de interés',
     );
   }
 

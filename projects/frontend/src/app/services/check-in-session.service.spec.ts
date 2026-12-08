@@ -26,11 +26,12 @@ describe('CheckInSessionService', () => {
     expect(service.consume(LOCATION_ID)).toBeNull();
   });
 
-  it('descarta tokens caducados', () => {
-    service.set(LOCATION_ID, TOKEN, -1);
+  it('conserva el token hasta consumirlo o limpiarlo', () => {
+    service.set(LOCATION_ID, TOKEN);
 
-    expect(service.get(LOCATION_ID)).toBeNull();
-    expect(service.has(LOCATION_ID)).toBe(false);
+    expect(service.get(LOCATION_ID)).toBe(TOKEN);
+    expect(service.has(LOCATION_ID)).toBe(true);
+    expect(service.get(LOCATION_ID)).toBe(TOKEN);
   });
 
   it('limpia una parada o toda la sesión', () => {

@@ -29,7 +29,7 @@ inspección revisada y cerrada**. Un reporte abierto no cambia el estado públic
 | Ficha editorial | Implementado | Qué es, historia, datos de visita, fuentes, imágenes y verificación. |
 | Cuenta y sesión | Implementado | Registro, verificación de correo, consentimiento, login, refresh y logout. |
 | Perfil privado | Implementado | Datos, avatar, insignias y galería de check-in. |
-| Check-in por QR | Implementado | Token opaco, geocerca en servidor, un check-in por usuario y POI. |
+| Check-in por QR | Implementado | QR estable reimprimible, geocerca en servidor, cámara/foto y un check-in por usuario y POI. |
 | Insignias | Implementado | Una por POI; medallón de categoría como respaldo. |
 | Aventuras/recorridos | Parcial | Backend conservado por compatibilidad; la UI turística fue retirada. |
 | Panel administrativo | Implementado | POI, imágenes, usuarios, roles, auditoría, aventuras y QR. |
@@ -37,8 +37,8 @@ inspección revisada y cerrada**. Un reporte abierto no cambia el estado públic
 | Catálogo patrimonial | Implementado | 10 activos cargados por seed oficial; sin alta libre desde la web. |
 | Evidencia privada | Implementado | Hash, acceso autorizado y auditoría; antimalware pendiente. |
 | Visitas 360° | Implementado | 23 escenas publicadas, hotspots, fallback y API. |
-| Chivito (RAG turístico) | Implementado | Respuestas extractivas con citas y abstención. |
-| Asistente técnico | Implementado, cerrado | No se abre hasta aprobar su corpus. |
+| Chivito (RAG turístico) | Implementado | Saludos venezolanos, identidad, parciales transparentes, derivación técnica y abstención fuera de alcance. |
+| Chivito técnico | Implementado para roles | Admin, historiador e inspector con `assistant.inspection`; corpus S-002/S-024/S-025. |
 | Telegram/MCP | Implementado (MVP) | Guía, lugares, rutas, vinculación y reportes. |
 | Notificaciones en tiempo real | Implementado | Socket.IO con ticket de 60 s, notificación persistida y correo best-effort. |
 | Reportes moderados por admin | Implementado | Borrado lógico con motivo, papelera y restauración. |
@@ -80,7 +80,12 @@ inspección revisada y cerrada**. Un reporte abierto no cambia el estado públic
 
 - El check-in se asocia a un POI y a un usuario; el servidor valida QR y geocerca.
 - Un usuario no puede registrar dos veces el mismo POI.
-- El token QR es opaco, de 32 bytes, con hash SHA-256 y rotación que invalida el anterior.
+- El token QR es estable y reimprimible: se calcula con HMAC a partir del POI y su versión, y
+  solo una invalidación explícita del administrador cambia el código. No caduca por tiempo.
+- Los QR emitidos antes del esquema estable se aceptan por su hash hasta que el lugar se
+  invalide; no se requiere reimprimir el catálogo.
+- El escáner funciona con cámara (jsQR) o con una foto del QR; la cámara exige HTTPS fuera de
+  localhost.
 - La geocerca se calcula con Haversine en el servidor; el cliente no decide.
 - La foto de check-in es opcional y privada.
 - Cada check-in válido otorga la insignia del POI; la operación es idempotente.
@@ -94,7 +99,7 @@ inspección revisada y cerrada**. Un reporte abierto no cambia el estado públic
 - `/admin` es exclusivo de `admin`; `/inspecciones` es para inspector/revisor; `/reportes`
   para personal con `report.read.own`; `/evidencias` es la cola segura del turista.
 - El panel permite crear, editar, publicar, archivar y restaurar POI; gestionar imágenes,
-  rotar QR, administrar usuarios y consultar auditoría.
+  generar, reimprimir e invalidar QR, administrar usuarios y consultar auditoría.
 - Las rutas `/api/admin/*` exigen autenticación, cuenta activa, `tokenVersion`, contraseña
   cambiada y rol `admin`.
 - El último administrador activo no puede degradarse ni desactivarse; ningún admin puede
@@ -170,9 +175,11 @@ Funciones previstas, en orden de prioridad:
   con citas y abstención.
 - Si no hay evidencia, se abstiene con un motivo explícito; no inventa horarios, precios ni
   estados.
-- El asistente técnico está implementado pero cerrado hasta aprobar su corpus; la web lo
-  muestra a historiador, inspector y admin, y Telegram lo expone con `/tecnico` solo a una
-  cuenta vinculada con `assistant.inspection`.
+- Chivito técnico está activo para admin, historiador e inspector con `assistant.inspection`;
+  la web lo muestra a esos roles, y Telegram lo expone con `/tecnico` solo a una cuenta
+  vinculada con esa capacidad y sin cambio de contraseña pendiente. Evalúa aspectos técnicos,
+  responde de forma parcial y se abstiene cuando el aspecto no está documentado. S-024/S-025
+  están etiquetadas solo para el técnico.
 - La personalidad de Chivito no altera hechos, citas ni abstención.
 
 El detalle está en [`RAG.md`](RAG.md).

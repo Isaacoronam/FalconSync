@@ -26,7 +26,7 @@ están implementados en una cola propia y se resuelven con la mesa editorial (AD
 - Catálogo público de POI, mapa y ficha editorial existentes.
 - Fichas enriquecidas de los 25 POI con «Qué es», historia, detalles, visita, fuentes, fecha
   de revisión y galería de imágenes con créditos y licencia.
-- Corpus RAG `S-033` de investigación patrimonial, integrado sin borrar el conocimiento
+- Corpus RAG activo: S-036 (catálogo), S-037 (FAQ), S-039 (investigación patrimonial), S-024/S-025 (contexto técnico C) y las fuentes externas A/C/D, integrado sin borrar el conocimiento
   anterior y con pruebas E2E específicas para los 25 lugares.
 - Autenticación, sesiones y roles actuales, migrados a `historian` e `inspector`.
 - Dominio de conservación: activo patrimonial, reporte, inspección, hallazgo, intervención,
@@ -119,11 +119,12 @@ están implementados en una cola propia y se resuelven con la mesa editorial (AD
 | RN-23 | Las reglas de publicación de POI se mantienen: no se publica un POI provisional ni sin fecha de verificación de coordenadas. |
 | RN-24 | Los estados se comunican con texto, icono o patrón; nunca solo con color. |
 | RN-25 | La marca pública es FALCONSYNC. |
-| RN-27 | Chivito es la única voz del guía turístico; no se presenta como inspector, autoridad ni asistente técnico. |
+| RN-27 | Chivito es la voz del guía turístico; en modo técnico se presenta como Chivito técnico y no como inspector, autoridad ni diagnóstico. |
 | RN-28 | Los recursos oficiales de marca y Chivito se usan sin sustituirlos, deformarlos ni reinterpretarlos. |
 | RN-29 | La celebración de check-in solo aparece tras un `201` con insignia nueva; nunca en error, duplicado, QR inválido o fuera de geocerca. |
 | RN-30 | Nombre, descripción, categoría e imagen de la insignia provienen del backend o de su categoría real; la UI no inventa datos. |
 | RN-31 | La identidad y el fondo no reducen el contraste ni bloquean la interacción; respetan `prefers-reduced-motion`. |
+| RN-32 | El QR de un POI no caduca por tiempo. Reimprimirlo no invalida las copias colocadas; solo una invalidación explícita del administrador cambia el código y rompe las copias anteriores. |
 | RN-32 | La personalidad de Chivito no altera hechos, citas ni abstención del RAG. |
 
 ## 5. Historias de usuario
@@ -156,7 +157,7 @@ están implementados en una cola propia y se resuelven con la mesa editorial (AD
 | HU-24 | Operador | desplegar, monitorear, respaldar y revertir | operar el servicio | Alta | Existe restauración probada, monitoreo, alertas y rollback documentado. |
 | HU-25 | Soporte | diagnosticar un incidente | reducir el tiempo de reparación | Media | Los logs tienen `correlationId` y no exponen secretos ni datos personales innecesarios. |
 | HU-26 | Visitante | reconocer FalconSync por su nueva identidad visual | sentir una plataforma turística propia de Falcón | Alta | Logo en header/auth/admin, favicon válido, fondo legible en 390/768/1440, sin scroll horizontal y contraste AA. |
-| HU-27 | Visitante | conversar con Chivito, mi guía turístico | descubrir Coro y los POI con respuestas citadas | Alta | Chivito tiene nombre, rol y avatar; los mensajes se distinguen; hay saludo, indicador de espera, error/reintento y citas; el modo técnico no usa Chivito; no se afirma IA generativa. |
+| HU-27 | Visitante | conversar con Chivito, mi guía turístico | descubrir Coro y los POI con respuestas citadas | Alta | Chivito tiene nombre, rol y avatar; los mensajes se distinguen; hay saludo, identidad, small talk, indicador de espera, error/reintento y citas; el modo técnico se presenta como Chivito técnico y no usa el avatar turístico; no se afirma IA generativa. |
 | HU-28 | Turista | que Chivito celebre mi check-in y me muestre la insignia ganada | sentir la recompensa y continuar explorando | Alta | El modal solo aparece con `201` e insignia nueva; muestra badge y POI reales; incluye un balido suave silenciable; cierra con botón, Escape o fondo; enlaza al perfil; no aparece en error/duplicado/sin insignia; el doble envío se bloquea. |
 | HU-29 | Usuario con diversidad funcional | usar la identidad, el chat y la celebración con teclado, lector y movimiento reducido | participar sin barreras | Alta | Foco visible y atrapado en el modal; etiquetas; control de sonido con `aria-pressed`; contraste; estados no cromáticos; responsive; `prefers-reduced-motion` sin animación ni audio. |
 | HU-30 | `user` | aportar evidencia a reportes abiertos de historiadores e inspectores | colaborar con la conservación sin crear reportes | Alta | Solo veo reportes abiertos del personal, sin identidad, GPS ni notas internas; adjunto un archivo y recibo confirmación. No veo mi historial ni evidencia de terceros. |
@@ -273,7 +274,7 @@ y la telemetría de frecuencia quedan pendientes.
 | RF-56 | Usar recuperación léxica con filtros de metadatos como línea base; vectores solo tras evaluación. | Alta | HU-21, HU-22 |
 | RF-57 | Responder con citas verificadas contra fragmentos recuperados. | Alta | HU-21, HU-22 |
 | RF-58 | Abstenerse cuando la recuperación sea débil o no cubra la pregunta, con un motivo explícito. | Alta | HU-21, HU-22 |
-| RF-59 | Separar asistente técnico (A/B/C técnico) de guía turística (A–E con etiqueta). | Alta | HU-21, HU-22 |
+| RF-59 | Separar asistente técnico (A/B/C `final` + contexto C técnico) de guía turística (A-E con etiqueta). | Alta | HU-21, HU-22 |
 | RF-60 | (Diferido a v1.1) Búsqueda externa para POI sin fuente curada. En v1 el asistente responde solo con el corpus registrado y se abstiene si no hay evidencia. | Baja | HU-22 |
 | RF-61 | Etiquetar UNESCO 100777 como histórico 2008 y no usarlo como estado actual. | Alta | HU-21, HU-22 |
 | RF-62 | Impedir que el asistente ejecute escrituras, cierres, asignaciones o publicaciones. | Alta | HU-21 |
@@ -317,6 +318,8 @@ y la telemetría de frecuencia quedan pendientes.
 | RF-96 | No abrir la celebración en errores, duplicados, QR inválido, fuera de geocerca o cuando no hay insignia nueva. | Alta | HU-28 |
 | RF-97 | Actualizar pruebas unitarias, E2E, documentación y contratos afectados. | Alta | Todas |
 | RF-98 | Resolver la insignia bordada propia de cada POI por slug y usar el medallón de su categoría como respaldo cuando falte la imagen o el asset. | Media | HU-28 |
+| RF-99 | Generar o reimprimir el QR estable de un POI sin invalidar las copias existentes; invalidar solo mediante una acción explícita con confirmación y auditoría. | Alta | HU-28 |
+| RF-100 | Escanear el QR con cámara o con una foto del QR en navegadores sin `BarcodeDetector`, sin exigir la entrada manual de un token. | Alta | HU-28 |
 
 ### 6.9 Operación y administración
 

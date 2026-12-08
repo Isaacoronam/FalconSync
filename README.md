@@ -44,12 +44,12 @@ flowchart LR
 - Visitas 360° con visor WebGL propio, hotspots, fallback y curaduría exclusiva de admin
 - Catálogo patrimonial de solo lectura, cargado por seed oficial; sin alta libre desde la web
 - Edición técnica versionada de activos patrimoniales: motivo, snapshot y auditoría; el alta sigue por seed/importación
-- Check-in por lugar con QR y geocerca
+- Check-in por lugar con QR estable, reimprimible y geocerca
 - Celebración de check-in con Chivito y medallones de insignia por categoría
 - Perfil privado con avatar y galería de fotos
 - Insignias por visita y métricas de actividad
 - Auditoría de cambios y soporte para imágenes locales
-- Chivito, guía turístico con respuestas citadas (RAG semántico local), abstención honesta y sugerencias; apoyo técnico para historiador, inspector y admin, cerrado hasta aprobar su corpus
+- Chivito, guía patrimonial personal con respuestas citadas (RAG semántico local), saludos venezolanos, abstención honesta y sugerencias; Chivito técnico activo para historiador, inspector y admin con `assistant.inspection`
 - Canal de Telegram vía MCP: acceso desde el chat de `/guia` y `/tecnico`, guía y recorridos públicos; reportes de conservación con cuenta vinculada por código o deep link y avisos de cambio de estado
 - Suite E2E con Playwright para validación continua
 
@@ -113,9 +113,19 @@ Antes de iniciar el proyecto asegúrate de tener instalado:
 - Un navegador moderno para pruebas locales
 
 Para desarrollo completo, MongoDB debe correr como replica set de un nodo en `27018`.
-En este equipo el `dbpath` estable es `%LOCALAPPDATA%\FalconSync\mongo-data` y el arranque
-automático está en el acceso directo `FalconSync MongoDB` de la carpeta Inicio. Para
-levantarlo manualmente:
+En este equipo la instancia corre como servicio de Windows `FalconSyncMongoDB` (inicio
+automático, cuenta `LocalSystem`), sin consola visible, con configuración en
+`%LOCALAPPDATA%\FalconSync\mongod-27018.cfg` y `dbpath` en
+`%LOCALAPPDATA%\FalconSync\mongo-data`. El acceso directo anterior se retiró del inicio y
+quedó respaldado en `%LOCALAPPDATA%\FalconSync\backups\2026-12-07-pre-servicio\`.
+
+```powershell
+Get-Service FalconSyncMongoDB
+Start-Service FalconSyncMongoDB   # requiere elevación
+Stop-Service FalconSyncMongoDB    # requiere elevación
+```
+
+Si el servicio no existe en otra máquina, se puede levantar el mismo replica set manualmente:
 
 ```powershell
 & 'C:\Program Files\MongoDB\Server\9.0\bin\mongod.exe' `
@@ -241,6 +251,18 @@ El frontend queda disponible en:
 El proxy de desarrollo reenvía `/api` y `/socket.io` al backend. Si cambias el puerto del
 backend, actualiza `projects/frontend/proxy.conf.json`.
 
+### Bot de Telegram
+
+```bash
+npm run telegram:start
+```
+
+El bot es un proceso aparte: `npm run dev` levanta solo la API. En este equipo lo inicia
+automáticamente al iniciar sesión la tarea programada `FalconSync Telegram`, mediante
+`%LOCALAPPDATA%\FalconSync\start-telegram.vbs`, sin ventana. El MCP se lanza como proceso
+hijo cuando se usa una herramienta y no abre puertos. Los logs quedan en
+`projects/backend/logs/telegram-out.log` y `telegram-error.log`.
+
 ## Scripts útiles
 
 Desde la raíz del proyecto puedes ejecutar:
@@ -265,11 +287,11 @@ npm run e2e:rag
 npm run verify:rag
 ```
 
-`e2e:rag` fija `RAG_TOURIST_ENABLED=true` y `RAG_CORPUS_VERSION=e2e-2026-11-26`, ingiere
-S-033/S-034 y ejecuta las pruebas de los 25 lugares. El modo por defecto sigue sin corpus para
-mantener `verify` rápido y determinista.
+`e2e:rag` fija `RAG_TOURIST_ENABLED=true`, ingiere el corpus activo —S-036 (catálogo),
+S-037 (FAQ), S-039 (investigación) y las fuentes externas— y ejecuta las pruebas de los 25
+lugares. El modo por defecto sigue sin corpus para mantener `verify` rápido y determinista.
 
-Para activar S-033 en una base con un administrador operativo y un historiador activo:
+Para regenerar las fichas de investigación de los POI:
 
 ```bash
 npm --prefix projects/backend run rag:apply-poi
@@ -295,6 +317,11 @@ npm run legal:anchor
 npm run legal:purge
 npm run audit:images
 ```
+
+`npm run qr:generate` es una simulación. Con `--apply` genera o reimprime el QR estable sin
+invalidar las copias existentes; con `--force` (o `--rotate`) invalida el QR vigente y genera
+la siguiente versión. El QR de un lugar no caduca por tiempo. Los QR generados en desarrollo
+usan el secreto de ese entorno: genera los definitivos en el servidor de producción.
 
 `npm run seed` carga los POI y aplica `patrimonialStatus` según `CORPUS-POI.md`.
 `npm run seed:assets` crea los 10 activos patrimoniales iniciales enlazados a sus POI y

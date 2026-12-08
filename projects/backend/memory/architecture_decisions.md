@@ -156,3 +156,71 @@ y el despliegue del backend.
 - **Alternativas:** `nodemon` (descartada para no añadir dependencia); mantener `node --watch` (descartada porque vigila `node_modules`); matar el proceso a mano (descartada por fragilidad).
 - **Consecuencias:** una sola instancia de backend; los cambios en `node_modules`, `uploads` y `logs` ya no reinician la API; en desarrollo un cambio de código reinicia con SIGKILL y no espera apagado ordenado; PM2 sigue siendo la vía de producción.
 - **Enlaces:** [`package.json`](../package.json), [`server.js`](../bin/server.js), [`README.md`](../README.md), [`OPERACION.md`](../../../infra-docs/OPERACION.md).
+## 2026-12-07 — MongoDB local como servicio de Windows en 27018
+
+- **Contexto:** el arranque por el acceso directo `FalconSync MongoDB` ejecutaba `mongod` en una consola minimizada. Cerrar esa ventana detenía la base y la API quedaba degradada; el usuario pidió que la base fuera invisible y sobreviviera al cierre de sesión.
+- **Decisión:** la instancia local de FalconSync en `27018` se ejecuta como servicio de Windows `FalconSyncMongoDB` (inicio automático, cuenta `LocalSystem`), con configuración en `%LOCALAPPDATA%\FalconSync\mongod-27018.cfg`, `dbPath` en `%LOCALAPPDATA%\FalconSync\mongo-data` y log en `%LOCALAPPDATA%\FalconSync\logs\mongod-27018.log`. El acceso directo de Inicio se retiró y quedó respaldado; `start-mongo.cmd` se conserva como alternativa manual. Esta decisión reemplaza solo el mecanismo de arranque de la decisión del 2026-12-06; la instancia única en `27018` se mantiene.
+- **Alternativas:** lanzador oculto `.vbs` o tarea programada (descartada: depende de la sesión y no arranca sin inicio de sesión); mantener el acceso directo minimizado (descartada: seguía habiendo ventana y cerrarla detenía la base); reutilizar el servicio `MongoDB` de `27017` (descartada: es un standalone ajeno y no tiene el replica set de FalconSync).
+- **Consecuencias:** MongoDB arranca con Windows y no muestra consola; iniciar o detener el servicio requiere elevación; la API reconecta sola cuando la base vuelve. El respaldo previo está en `%LOCALAPPDATA%\FalconSync\backups\2026-12-07-pre-servicio\` (`mongodump` y copia del `dbPath`). El servicio `MongoDB` de `27017` sigue detenido y manual.
+- **Verificación:** servicio `Running`/`Automatic`, proceso `mongod` en sesión 0, replica set `falconsyncTest` en `PRIMARY`, `/api/health` 200, `/api/locations` 200, `/api/panoramas` 200 y `/api/assistant/status` con `tourist.available=true`.
+- **Enlaces:** [`OPERACION.md`](../../../infra-docs/OPERACION.md), [`README.md`](../../../README.md), [`context/system_context.md`](../../../context/system_context.md).
+## 2026-12-07 — Bot de Telegram con arranque automático local
+
+- **Contexto:** el bot de Telegram es un proceso separado y, sin PM2, solo vivía mientras su terminal seguía abierta. Se pidió que arrancara con el sistema y que el MCP siguiera disponible sin una ventana visible.
+- **Decisión:** en este equipo, el bot se inicia al iniciar sesión mediante la tarea programada `FalconSync Telegram`, que ejecuta `%LOCALAPPDATA%\FalconSync\start-telegram.vbs` con ventana oculta. El lanzador comprueba que no haya otra instancia, escribe en `projects/backend/logs/telegram-out.log` y `telegram-error.log` y espera al proceso; el MCP se lanza como hijo bajo demanda. La tarea usa `MultipleInstances=IgnoreNew` y hasta tres reintentos cada minuto.
+- **Alternativas:** PM2 con `prj14-falconsync-telegram` (se conserva como vía canónica de producción, pero PM2 no está instalado en este equipo); acceso directo en Inicio (descartado: no tiene supervisión ni logs); servicio de Windows con wrapper (descartado por requerir una dependencia adicional y elevación).
+- **Consecuencias:** el bot arranca después del inicio de sesión, no antes; si el usuario no inicia sesión, no hay bot. El MCP no abre puertos y solo existe mientras el bot esté vivo. Iniciar el bot manualmente cuando la tarea ya lo tiene activo puede duplicar la instancia; el lanzador solo protege el arranque automático.
+- **Verificación:** tarea `FalconSync Telegram` registrada con trigger `AtLogOn`; una ejecución manual con el bot ya activo terminó con resultado 0 sin duplicar la instancia; tras detener el bot, la tarea lo relanzó en `Running` y `telegram-out.log` mostró `Bot @Falconsync_bot en modo polling`. El MCP se inicia como hijo en la primera herramienta, comportamiento observado en el arranque manual previo.
+- **Enlaces:** [`telegramBot.js`](../bin/telegramBot.js), [`mcpClient.js`](../microservices/telegram/mcpClient.js), [`INTEGRACION-TELEGRAM.md`](../../../infra-docs/anexos/INTEGRACION-TELEGRAM.md), [`OPERACION.md`](../../../infra-docs/OPERACION.md).
+## 2026-12-07 — Capa de decisión y entidades para la guía turística
+
+- **Contexto:** la recuperación respondía por similitud del fragmento más cercano. «¿Qué es un pato?» devolvía la ficha del bahareque, «¿Quién fue Juan de Ampíes?» citaba el Paseo Miranda y «¿Quién fue Juan Crisóstomo Falcón?» respondía con el Museo Cruxent. El corpus es POI-céntrico y no distinguía personas, propiedades ni aspectos.
+- **Decisión:** se añade una capa de decisión previa a la composición con siete estados (`answer`, `partial`, `clarify`, `abstain_no_evidence`, `abstain_out_of_scope`, `abstain_current_status`, `refuse`) y un registro de entidades con alias. La evidencia debe nombrar la entidad preguntada y cubrir el aspecto pedido; si falta un aspecto, la respuesta es parcial y declara el límite. «Casa de los Arcaya» es alias de «Casa Balcón de los Arcaya». Los fragmentos admiten `entityId`, `entityType`, `aspects` y `aliases` como metadatos opcionales.
+- **Alternativas:** responder siempre con el fragmento más cercano (descartada: genera respuestas falsas); abstención total ante cualquier duda (descartada: pierde datos verificados útiles); sumar un LLM para decidir (descartada: no hay modelo local viable en este equipo y no corrige la recuperación).
+- **Consecuencias:** «¿Quién fue Ampíes?» responde parcialmente que fundó Coro en 1527 y declara que la biografía no consta; «¿Quién fundó Coro?» responde con S-026; «¿A quién le pertenecía la Casa de los Arcaya?» responde con la familia Arcaya desde el siglo XIX. Los casos fuera de alcance no citan fuentes. La evaluación v6 mide decisión, hechos requeridos, hechos prohibidos y citas fuera de alcance.
+- **Enlaces:** [`entityRegistry.js`](../microservices/entityRegistry.js), [`answerability.js`](../microservices/answerability.js), [`assistantService.js`](../microservices/assistantService.js), [`rag-golden-v6.json`](../corpus/evaluation/rag-golden-v6.json), [`RAG.md`](../../../infra-docs/RAG.md).
+## 2026-12-07 — Small talk venezolano y Chivito técnico para roles
+
+- **Contexto:** la guía solo reconocía saludos neutros; «qlq», «epale», «hablame» o «¿qué eres?» caían en recuperación o en el fallback. Además, S-024 y S-025 ya declaraban `assistantScopes: ["tourist","technical"]`, pero el alcance técnico solo aceptaba `usagePolicy: final` y las dejaba fuera; el turista terminaba respondiendo tapia/adobe aunque el modo técnico existía para admin, historiador e inspector.
+- **Decisión:** se añade una capa de small talk exacta (saludo, identidad, «¿cómo estás?», humanidad) con respuestas propias y tres sugerencias. El turista deriva tapia, adobe, bahareque y albañilería de tierra a Chivito técnico (`TECHNICAL_SCOPE`, sin citas). El alcance técnico acepta `final` A/B/C y `context` C; los fragmentos técnicos siguen filtrados por `assistantScopes`. Se activa `RAG_TECHNICAL_ENABLED=true`, se presenta «Chivito técnico» y se revalida `assistant.inspection` y `mustChangePassword` en web, Telegram y MCP.
+- **Alternativas:** mantener tapia/adobe en turismo (descartada: mezcla guía y asistencia técnica); crear fuentes nuevas `final` (descartada: S-024/S-025 ya tienen derechos verificados y alcance técnico declarado); abrir el técnico a todos (descartada: RBAC y datos internos).
+- **Consecuencias:** el técnico efectivo es S-002 + S-024/S-025; se abstiene fuera de esos temas y no diagnostica. El turista no recibe citas de S-024/S-025 para preguntas técnicas. `technical.available` es true con el flag y el corpus; la SPA oculta el modo a no autorizados y Telegram/MCP lo deniegan.
+- **Verificación:** `npm run test:backend` → 278/278; frontend 142/142; build correcto; `rag:evaluate --dataset corpus/evaluation/rag-golden-v7.json` → 62/62, `unmetTargets` vacío, `falseAnswerRate` 0, p95 69 ms; E2E con corpus activo → casos de guía B/E/C/F y 25 lugares aprobados; la corrida completa quedó 58+1+1 por un timeout intermitente de `content.spec.ts`, que pasó aislado.
+- **Enlaces:** [`assistantService.js`](../microservices/assistantService.js), [`ragContract.js`](../databases/models/ragContract.js), [`handlers.js`](../microservices/telegram/handlers.js), [`tools.js`](../microservices/mcp/tools.js), [`rag-golden-v7.json`](../corpus/evaluation/rag-golden-v7.json), [`RAG.md`](../../../infra-docs/RAG.md).
+## 2026-12-07 — Camino técnico propio y frontera real por alcance del corpus
+
+- **Contexto:** el modo técnico era una bandera dentro del motor turístico: compartía POI, entidades y heurísticas, no tenía aspectos técnicos y fijaba `decision: answer` incluso cuando la evidencia no cubría lo pedido. S-024/S-025 estaban etiquetadas `tourist+technical`, así que la frontera dependía de un regex; «¿Cómo se prepara la mezcla de barro?» se respondía en turismo con S-025. Además, una pregunta con dos aspectos diluía el vector y no recuperaba ninguna cita.
+- **Decisión:** `technicalAssistantService.js` es el camino propio del técnico, con las funciones de recuperación inyectadas desde el motor. `technicalAnswerability.js` define 13 aspectos técnicos, cobertura y decisión. El pipeline acepta fragmentos que cubren el aspecto pedido con umbral propio (0,2), exige que la evidencia nombre el sujeto preguntado, recupera por aspecto y compone parcial o abstención. S-024/S-025 quedan solo `technical` en el manifiesto. `rag:sync-scopes` alinea metadatos en una base ya ingerida y audita `source.scopes.updated`.
+- **Alternativas:** rehacer todo el chatbot (descartada: riesgo alto sobre 287 pruebas y tres canales, sin resolver el corpus); seguir añadiendo regex al turista (descartada: la frontera seguía siendo textual); ingerir fuentes nuevas (descartada: no hay fuentes B autorizadas para ampliar).
+- **Consecuencias:** el turista ya no recupera S-024/S-025; el técnico responde definición, composición, técnica, curado, durabilidad, humedad, sismo, patología, mantenimiento, ventajas, limitaciones, comparación y costos; un costo sin fuente se abstiene; una definición sin sujeto en la evidencia se abstiene; una comparación con un término no documentado se abstiene. El corpus sigue limitado a S-002/S-024/S-025 y no emite diagnósticos.
+- **Verificación:** `npm run test:backend` 287/287; frontend 142/142; build correcto; `rag-golden-v8.json` 76/76, `unmetTargets` vacío, `decisionAccuracy=1`, `requiredFactRecall=1`, `abstentionAccuracy=1`, `falseAnswerRate=0`, p95 74 ms; v7 62/62; E2E focalizado `chatbot-guia` 7 aprobadas + 1 omitida; sonda real contra `falconsync_rag_eval` con respuestas correctas y abstención en «pañete»; API en vivo reiniciada con `technical.available=true`.
+- **Enlaces:** [`technicalAssistantService.js`](../microservices/technicalAssistantService.js), [`technicalAnswerability.js`](../microservices/technicalAnswerability.js), [`syncRagScopes.js`](../scripts/syncRagScopes.js), [`rag-golden-v8.json`](../corpus/evaluation/rag-golden-v8.json), [`RAG.md`](../../../infra-docs/RAG.md), [`SEGURIDAD.md`](../../../infra-docs/SEGURIDAD.md).
+
+## 2026-12-08 — QR de check-in estable, reimprimible e invalidable
+
+- **Contexto:** cada generación del QR usaba un token aleatorio nuevo y reemplazaba el hash
+  anterior. Reimprimir era imposible sin invalidar el QR ya colocado; si el administrador
+  perdía el archivo, el QR físico dejaba de funcionar para los visitantes nuevos.
+- **Decisión:** calcular el token con HMAC-SHA256 a partir de `locationId`,
+  `checkInTokenVersion` y `CHECKIN_QR_SECRET` (o una clave derivada de `JWT_ACCESS_SECRET`).
+  Se conserva el hash SHA-256 para aceptar tokens legados y como respaldo. `POST
+  /api/admin/locations/:id/qr` genera o reimprime de forma idempotente; `POST
+  /api/admin/locations/:id/qr/rotate` es la única invalidación explícita. La primera emisión
+  audita `location.qr.generated`; las reimpresiones no escriben auditoría.
+- **Alternativas:** varios hashes activos por lugar (descartada: deja de ser literalmente un
+  QR por lugar y complica la administración); guardar el token en claro o cifrado
+  (descartada: expone el token o exige otra clave); eliminar el token y confiar solo en la
+  geocerca (descartada: debilita la prueba de presencia).
+- **Consecuencias:** reimprimir no invalida las copias colocadas; los QR legados siguen
+  funcionando hasta la invalidación. `checkInTokenVersion` solo incrementa al invalidar. El
+  secreto dedicado debe respaldarse; si cambia, las copias antiguas validan por hash pero una
+  reimpresión puede producir un QR distinto. El escáner deja de depender de `BarcodeDetector`
+  y el check-in se limita por usuario, no por IP.
+- **Verificación:** backend 288/288; frontend 143/143; build correcto; E2E
+  `coro-aventura.spec.ts` 10/10 con reimpresión, foto del QR y ficha admin.
+- **Enlaces:** [`checkInTokenService.js`](../microservices/checkInTokenService.js),
+  [`adminLocationController.js`](../api/admin/adminLocationController.js),
+  [`checkInController.js`](../api/check-ins/checkInController.js),
+  [`generateCheckInQr.js`](../scripts/generateCheckInQr.js),
+  [`ADR-016`](../../../infra-docs/ADR/ADR-016-qr-checkin-estable.md),
+  [`AVENTURAS.md`](../../../infra-docs/anexos/AVENTURAS.md).

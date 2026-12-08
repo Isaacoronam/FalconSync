@@ -288,3 +288,62 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
 - **Solución aplicada (2026-12-06):** se eliminaron los dos stacks, se restringió `dev` con `--watch-path` y `--watch-kill-signal=SIGKILL`, el apagado cierra conexiones ociosas y fuerza el resto a los 5 s, y la instancia estable se levanta con `npm start`.
 - **Verificación:** `npm run dev` en `3001` reinició al tocar `databaseGuard.js` sin `EADDRINUSE` (PID 18244 → 7980). Chivito respondió con citas en 16,7 s y la API siguió en el mismo PID (18856) con `health=200`. La base conserva 26 POI, 23 panoramas, 10 activos, 21 fuentes y 594 fragmentos. El servicio `27017` quedó detenido y en inicio manual.
 - **Prevención:** usar `npm start` para la instancia de uso y `npm run dev` solo al editar código; no volver a `node --watch` sin `--watch-path`; comprobar que solo haya un proceso escuchando en `3000`.
+
+## El login devolvía 403 por abrir la SPA en `127.0.0.1:4200`
+
+- **Síntoma:** al iniciar sesión, la SPA mostraba «El origen de la solicitud no está autorizado» y no dejaba entrar; la cuenta del administrador seguía activa.
+- **Causa confirmada:** `CORS_ORIGIN` solo contenía `http://localhost:4200`. El navegador envía como `Origin` el alias usado en la barra de direcciones, de modo que `http://127.0.0.1:4200` era rechazado por `requireTrustedOrigin` con `403 UNTRUSTED_ORIGIN` antes de validar las credenciales.
+- **Solución aplicada (2026-12-06):** añadir `http://127.0.0.1:4200` a `CORS_ORIGIN` en el `.env` local, reiniciar la API y dejar ambos alias documentados en `.env.example`. No se desactivó la validación de origen.
+- **Verificación:** `POST /api/auth/login` con `Origin: http://localhost:4200` y con `Origin: http://127.0.0.1:4200` devuelve `401 INVALID_CREDENTIALS` (origen aceptado) en lugar de `403`; `/api/health` responde `200` y la SPA responde `200` en `http://127.0.0.1:4200`.
+- **Prevención:** en desarrollo, `CORS_ORIGIN` incluye `localhost` y `127.0.0.1` en el puerto de la SPA; en producción solo se listan los dominios reales y nunca `*`.
+
+## La guía respondía con fragmentos tangenciales a preguntas de personas y propiedad
+
+- **Síntoma:** «que es un pato?» respondía con la ficha del bahareque; «quien fue juan de ampies?» citaba el Paseo Generalísimo Francisco de Miranda; «¿Quién fue Juan Crisóstomo Falcón?» respondía con el Museo José María Cruxent; «¿A quién le pertenecía la Casa de los Arcaya?» devolvía la ficha arquitectónica sin la familia. El bot no se abstenía porque la similitud superaba 0,6.
+- **Causa confirmada:** la recuperación aceptaba cualquier fragmento por encima del umbral semántico y no comprobaba la entidad ni el aspecto preguntado. El corpus no tiene capa de personas ni de propiedad, y el filtro de POI se aplicaba después de elegir candidatos, cuando los tres primeros puestos ya estaban ocupados por fragmentos ajenos. Además, `\b` con caracteres acentuados no coincidía con «fundó» y varios patrones con raíz truncada (`curios`, `arquitectur`) fallaban por el mismo límite de palabra.
+- **Solución aplicada (2026-12-07):** registro de entidades con alias («Casa de los Arcaya» → «Casa Balcón de los Arcaya»), filtro de evidencia por entidad antes de elegir candidatos, cobertura por aspecto con respuesta parcial transparente, puerta de dominio (fuera de alcance sin citas), rechazo de inyecciones y normalización sin tildes antes de aplicar los patrones.
+- **Verificación:** `node --test --test-concurrency=1 test/answerability.test.js test/assistant.test.js` → 61/61; `npm run test:backend` → 274/274; `node scripts/evaluateRagCorpus.js --dataset corpus/evaluation/rag-golden-v6.json` → 46/46, `falseAnswerRate=0`, `outOfScopeCitationRate=0`, `decisionAccuracy=1`, `citationValidity=1` y p95 82 ms; `npm run e2e:rag` → 59 aprobadas + 1 omitida por diseño, 0 fallos.
+- **Prevención:** el golden v6 incluye hechos prohibidos por caso («Paseo Generalísimo», «bahareque», «Banda Sinfónica», «Paraguaná») y `test/answerability.test.js` cubre alias, aspectos y decisión sin base de datos.
+
+## S-024 y S-025 estaban declaradas técnicas, pero el alcance técnico las excluía
+
+- **Síntoma:** el asistente técnico existía para admin, historiador e inspector, pero «¿Qué es el adobe?» o «¿Cómo se construye un muro de tapial?» solo se respondían en turismo; en técnico no había evidencia de S-024/S-025. Las fuentes declaraban `assistantScopes: ["tourist","technical"]`, lo que ocultaba la incoherencia.
+- **Causa confirmada:** `scopeRules('technical')` fijaba `includeContext: false` y `loadIndex` solo aceptaba `usagePolicy: final`; S-024/S-025 son `context` C. Además, el turista no tenía una puerta que separara la pregunta técnica de la ficha turística.
+- **Solución aplicada (2026-12-07):** el alcance técnico acepta `context` C y mantiene el filtro `assistantScopes: technical`; se activa `RAG_TECHNICAL_ENABLED=true`; el turista deriva tapia/adobe/bahareque con `TECHNICAL_SCOPE`; Telegram y MCP revalidan `assistant.inspection` y `mustChangePassword`.
+- **Verificación:** `npm run test:backend` → 278/278; `rag-golden-v7.json` → 62/62, `unmetTargets` vacío, p95 69 ms; E2E con corpus activo → casos de guía B/E/C/F y 25 lugares aprobados; la corrida completa quedó 58+1+1 por un timeout intermitente de `content.spec.ts`, que pasó aislado; API en vivo `technical.enabled=true` y `technical.available=true`.
+- **Prevención:** el caso técnico de `assistant.test.js` usa S-024/S-025 como `context` C con `assistantScopes: technical`; el golden v7 incluye seis casos técnicos y dos de derivación turística.
+
+## El turista respondía con S-025 cuando la pregunta técnica no coincidía con el patrón
+
+- **Síntoma:** «¿Cómo se prepara la mezcla de barro para construir en Coro?» devolvía en turismo la definición de adobe de S-025. «¿Qué es el adobe?» sí se derivaba, pero la frontera dependía de la frase exacta.
+- **Causa confirmada:** los fragmentos de S-024/S-025 declaraban `assistantScopes: ["tourist","technical"]`; `loadIndex('tourist')` los cargaba y el desvío se decidía con `TECHNICAL_TOPIC_PATTERN` antes de recuperar. Un término técnico no listado («mezcla de barro») pasaba la puerta.
+- **Solución aplicada (2026-12-07):** los manifiestos S-024/S-025 quedan solo `technical`; `rag:sync-scopes` actualizó los 22 fragmentos activos de la base local y registró dos eventos `source.scopes.updated`; el patrón turístico se amplió a `tapial`, `muro de tapial`, `mezcla de barro` y `preparar la mezcla`.
+- **Verificación:** `npm run test:backend` 287/287; `rag-golden-v8.json` 73/73; sonda en vivo: «¿Qué es el adobe?» y «¿Cómo se construye un muro de tapial?» → `TECHNICAL_SCOPE`; «mezcla de barro» ya no cita S-025; `SourceChunk` de S-024/S-025 en la base local solo `technical`.
+- **Prevención:** `test/assistant.test.js` incluye la frontera con S-024 técnico y la derivación de «muro de tapial»/«mezcla de barro»; `test/technicalAnswerability.test.js` cubre los aspectos técnicos.
+
+## Una pregunta técnica con dos aspectos se abstenía aunque el corpus tuviera ambos datos
+
+- **Síntoma:** «¿Qué es el adobe y su tiempo de curado?» devolvía abstención con el mensaje técnico, aunque S-024 contiene la definición y el curado.
+- **Causa confirmada:** el vector de la pregunta completa diluía la similitud; la definición quedaba en 0,215 y el umbral global la rechazaba. El curado entraba, pero el filtro de sujeto/definición no encontraba el término y se abstenía.
+- **Solución aplicada (2026-12-07):** aceptación por cobertura de aspecto con umbral 0,2, filtro de sujeto que también consulta las preguntas curadas del fragmento, y recuperación por aspecto. La cobertura sigue exigiendo el dato y el aviso parcial declara lo que falta.
+- **Verificación:** `rag-golden-v8.json` caso `v8-tech-17` → `answer`, `coveredAspects: [definition, curing]`, «30 días» y «ladrillo»; sonda real contra el corpus eval con la misma respuesta; 287/287 backend.
+- **Prevención:** el golden v8 incluye el caso multiaspecto y `test/technicalAnswerability.test.js` cubre cobertura/parcial.
+
+## Regenerar el QR invalidaba el código impreso que ya estaba colocado
+
+- **Síntoma:** después de generar un QR e imprimirlo, volver a pulsar «Generar» en la ficha del
+  POI producía un token nuevo. El QR pegado en el lugar respondía `INVALID_CHECK_IN_TOKEN` y
+  los visitantes nuevos no podían hacer check-in.
+- **Causa confirmada:** `rotateLocationCheckInToken` generaba un token aleatorio, reemplazaba
+  `Location.checkInTokenHash` e incrementaba `checkInTokenVersion` en cada llamada. El token
+  en claro solo se devolvía una vez y no existía forma de recuperarlo ni de reimprimir el mismo
+  QR.
+- **Solución aplicada (2026-12-08):** token estable con HMAC-SHA256 de `locationId`, versión y
+  `CHECKIN_QR_SECRET`; `POST /api/admin/locations/:id/qr` genera o reimprime de forma
+  idempotente; `POST .../qr/rotate` queda como invalidación explícita. El hash se conserva para
+  aceptar los QR legados. La primera emisión audita `location.qr.generated`; las reimpresiones
+  no escriben auditoría.
+- **Verificación:** `npm run test:backend` 288/288; prueba «reimprimir el QR no invalida la
+  copia que ya está colocada»; E2E `coro-aventura.spec.ts` 10/10.
+- **Prevención:** `test/adventures.test.js` cubre reimpresión idempotente e invalidación
+  explícita; el script `qr:generate` solo invalida con `--force`.

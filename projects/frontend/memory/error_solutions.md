@@ -55,3 +55,20 @@ Cada entrada local tiene una línea en el índice global. No dupliques el texto 
 - **Verificación:** `npm run build` correcto y `npm run test -- --watch=false` → 142/142.
 - **Prevención:** el build de Angular resuelve todos los imports; las páginas nuevas anidadas
   deben contar los niveles desde `src/app/`.
+
+## El escáner QR quedaba inutilizable sin `BarcodeDetector`
+
+- **Síntoma:** en Edge/Chrome de Windows, Firefox y Safari el botón «Abrir cámara y escanear»
+  aparecía deshabilitado. Solo quedaba la entrada manual por JSON, que no es usable para un
+  turista. Además, el token escaneado se perdía a los 15 minutos aunque el QR siguiera vigente.
+- **Causa confirmada:** `CheckinEscanerComponent` deshabilitaba la cámara si
+  `window.BarcodeDetector` no existía; la API solo está soportada en macOS, ChromeOS y Android.
+  `CheckInSessionService` aplicaba un TTL de 15 minutos en memoria.
+- **Solución aplicada (2026-12-08):** decodificación con `jsQR` sobre canvas para cámara y foto;
+  se añadió «Subir foto del QR»; se eliminó el TTL del servicio de sesión; se añadió el acceso
+  «Escanear QR» al menú y al mapa; la ficha admin reimprime sin invalidar.
+- **Verificación:** `npm run test -- --watch=false` 143/143; `npm run build` correcto; E2E
+  `coro-aventura.spec.ts` 10/10, incluida la subida de un PNG generado por el backend y la
+  reimpresión del QR.
+- **Prevención:** el E2E sube una foto real del QR y el unitario de sesión ya no depende de
+  caducidad; la cámara exige HTTPS fuera de localhost y se muestra un mensaje explícito.

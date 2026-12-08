@@ -149,14 +149,17 @@ descargar evidencia, tampoco la suya; solo recibe la confirmación de la carga. 
 
 ### 4.6 RAG
 
-El RAG turístico está implementado con embeddings locales, citas y abstención; el asistente
-técnico está implementado pero cerrado hasta aprobar su corpus. El detalle está en
-[`RAG.md`](./RAG.md).
+El RAG turístico y el técnico están implementados con embeddings locales, citas y abstención.
+El técnico se abre solo para `admin`, `historian` e `inspector` con `assistant.inspection` y
+`RAG_TECHNICAL_ENABLED=true`. El detalle está en [`RAG.md`](./RAG.md).
 
 - El asistente no tiene herramientas de escritura, cierre, asignación ni publicación.
 - Sin generación libre: composición extractiva con citas breves. Las fuentes de citas breves limitan el fragmento a 25 palabras; los fragmentos de texto completo se recortan a 60 palabras como máximo al citar.
-- Citas construidas desde fragmentos recuperados; si no hay evidencia, abstención total.
-- Los documentos son datos: el corpus se cura y no hay generación libre que ejecute órdenes embebidas. Una orden incrustada solo podría aparecer citada si el fragmento se recupera; la evaluación adversaria sigue pendiente.
+- Citas construidas desde fragmentos recuperados; si no hay evidencia pertinente, abstención. Una pregunta sin señales de Coro, Falcón o su patrimonio se declara fuera de alcance y no cita fuentes.
+- La evidencia debe nombrar la entidad o el sujeto técnico preguntado y cubrir el aspecto solicitado; si solo cubre una parte, la respuesta es parcial y declara el límite.
+- Tapia, adobe, bahareque y albañilería de tierra se derivan al asistente técnico. S-024 y S-025 están etiquetadas **solo** `technical`: el turista no las recupera aunque la pregunta evada el patrón de derivación.
+- El asistente técnico exige que la evidencia nombre el sujeto (por ejemplo, «pañete» no se responde con la definición del adobe) y no sustituye un costo no documentado con mantenimiento.
+- Los documentos son datos: el corpus se cura y no hay generación libre que ejecute órdenes embebidas. Una orden incrustada solo podría aparecer citada si el fragmento se recupera. Las instrucciones que intentan cambiar las reglas del asistente se rechazan con `refuse` y sin citas; la evaluación adversaria ampliada sigue pendiente.
 - Allowlist de fuentes; sin búsqueda externa ni scraping en v1.
 - Sin envío de datos a terceros.
 - Cuota, caché, límite de latencia y registro estructurado de consultas sin contenido; coste externo 0.
@@ -170,7 +173,9 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 - El bot de Telegram es un proceso separado (`bin/telegramBot.js`); no se ejecuta
   dentro de OpenCode ni de la SPA.
 - El servidor MCP usa stdio como proceso hijo: no abre puertos ni acepta conexiones de
-  red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio.
+  red. El único secreto del bot es `TELEGRAM_BOT_TOKEN`, fuera del repositorio. En este
+  equipo el bot se inicia al iniciar sesión con la tarea `FalconSync Telegram`; el
+  arranque automático no expone el MCP, que sigue siendo stdio.
 - Los flujos con datos personales (guía, reportes, vínculo, desvinculación y ubicación)
   exigen chat privado. `/rutas` y `/privacidad` son de lectura pública. El historial mínimo
   de Chivito se conserva por chat durante 24 horas desde la última interacción para atender
@@ -211,7 +216,7 @@ técnico está implementado pero cerrado hasta aprobar su corpus. El detalle est
 | Logs estructurados y `correlationId` | Parcial: la API asigna `X-Request-Id`, emite logs JSON por petición, persiste `AssistantQueryLog` sin contenido y registra eventos de 429/origen rechazado | Añadir alertas y persistencia de eventos de seguridad. |
 | Sin dominio de evidencia | Resuelto parcialmente: backend privado y auditado con 2/2 pruebas | Falta antimalware, cuarentena operativa, purga por retención y bloqueo legal; producción bloquea cargas. |
 | Socket.IO | Resuelto para notificaciones de reportes | Ticket de un solo uso, salas server-side, persistencia y correo best-effort cubiertos por `test/realtime.test.js`; falta prueba de carga y sala por inspección. |
-| RAG técnico cerrado | Confirmada | El RAG turístico está implementado; el técnico espera corpus aprobado. Ver [`RAG.md`](./RAG.md). |
+| RAG técnico | Resuelto para roles autorizados | `assistant.inspection` + `mustChangePassword` en web, Telegram y MCP; corpus S-002/S-024/S-025 con aspectos técnicos, parcial y abstención; S-024/S-025 solo `technical` y sincronización auditada con `rag:sync-scopes`. Falta ampliar el corpus técnico y la evaluación adversaria. Ver [`RAG.md`](./RAG.md). |
 | CSP de la SPA | Resuelto parcialmente | CSP base en `src/index.html`, verificado con el build de producción y un navegador real sin violaciones. Falta aplicar `frame-ancestors` y `X-Frame-Options` en las cabeceras del hosting. |
 | Visor 360 y contenido | Resuelto el visor: renderer propio, fallback, API pública/admin, aislamiento de inspección y curaduría exclusiva de admin; 23 escenas publicadas | Falta revisión de derechos de personas, accesibilidad manual y medición de rendimiento. |
 | Mesa editorial | Implementada: propuestas con snapshot, revisión por pares, `If-Match`, `CONTENT_STALE` y transacción de aprobación | Falta rebase automático de propuestas obsoletas y prueba de concurrencia con dos revisores. |

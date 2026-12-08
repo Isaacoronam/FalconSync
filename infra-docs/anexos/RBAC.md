@@ -306,7 +306,7 @@ Reglas adicionales:
 | Reportes histórico-documentales | Implementado | `HistoricalReport`, `/api/historical-reports`, `/contenido/reportes`; `test/historicalReports.test.js` y E2E `historical-reports.spec.ts` |
 | Resolución de reportes por propuesta | Implementado | `ContentProposal.historicalReportId`; `resolveHistoricalReportForProposal` en la transacción de aprobación |
 | Edición técnica versionada de activos | Implementado | `HeritageAsset.version`, `HeritageAssetVersion`, `/api/heritage-assets/:id` y `/admin/activos`; `test/heritageAssets.test.js` y E2E `admin-assets.spec.ts` |
-| `assistant.inspection` para admin | Implementado | El admin puede consultar el asistente técnico; el corpus sigue cerrado hasta aprobación |
+| `assistant.inspection` para admin | Implementado | El admin puede consultar Chivito técnico; el corpus actual es S-002/S-024/S-025 y se abstiene fuera de esos temas |
 | `break_glass.inspection` | No concedida | Denegada hasta implementar motivo, aprobador, vigencia y auditoría |
 
 Antes de desplegar, `npm run verify:roles` debe confirmar que no hay cuentas con valores

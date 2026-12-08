@@ -64,7 +64,7 @@ El modelo `Location` incorpora:
 | `images` | Rutas públicas de imágenes, hasta 8. |
 | `imageCredits` | Autor, licencia, enlace de licencia y origen de cada imagen. |
 | `checkInRadiusMeters` | Radio de check-in del POI, entre 10 y 500 m; por defecto 50. |
-| `checkInTokenVersion`, `checkInTokenRotatedAt` | Estado de rotación del QR; el hash no se serializa. |
+| `checkInTokenVersion`, `checkInTokenRotatedAt` | Versión estable del QR y fecha de la última emisión o invalidación; el hash no se serializa. |
 
 La lista y el detalle normal públicos solo devuelven POI con `status=published`,
 `deletedAt=null`, `isProvisional!=true` e `isCatalogVisible!=false`. La lista permite

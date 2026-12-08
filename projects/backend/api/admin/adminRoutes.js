@@ -16,6 +16,7 @@ import {
   createAdminLocation,
   deleteAdminLocation,
   deleteAdminLocationImage,
+  generateLocationCheckInQr,
   getAdminLocation,
   listAdminLocations,
   listAuditLog,
@@ -57,6 +58,7 @@ router.post(
   uploadAdminLocationImage,
 );
 router.delete('/locations/:id/images', deleteAdminLocationImage);
+router.post('/locations/:id/qr', generateLocationCheckInQr);
 router.post('/locations/:id/qr/rotate', rotateLocationCheckInToken);
 
 router.get('/adventures', listAdminAdventures);

@@ -29,6 +29,11 @@ el índice oficial; las entradas globales se conservan completas debajo.
 | 2026-12-06 | Backend | La base de desarrollo perdió los 360 y las coordenadas al cambiar el `dbpath` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-12-06 | Backend | La API parecía caerse al apagar MongoDB | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 | 2026-12-06 | Backend | `node --watch` reiniciaba la API al cargar Chivito y dejaba el puerto ocupado | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-06 | Backend | El login devolvía 403 por abrir la SPA en `127.0.0.1:4200` | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-07 | Backend | La guía respondía con fragmentos tangenciales a preguntas de personas y propiedad | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-07 | Backend | S-024/S-025 declaradas técnicas pero excluidas del alcance técnico | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-07 | Backend | El turista citaba S-025 cuando la pregunta técnica no coincidía con el patrón | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
+| 2026-12-07 | Backend | Una pregunta técnica multiaspecto se abstenía por dilución del vector | [projects/backend/memory/error_solutions.md](../projects/backend/memory/error_solutions.md) |
 
 ## Errores globales
 
@@ -63,3 +68,26 @@ el índice oficial; las entradas globales se conservan completas debajo.
 - **Solución aplicada (2026-11-25):** entrecomillar la descripción completa.
 - **Verificación:** `yaml.parse` cargó 47 rutas y 68 esquemas, con `/channels/telegram` y
   `/channels/telegram/link-code` presentes.
+
+## Regenerar el QR invalidaba el código impreso que ya estaba colocado
+
+- **Síntoma:** volver a generar el QR de un POI producía un token nuevo y el QR pegado en el
+  lugar respondía `INVALID_CHECK_IN_TOKEN`; los visitantes nuevos no podían hacer check-in.
+- **Causa confirmada:** cada llamada a `/qr/rotate` reemplazaba el hash y el token en claro
+  solo se devolvía una vez; no existía reimpresión idempotente.
+- **Solución aplicada (2026-12-08):** token estable HMAC-SHA256 por lugar y versión;
+  `POST /api/admin/locations/:id/qr` reimprime sin invalidar y `/qr/rotate` queda como
+  invalidación explícita. Los tokens legados se aceptan por su hash.
+- **Verificación:** backend 288/288; E2E `coro-aventura.spec.ts` 10/10.
+- **Detalle:** [`projects/backend/memory/error_solutions.md`](../projects/backend/memory/error_solutions.md).
+
+## El escáner QR quedaba inutilizable sin `BarcodeDetector`
+
+- **Síntoma:** en Edge/Windows, Firefox y Safari el botón de cámara se deshabilitaba; la entrada
+  manual por JSON no era un respaldo usable y el token se perdía a los 15 minutos.
+- **Causa confirmada:** el componente exigía `window.BarcodeDetector` y el servicio de sesión
+  aplicaba un TTL artificial.
+- **Solución aplicada (2026-12-08):** `jsQR` para cámara y foto, sin TTL, con acceso desde el
+  menú y el mapa.
+- **Verificación:** frontend 143/143; build correcto; E2E 10/10 con foto del QR.
+- **Detalle:** [`projects/frontend/memory/error_solutions.md`](../projects/frontend/memory/error_solutions.md).

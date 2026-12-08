@@ -193,3 +193,46 @@ enlaza. La identidad completa y el protocolo están en [`MEMORY.md`](../MEMORY.m
 - Chivito respondió con citas en 16,7 s y la API siguió en el mismo proceso; el mapa y los POI responden 200 a través de la SPA.
 - El servicio de Windows `MongoDB` de `27017` quedó **detenido y en inicio manual**; sus datos se conservan y FalconSync sigue en `27018`.
 - Verificación: 26 POI, 23 panoramas, 10 activos, 21 fuentes, 594 fragmentos, `tourist.available=true` y API `health=200`.
+## 2026-12-07 — MongoDB local como servicio invisible
+
+- La instancia de `27018` pasó de un acceso directo con consola a un servicio de Windows `FalconSyncMongoDB` (Automático, `LocalSystem`), sin ventana y con arranque previo al inicio de sesión.
+- Respaldo previo: `mongodump` y copia del `dbPath` en `%LOCALAPPDATA%\FalconSync\backups\2026-12-07-pre-servicio\`; el acceso directo anterior quedó respaldado y fuera de Inicio.
+- Verificación: `FalconSyncMongoDB` Running/Automatic, `mongod` en sesión 0, replica set `PRIMARY`, `/api/health` 200, `/api/locations` 200, `/api/panoramas` 200 y `tourist.available=true`.
+- Pendiente/riesgo: iniciar o detener el servicio requiere elevación; el servicio `MongoDB` de `27017` sigue detenido y manual.
+## 2026-12-07 — Bot de Telegram con arranque automático
+
+- El bot de Telegram quedó activo en polling y se registró la tarea `FalconSync Telegram` para iniciarlo al iniciar sesión de forma oculta; el MCP se lanza como proceso hijo cuando se usa una herramienta.
+- El lanzador local `%LOCALAPPDATA%\FalconSync\start-telegram.vbs` evita duplicados y escribe en `projects/backend/logs/telegram-out.log` y `telegram-error.log`; la tarea reintenta hasta tres veces cada minuto.
+- Verificación: una ejecución manual con el bot activo no duplicó la instancia (resultado 0); tras detener el bot, la tarea lo relanzó en estado `Running`, con `Bot @Falconsync_bot en modo polling`.
+- Pendiente/riesgo: el arranque es al iniciar sesión, no antes; PM2 sigue siendo la vía de producción y no está instalado en este equipo.
+## 2026-12-07 — Guía turística con decisión por entidad y respuesta parcial transparente
+
+- La guía dejó de responder por similitud: ahora resuelve entidades y alias, exige que la evidencia nombre lo preguntado, cubre aspectos y decide entre respuesta, parcial, aclaración, abstención o negativa.
+- Casos corregidos: «¿Qué es un pato?» ya no responde con el bahareque; «¿Quién fue Juan de Ampíes?» responde parcialmente que fundó Coro en 1527 y declara que no tiene su biografía; «¿Quién fue Juan Crisóstomo Falcón?» se limita a su papel en la Guerra Federal; «¿A quién le pertenecía la Casa de los Arcaya?» responde con la familia Arcaya desde el siglo XIX; «Casa de los Arcaya» es alias de «Casa Balcón de los Arcaya».
+- Evaluación v6: 46/46 casos, `decisionAccuracy=1`, `requiredFactRecall=1`, `falseAnswerRate=0`, `outOfScopeCitationRate=0`, `citationValidity=1`, p95 82 ms.
+- Verificación: `npm run test:backend` 274/274; prueba nueva `test/answerability.test.js`; golden `corpus/evaluation/rag-golden-v6.json` e informe `rag-golden-v6-report.json`; E2E con corpus activo 59 aprobadas + 1 omitida por diseño, 0 fallos.
+- Pendiente/riesgo: biografías completas de Ampíes, Falcón y Cruxent, propiedad original y autoría de Casa Balcón siguen sin fuente B; la pregunta por los criterios UNESCO devuelve el año de inscripción y requiere una mejora de citas por aspecto.
+## 2026-12-07 — Small talk venezolano y Chivito técnico activo
+
+- Chivito reconoce «qlq», «epale», «quihubo», «hablame», «todo bien», identidad («¿qué eres?», «¿quién eres?», «¿cuál es tu función?») y «¿cómo estás?»; responde con su presentación y tres sugerencias. Si le preguntan si es humano, aclara que es un guía virtual.
+- Tapia, adobe, bahareque y albañilería de tierra se derivan al asistente técnico con `TECHNICAL_SCOPE`, sin citas. El turista ya no recibe las fichas de S-024/S-025.
+- Chivito técnico quedó activo para admin, historiador e inspector: `RAG_TECHNICAL_ENABLED=true`, alcance `final` A/B/C + `context` C, y revalidación de `assistant.inspection` y `mustChangePassword` en web, Telegram y MCP.
+- Evaluación v7: 62/62 casos, `decisionAccuracy=1`, `requiredFactRecall=1`, `falseAnswerRate=0`, `outOfScopeCitationRate=0`, `citationValidity=1`, p95 69 ms.
+- Verificación: `npm run test:backend` 278/278; frontend 142/142; build correcto; golden `corpus/evaluation/rag-golden-v7.json` e informe `rag-golden-v7-report.json`.
+- E2E: los casos de guía B/E/C/F y los 25 lugares pasaron; la corrida completa quedó 58 aprobadas + 1 omitida + 1 timeout intermitente de `content.spec.ts`, que pasó aislado en 14,7 s.
+- Pendiente/riesgo: el corpus técnico es S-002 + S-024/S-025 y se abstiene en diagnóstico estructural; ampliarlo exige fuentes y revisión del historiador.
+## 2026-12-07 — Chivito técnico con pipeline propio, parciales y corpus aislado
+
+- Chivito técnico dejó de ser una bandera del motor turístico: `technicalAssistantService.js` evalúa aspectos técnicos, recupera por aspecto, exige sujeto en la evidencia y decide entre respuesta, parcial y abstención. `technicalAnswerability.js` define 13 aspectos y sus reglas.
+- S-024/S-025 quedaron **solo** `technical`; `rag:sync-scopes` actualizó los 22 fragmentos activos de la base local con auditoría. El turista ya no recupera contenido técnico aunque la pregunta evada el patrón de derivación.
+- Casos nuevos: «¿Qué es un pañete?» se abstiene; «¿Qué es el adobe y su tiempo de curado?» responde ambas partes; «¿Cuánto cuesta restaurar una tapia?» se abstiene; «¿Qué diferencia hay entre el adobe y el bahareque?» compone ambas definiciones.
+- Evaluación v8: 76/76, `decisionAccuracy=1`, `requiredFactRecall=1`, `abstentionAccuracy=1`, `falseAnswerRate=0`, p95 74 ms. v7 sigue 62/62.
+- Verificación: backend 287/287, frontend 142/142, build correcto, E2E focalizado `chatbot-guia` 7 aprobadas + 1 omitida por diseño, API en vivo reiniciada con `technical.available=true`.
+- Pendiente/riesgo: el corpus técnico sigue limitado a S-002/S-024/S-025; no hay fuentes B autorizadas para ampliar ni para diagnóstico estructural. La ingesta oficial de S-024/S-025 requiere un historiador como verificador de derechos; el verificador actual es inspector, por eso se usó la sincronización de alcances auditada.
+
+## 2026-12-08 — QR estable, reimpresión segura y escáner universal
+
+- El QR de check-in dejó de ser un token aleatorio que se invalidaba al regenerar: ahora se calcula con HMAC-SHA256 por lugar y versión. `POST /api/admin/locations/:id/qr` genera o reimprime sin invalidar; solo `/qr/rotate` cambia el QR previa confirmación. Los tokens legados se siguen aceptando por hash.
+- El escáner dejó de depender de `BarcodeDetector`: usa `jsQR` para cámara y foto, y la sesión de check-in ya no tiene TTL de 15 minutos. Se añadió «Escanear QR» al menú, al mapa y a la navegación móvil; la ficha admin imprime solo el QR y permite descargarlo o invalidarlo.
+- Verificación: backend 288/288; frontend 143/143; build correcto; E2E `coro-aventura.spec.ts` 10/10, incluida la reimpresión y la subida de una foto PNG del QR.
+- Detalle: [`ADR-016`](../infra-docs/ADR/ADR-016-qr-checkin-estable.md), [`AVENTURAS.md`](../infra-docs/anexos/AVENTURAS.md), [`projects/backend/memory/architecture_decisions.md`](../projects/backend/memory/architecture_decisions.md) y [`projects/frontend/memory/architecture_decisions.md`](../projects/frontend/memory/architecture_decisions.md).

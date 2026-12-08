@@ -957,3 +957,35 @@ a {
 .auth-card__footer p + p {
   margin-top: 0.45rem;
 }
+
+@media print {
+  body.qr-print .site-header-shell,
+  body.qr-print app-site-header,
+  body.qr-print app-legal-banner,
+  body.qr-print .site-footer,
+  body.qr-print .admin-sidebar,
+  body.qr-print .admin-nav,
+  body.qr-print .admin-sidebar__footer,
+  body.qr-print .skip-link {
+    display: none !important;
+  }
+
+  body.qr-print .app-shell,
+  body.qr-print .admin-shell {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.qr-print .site-main,
+  body.qr-print .admin-content {
+    display: block !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.qr-print .qr-resultado {
+    page-break-inside: avoid;
+  }
+}

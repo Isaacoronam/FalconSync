@@ -35,6 +35,7 @@
     "rag:generate-poi": "node scripts/generatePoiResearchCorpus.js",
     "rag:apply-poi": "node scripts/applyPoiResearchCorpus.js",
     "rag:evaluate": "node scripts/evaluateRagCorpus.js",
+    "rag:sync-scopes": "node scripts/syncRagScopes.js",
     "mcp:start": "node bin/mcpServer.js",
     "telegram:start": "node bin/telegramBot.js",
     "telegram:webhook:set": "node scripts/telegramWebhook.js set",

@@ -11,7 +11,7 @@ import Location, {
 } from '../../databases/models/Location.js';
 import { recordAudit } from '../../microservices/auditService.js';
 import {
-  createCheckInToken,
+  createStableCheckInToken,
   hashCheckInToken,
 } from '../../microservices/checkInTokenService.js';
 import { QR_FORMATS, renderCheckInQr } from '../../microservices/qrService.js';
@@ -931,10 +931,21 @@ export async function deleteAdminLocationImage(request, response) {
   response.json({ data: location });
 }
 
-export async function rotateLocationCheckInToken(request, response) {
-  const location = await findLocationOrFail(request.params.id);
-  ensureEditable(location);
+async function findLocationWithCheckInTokenOrFail(id) {
+  const location = await Location.findById(id).select('+checkInTokenHash');
 
+  if (!location) {
+    throw new HttpError(
+      404,
+      'LOCATION_NOT_FOUND',
+      'No se encontró el punto de interés',
+    );
+  }
+
+  return location;
+}
+
+function readQrFormat(request) {
   const format =
     typeof request.query.format === 'string'
       ? request.query.format.toLowerCase()
@@ -948,32 +959,14 @@ export async function rotateLocationCheckInToken(request, response) {
     );
   }
 
-  const token = createCheckInToken();
-  const rotatedAt = new Date();
+  return format;
+}
 
-  location.checkInTokenHash = hashCheckInToken(token);
-  location.checkInTokenVersion = (location.checkInTokenVersion ?? 0) + 1;
-  location.checkInTokenRotatedAt = rotatedAt;
-  location.updatedBy = request.user._id;
-  await location.save();
-
+async function sendCheckInQrResponse(location, token, format, response) {
   const qr = await renderCheckInQr({
     locationId: location._id,
     token,
     format,
-  });
-
-  await recordAudit({
-    request,
-    action: 'location.qr.rotated',
-    entityType: 'Location',
-    entityId: location._id,
-    summary: `Rotó el QR de check-in del POI «${location.title}»`,
-    metadata: {
-      slug: location.slug,
-      tokenVersion: location.checkInTokenVersion,
-      format,
-    },
   });
 
   response.set('Cache-Control', 'no-store');
@@ -982,11 +975,114 @@ export async function rotateLocationCheckInToken(request, response) {
       location: location.toJSON(),
       token,
       tokenVersion: location.checkInTokenVersion,
-      rotatedAt,
+      rotatedAt: location.checkInTokenRotatedAt,
       format,
+      stable: true,
       qrDataUrl: qr.dataUrl,
     },
   });
+}
+
+/**
+ * Genera el QR estable o lo reimprime. Es idempotente: si el lugar ya tiene
+ * una versión vigente, devuelve exactamente el mismo QR y no invalida las
+ * copias que ya están colocadas.
+ */
+export async function generateLocationCheckInQr(request, response) {
+  const location = await findLocationWithCheckInTokenOrFail(request.params.id);
+  ensureEditable(location);
+
+  const format = readQrFormat(request);
+  const currentVersion = location.checkInTokenVersion ?? 0;
+  const wasConfigured = Boolean(location.checkInTokenHash) || currentVersion > 0;
+
+  if (currentVersion < 1) {
+    location.checkInTokenVersion = 1;
+    if (!location.checkInTokenHash) {
+      location.checkInTokenHash = hashCheckInToken(
+        createStableCheckInToken({
+          locationId: location._id,
+          version: 1,
+        }),
+      );
+    }
+    location.checkInTokenRotatedAt = new Date();
+    location.updatedBy = request.user._id;
+    await location.save();
+  } else if (!location.checkInTokenHash) {
+    location.checkInTokenHash = hashCheckInToken(
+      createStableCheckInToken({
+        locationId: location._id,
+        version: currentVersion,
+      }),
+    );
+    location.checkInTokenRotatedAt =
+      location.checkInTokenRotatedAt ?? new Date();
+    location.updatedBy = request.user._id;
+    await location.save();
+  }
+
+  if (!wasConfigured) {
+    await recordAudit({
+      request,
+      action: 'location.qr.generated',
+      entityType: 'Location',
+      entityId: location._id,
+      summary: `Generó el QR de check-in del POI «${location.title}»`,
+      metadata: {
+        slug: location.slug,
+        tokenVersion: location.checkInTokenVersion,
+        format,
+        stable: true,
+      },
+    });
+  }
+
+  const token = createStableCheckInToken({
+    locationId: location._id,
+    version: location.checkInTokenVersion,
+  });
+
+  return sendCheckInQrResponse(location, token, format, response);
+}
+
+/**
+ * Invalida el QR vigente y genera la siguiente versión. Solo esta acción
+ * rompe las copias impresas; reimprimir no lo hace.
+ */
+export async function rotateLocationCheckInToken(request, response) {
+  const location = await findLocationWithCheckInTokenOrFail(request.params.id);
+  ensureEditable(location);
+
+  const format = readQrFormat(request);
+  const currentVersion = location.checkInTokenVersion ?? 0;
+  const nextVersion = currentVersion < 1 ? 1 : currentVersion + 1;
+  const token = createStableCheckInToken({
+    locationId: location._id,
+    version: nextVersion,
+  });
+
+  location.checkInTokenVersion = nextVersion;
+  location.checkInTokenHash = hashCheckInToken(token);
+  location.checkInTokenRotatedAt = new Date();
+  location.updatedBy = request.user._id;
+  await location.save();
+
+  await recordAudit({
+    request,
+    action: 'location.qr.rotated',
+    entityType: 'Location',
+    entityId: location._id,
+    summary: `Invalidó y regeneró el QR de check-in del POI «${location.title}»`,
+    metadata: {
+      slug: location.slug,
+      tokenVersion: location.checkInTokenVersion,
+      format,
+      stable: true,
+    },
+  });
+
+  return sendCheckInQrResponse(location, token, format, response);
 }
 
 export async function listAuditLog(request, response) {

@@ -1395,10 +1395,11 @@ paths:
       tags: [Assistant]
       summary: Consultar el asistente técnico
       description: |
-        Solo inspector o historiador con `assistant.inspection`. Usa fuentes técnicas A/B/C;
-        no consulta datos de activos o inspecciones ni usa redes sociales. Persiste la
-        conversación por 90 días. Permanece deshabilitado hasta que exista corpus y evaluación
-        técnica aprobados.
+        Solo admin, historiador o inspector con `assistant.inspection`. Usa fuentes técnicas
+        A/B/C con `assistantScopes: technical`; no consulta datos de activos o inspecciones ni
+        usa redes sociales. Evalúa aspectos técnicos, responde de forma parcial o se abstiene
+        cuando el aspecto no está documentado. Persiste la conversación por 90 días. Permanece
+        deshabilitado hasta que exista corpus y evaluación técnica aprobados.
       operationId: queryInspectionAssistant
       x-falconsync-status: implemented
       requestBody:
@@ -4090,7 +4091,32 @@ components:
       properties:
         answerType:
           type: string
-          enum: [extractive, structured, contextual, mixed, clarification, greeting, abstention, sources, source_clarification]
+          enum: [extractive, structured, contextual, mixed, partial, clarification, greeting, identity, smalltalk, abstention, sources, source_clarification]
+        decision:
+          type: string
+          nullable: true
+          description: >
+            Decisión de la capa de respuesta. `partial` indica que se responde una parte
+            verificada y se declara el aspecto faltante; `refuse` indica una negativa de
+            seguridad.
+          enum:
+            - answer
+            - partial
+            - clarify
+            - abstain_no_evidence
+            - abstain_out_of_scope
+            - abstain_current_status
+            - refuse
+        coveredAspects:
+          type: array
+          description: Aspectos que la evidencia sí cubre en una respuesta parcial.
+          items:
+            type: string
+        missingAspects:
+          type: array
+          description: Aspectos que la respuesta declara como no documentados.
+          items:
+            type: string
         answer:
           type: string
           description: Respuesta respaldada, aclaración de fuentes, bienvenida o mensaje de abstención.
@@ -4105,6 +4131,9 @@ components:
             - OUT_OF_SCOPE
             - NO_CURRENT_STATUS
             - AMBIGUOUS_POI
+            - NEEDS_CONTEXT
+            - ADVERSARIAL
+            - TECHNICAL_SCOPE
         suggestions:
           type: array
           description: Tres preguntas que el asistente sí puede responder; vacío cuando la respuesta no es una abstención.

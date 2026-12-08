@@ -134,3 +134,31 @@ Chivito es la identidad del guía turístico; el apoyo técnico conserva su nomb
   [`heritage-asset-api.service.ts`](../src/app/services/heritage-asset-api.service.ts),
   [`app.routes.ts`](../src/app/app.routes.ts),
   [`ADR-015`](../../infra-docs/ADR/ADR-015-edicion-tecnica-activos.md).
+
+## 2026-12-08 — Escáner QR con jsQR, foto y token sin TTL
+
+- **Contexto:** el escáner solo funcionaba si el navegador exponía `BarcodeDetector`
+  (macOS, ChromeOS y Android). En Edge/Chrome de Windows, Firefox y Safari el botón de cámara
+  quedaba deshabilitado y la entrada manual por JSON no era un respaldo usable. Además,
+  `CheckInSessionService` descartaba el token a los 15 minutos aunque el QR siguiera vigente.
+- **Decisión:** usar `jsQR` sobre un canvas para la cámara y para una foto subida por el
+  usuario; mantener la entrada manual como opción avanzada. Eliminar el TTL del servicio de
+  sesión: el token vive en memoria hasta consumirse o limpiarse. Añadir «Escanear QR» al menú
+  superior/móvil y un CTA en el mapa. La ficha admin del QR permite reimprimir sin invalidar y
+  exige confirmación para invalidar. El QR conserva el payload JSON para no atarlo al dominio.
+- **Alternativas:** cambiar el QR a una URL y usar la cámara nativa (descartada mientras el
+  subdominio definitivo esté pendiente: ataría el QR impreso al dominio); depender de una
+  librería que gestione la cámara completa (descartada: `jsQR` reutiliza el manejo de cámara
+  existente y pesa menos); mantener la entrada manual como único respaldo (descartada: no es
+  usable para un turista).
+- **Consecuencias:** la cámara y la foto funcionan en los navegadores habituales; la cámara
+  sigue exigiendo HTTPS fuera de localhost. El chunk lazy del escáner incorpora `jsqr`.
+  `check-in-session.service.spec.ts` ya no prueba caducidad. El E2E sube un PNG generado por
+  el backend y verifica que `jsQR` lo decodifica.
+- **Verificación:** frontend 143/143; build correcto; E2E `coro-aventura.spec.ts` 10/10;
+  reimpresión y foto verificadas.
+- **Enlaces:** [`checkin-escaner.component.ts`](../src/app/pages/aventuras/checkin-escaner/checkin-escaner.component.ts),
+  [`check-in-session.service.ts`](../src/app/services/check-in-session.service.ts),
+  [`qr-imprimir.component.ts`](../src/app/pages/admin/aventuras/qr-imprimir/qr-imprimir.component.ts),
+  [`qr-admin-api.service.ts`](../src/app/services/qr-admin-api.service.ts),
+  [`ADR-016`](../../infra-docs/ADR/ADR-016-qr-checkin-estable.md).

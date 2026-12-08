@@ -187,19 +187,37 @@ El turista no conserva historial de reportes ni lee evidencia de terceros. Su ú
 
 - Un check-in se asocia a un POI y a un usuario, con QR y geocerca validados por el servidor.
 - Un usuario no puede registrar dos veces el mismo POI.
+- El QR de un lugar es estable y reimprimible: el mismo lugar y la misma versión producen el
+  mismo código. Reimprimir o descargar no invalida las copias colocadas.
+- Solo una invalidación explícita del administrador cambia el QR e invalida las copias
+  anteriores. No hay caducidad por tiempo.
+- Los QR emitidos antes del esquema estable se siguen aceptando mediante su hash hasta que el
+  lugar se invalide.
 - La foto del check-in es opcional y se almacena como contenido privado.
+- El escáner debe funcionar con cámara o con una foto del QR; la cámara exige HTTPS fuera de
+  localhost.
 
 ## Asistentes RAG (implementados)
 
-- El asistente turístico está activo con un corpus curado, citas verificables y abstención;
-  el asistente técnico está implementado pero cerrado hasta que su corpus sea aprobado.
+- El asistente turístico está activo con un corpus curado, citas verificables y abstención.
+  El asistente técnico está activo para `admin`, `historian` e `inspector` con
+  `assistant.inspection` y `RAG_TECHNICAL_ENABLED=true`; no es accesible para turistas.
 - `historian`, `inspector` y `admin` tienen `assistant.inspection`; el turista y el visitante
-  no. En Telegram, `/tecnico` exige una cuenta vinculada con esa capacidad y `/guia` vuelve
-  al corpus turístico.
+  no. En Telegram, `/tecnico` exige una cuenta vinculada con esa capacidad y sin cambio de
+  contraseña pendiente; `/guia` vuelve al corpus turístico. El MCP revalida la capacidad.
 - RAG v1 es extractivo y sin proveedor externo: responde con citas literales de máximo 25
   palabras o hechos estructurados verificados, o se abstiene.
-- El asistente técnico usa fuentes A/B/C técnicas y no datos de inspección en v1; el turístico
-  usa A–D y E etiquetada, sin búsqueda externa en vivo.
+- La respuesta se decide por entidad y aspecto: si la evidencia cubre solo una parte, se
+  responde de forma parcial y se declara el límite; si la pregunta no es de Coro, Falcón ni su
+  patrimonio, se abstiene sin citar fuentes. Las instrucciones que intentan cambiar las reglas
+  se rechazan.
+- Chivito reconoce saludos venezolanos («qlq», «epale», «quihubo», «hablame»), identidad y
+  «¿cómo estás?»; responde con su presentación y tres sugerencias. Tapia, adobe, bahareque y
+  albañilería de tierra se derivan al asistente técnico.
+- El asistente técnico usa fuentes A/B/C `final` y contexto C con fragmentos
+  `assistantScopes: technical`; S-024/S-025 están etiquetadas solo para el técnico. Evalúa
+  aspectos técnicos, responde parcial o se abstiene cuando el aspecto no está documentado. El
+  turístico usa A–D y E etiquetada, sin búsqueda externa en vivo.
 - La ingesta es por CLI y manifiestos; no hay subida de PDF en v1.
 - Chivito conserva hasta seis preguntas y respuestas turísticas, con sus citas si las hubo,
   por 24 horas desde la última interacción para atender peticiones de fuentes; el asistente

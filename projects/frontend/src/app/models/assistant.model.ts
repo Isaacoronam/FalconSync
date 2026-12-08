@@ -4,13 +4,48 @@ export type AssistantAnswerType =
   | 'structured'
   | 'contextual'
   | 'mixed'
+  | 'partial'
   | 'abstention'
   | 'clarification'
   | 'greeting'
+  | 'identity'
+  | 'smalltalk'
   | 'sources'
   | 'source_clarification';
+export type AssistantDecision =
+  | 'answer'
+  | 'partial'
+  | 'clarify'
+  | 'abstain_no_evidence'
+  | 'abstain_out_of_scope'
+  | 'abstain_current_status'
+  | 'refuse';
+export type AssistantAspect =
+  | 'identity'
+  | 'geography'
+  | 'history'
+  | 'founding'
+  | 'biography'
+  | 'role'
+  | 'ownership'
+  | 'authorship'
+  | 'architecture'
+  | 'collection'
+  | 'visit'
+  | 'current_status'
+  | 'curiosity'
+  | 'event'
+  | 'tradition'
+  | 'relations';
 export type AssistantAbstentionReason =
-  'NO_EVIDENCE' | 'OUT_OF_SCOPE' | 'NO_CURRENT_STATUS' | 'RIGHTS_RESTRICTED' | 'AMBIGUOUS_POI';
+  | 'NO_EVIDENCE'
+  | 'OUT_OF_SCOPE'
+  | 'NO_CURRENT_STATUS'
+  | 'RIGHTS_RESTRICTED'
+  | 'AMBIGUOUS_POI'
+  | 'NEEDS_CONTEXT'
+  | 'ADVERSARIAL'
+  | 'TECHNICAL_SCOPE';
 export type AssistantClaimType =
   | 'historical'
   | 'normative'
@@ -81,9 +116,15 @@ export interface AssistantPoi {
 
 export interface AssistantAnswer {
   answerType: AssistantAnswerType;
+  /** Capa de decisión: responde, responde parcial, aclara o se abstiene. */
+  decision?: AssistantDecision;
   answer: string;
   abstained: boolean;
   abstentionReason: AssistantAbstentionReason | null;
+  /** Aspectos que la evidencia sí cubre en una respuesta parcial. */
+  coveredAspects?: AssistantAspect[];
+  /** Aspectos que la evidencia no cubre y la respuesta declara como límite. */
+  missingAspects?: AssistantAspect[];
   citations: AssistantCitation[];
   sources: AssistantSource[];
   confidenceLabel: string | null;

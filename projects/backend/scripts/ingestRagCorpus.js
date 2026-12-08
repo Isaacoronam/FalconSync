@@ -9,7 +9,7 @@ import Location from '../databases/models/Location.js';
 import SourceChunk from '../databases/models/SourceChunk.js';
 import SourceDocument from '../databases/models/SourceDocument.js';
 import User from '../databases/models/User.js';
-import { CLAIM_TYPES } from '../databases/models/ragContract.js';
+import { CHUNK_ASPECTS, CLAIM_TYPES, ENTITY_TYPES } from '../databases/models/ragContract.js';
 import { config } from '../helpers/env.js';
 import { hasCapability } from '../microservices/authorizationService.js';
 import {
@@ -64,6 +64,10 @@ const chunkFields = [
   'assistantScopes',
   'topics',
   'poiSlugs',
+  'entityId',
+  'entityType',
+  'aspects',
+  'aliases',
   'questions',
   'checksum',
 ];
@@ -319,11 +323,46 @@ export function normalizeManifest(input) {
         rawChunk.poiSlugs,
         `chunks[${index}].poiSlugs`,
       ).map((slug) => slug.toLowerCase()),
+      entityId:
+        typeof rawChunk.entityId === 'string' && rawChunk.entityId.trim()
+          ? rawChunk.entityId.trim().toLowerCase()
+          : null,
+      entityType: rawChunk.entityType ?? null,
+      aspects: normalizedStringArray(
+        rawChunk.aspects,
+        `chunks[${index}].aspects`,
+      ),
+      aliases: normalizedStringArray(
+        rawChunk.aliases,
+        `chunks[${index}].aliases`,
+      ),
       questions,
       checksum,
     };
     if (chunk.claimType && !CLAIM_TYPES.includes(chunk.claimType)) {
       throw new TypeError(`chunks[${index}].claimType no es válido`);
+    }
+    if (
+      chunk.entityId &&
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(chunk.entityId)
+    ) {
+      throw new TypeError(
+        `chunks[${index}].entityId debe ser un identificador en minúsculas`,
+      );
+    }
+    if (chunk.entityType && !ENTITY_TYPES.includes(chunk.entityType)) {
+      throw new TypeError(`chunks[${index}].entityType no es válido`);
+    }
+    if (chunk.entityType && !chunk.entityId) {
+      throw new TypeError(
+        `chunks[${index}].entityType requiere entityId`,
+      );
+    }
+    if (chunk.aliases.length && !chunk.entityId) {
+      throw new TypeError(`chunks[${index}].aliases requiere entityId`);
+    }
+    if (chunk.aspects.some((aspect) => !CHUNK_ASPECTS.includes(aspect))) {
+      throw new TypeError(`chunks[${index}].aspects contiene un valor no válido`);
     }
     if (Boolean(chunk.factKey) !== Boolean(chunk.factValue)) {
       throw new TypeError(
@@ -649,6 +688,10 @@ export async function activateManifest({
           stored.chunkKey === chunk.chunkKey &&
           stored.ordinal === chunk.ordinal &&
           stored.text === chunk.text &&
+          (stored.entityId ?? null) === (chunk.entityId ?? null) &&
+          (stored.entityType ?? null) === (chunk.entityType ?? null) &&
+          JSON.stringify(stored.aspects ?? []) === JSON.stringify(chunk.aspects ?? []) &&
+          JSON.stringify(stored.aliases ?? []) === JSON.stringify(chunk.aliases ?? []) &&
           JSON.stringify(stored.questions ?? []) ===
             JSON.stringify(chunk.questions ?? []),
       );

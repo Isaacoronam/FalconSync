@@ -76,7 +76,7 @@ recuperación y las abstenciones. La fuente canónica del comportamiento sigue s
 | Citas | Una cita por fuente primero (ficha del lugar + registro general) con tope `MAX_ANSWER_CITATIONS=2`; la ficha del lugar resuelto se acepta desde `POI_FICHA_MIN_SIMILARITY=0.4` y encabeza el orden. |
 | Abstenciones nuevas | Peticiones de texto libre generado (poema, redacción, invención), preguntas con un año concreto que ningún fragmento seleccionado contiene y lugares no publicados. |
 | Evaluación | `rag-golden-v2.json` (59 casos) ejecutado el 2026-11-23 con el modelo real sobre `falconsync_rag_eval`: todas las metas cumplidas. Informe en `projects/backend/corpus/evaluation/rag-golden-v2-report.json`. El mínimo de 60 casos sigue pendiente como entregable editorial. |
-| Asistente técnico | Sigue cerrado hasta tener corpus y evaluación técnica aprobados. |
+| Asistente técnico | Activo desde 2026-12-07 para admin, historiador e inspector con `assistant.inspection`; corpus S-002 + S-024/S-025, con S-024/S-025 etiquetadas solo `technical`; aspectos técnicos, parcial y abstención. |
 
 Consecuencias:
 
@@ -150,9 +150,22 @@ Consecuencias:
 
 - El corpus de evaluación contiene 14 fuentes y 133 fragmentos; la reingesta del corpus de
   desarrollo requiere un historiador activo que verifique los derechos de la S-022 V3.
-- El asistente técnico sigue cerrado; la ruta es una recomendación con paradas, sin cálculo
-  de calles ni navegación giro a giro.
+- El asistente técnico está activo desde 2026-12-07 para roles autorizados; su corpus actual
+  es S-002 + S-024/S-025, con S-024/S-025 solo `technical`, y evalúa aspectos técnicos,
+  responde parcial o se abstiene. La ruta es una recomendación con paradas, sin cálculo de
+  calles ni navegación giro a giro.
 - `rag-golden-v4.json` no se edita; las expectativas corregidas y los casos nuevos viven en v5.
+
+### Actualización 2026-12-07
+
+La política de fuentes no cambia. La recuperación incorpora una capa de decisión por entidad y
+aspecto: `answer`, `partial`, `clarify`, `abstain_no_evidence`, `abstain_out_of_scope`,
+`abstain_current_status` y `refuse`. Una respuesta parcial solo afirma lo que la evidencia
+sostiene y declara el aspecto faltante. Desde el 2026-12-07 la guía también resuelve saludos,
+identidad y small talk, deriva tapia/adobe/bahareque al asistente técnico y activa ese modo para
+admin, historiador e inspector. La evaluación vigente es `rag-golden-v7.json` (62 casos,
+2026-12-07): 62/62, `falseAnswerRate` 0, `outOfScopeCitationRate` 0, `decisionAccuracy` 1 y p95
+69 ms. V4, V5 y V6 se conservan congeladas como referencia histórica.
 
 ## Alternativas consideradas
 

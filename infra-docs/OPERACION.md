@@ -93,8 +93,8 @@ Reglas:
 
 | Base | Uso | Ciclo de vida |
 |---|---|---|
-| `falconsync` | Desarrollo: asistente, POI, activos y usuarios | Persistente. Se reconstruye con `npm --prefix projects/backend run seed` (25 POI publicados + 1 borrador fuera de catálogo y su `patrimonialStatus`), `npm --prefix projects/backend run seed:assets` (10 activos), los usuarios (copia local o `create-admin` con las variables del `.env`) y `npm run rag:ingest -- --apply --manifest <archivo> --actor-id <admin>` por manifiesto, cerrando con `--verify`. |
-| `falconsync_rag_eval` | Evaluación de los conjuntos dorados (v2 y v3) | Desechable: `node scripts/evaluateRagCorpus.js` la limpia e ingiere al inicio; solo se auto-limpia si el nombre empieza por `falconsync_rag_eval`. |
+| `falconsync` | Desarrollo: asistente, POI, activos y usuarios | Persistente. Se reconstruye con `npm --prefix projects/backend run seed` (25 POI publicados + 1 borrador fuera de catálogo y su `patrimonialStatus`), `npm --prefix projects/backend run seed:assets` (10 activos), los usuarios (copia local o `create-admin` con las variables del `.env`) y `npm run rag:ingest -- --apply --manifest <archivo> --actor-id <admin>` por manifiesto, cerrando con `--verify`. Si solo cambian los ámbitos del asistente de un manifiesto ya ingerido, `npm run rag:sync-scopes -- --apply --manifest=S-024,S-025 --actor-id=<admin>` alinea `assistantScopes` y audita `source.scopes.updated`. |
+| `falconsync_rag_eval` | Evaluación de los conjuntos dorados (v2 a v8) | Desechable: `node scripts/evaluateRagCorpus.js` la limpia e ingiere al inicio; solo se auto-limpia si el nombre empieza por `falconsync_rag_eval`. |
 | `falconsync_*_test` | Suites de pruebas | Creadas por las pruebas; no se borran ni se reutilizan. |
 
 **Regla:** la aplicación en desarrollo y todas las suites apuntan al replica set de `27018`
@@ -109,8 +109,12 @@ o `logs`. La guía exige corpus elegible en esa misma base:
 
 El replica set de un nodo en `127.0.0.1:27018` (`replicaSet=falconsyncTest`) es obligatorio
 para conservación, evidencia, guía RAG y E2E (ver `memory/error_solutions.md`). El `dbpath`
-estable es `%LOCALAPPDATA%\FalconSync\mongo-data` y el arranque está en el acceso directo
-`FalconSync MongoDB` de la carpeta Inicio. Si el directorio de datos se pierde, la
+estable es `%LOCALAPPDATA%\FalconSync\mongo-data` y desde el 2026-12-07 el arranque es el
+servicio de Windows `FalconSyncMongoDB` (Automático, `LocalSystem`), sin consola, con
+configuración en `%LOCALAPPDATA%\FalconSync\mongod-27018.cfg`. El acceso directo anterior
+quedó fuera de Inicio y respaldado en
+`%LOCALAPPDATA%\FalconSync\backups\2026-12-07-pre-servicio\`. Iniciar o detener el servicio
+requiere elevación. Si el directorio de datos se pierde, la
 recuperación verificada el 2026-12-06 fue: iniciar `mongod --replSet falconsyncTest` en ese
 `dbpath`, `rs.initiate()`, restaurar el respaldo `falconsync-27018-old-full.archive.gz`
 (incluye usuarios, POI, panoramas, activos y corpus), ejecutar
@@ -129,7 +133,7 @@ propio seed limpio y pasan sin desviaciones.
 
 | Entorno | Topología | Regla |
 |---|---|---|
-| Local | Un único replica set de un nodo en `27018`; `27017` no se usa para FalconSync (servicio detenido y en inicio manual desde el 2026-12-06) | La app y todas las suites usan una sola URI, la del replica set. |
+| Local | Un único replica set de un nodo en `27018` como servicio de Windows `FalconSyncMongoDB`; `27017` no se usa para FalconSync (servicio detenido y en inicio manual desde el 2026-12-06) | La app y todas las suites usan una sola URI, la del replica set. |
 | CI | Un `mongod` con `--replSet falconsyncTest` publicado en `27017` y `27018` | Son dos puertos del mismo proceso, no dos bases. |
 | Staging / Producción | Un cluster (Atlas o replica set de 3 nodos) con TLS y autenticación | Una URI y una base `db_prj14_falconsync` (solicitada; el catálogo aún dice `db_prj14_coro360`); sin dos instancias independientes ni `127.0.0.1`. |
 
@@ -272,7 +276,7 @@ Rollback:
 3. Activar caché o degradar a abstención.
 4. Reconstruir el índice si está corrupto o desactualizado.
 5. Registrar latencia y motivo de abstención.
-6. Antes de dar por cerrado un cambio de recuperación, ejecutar `npm run rag:evaluate -- --dataset corpus/evaluation/rag-golden-v5.json --report corpus/evaluation/rag-golden-v5-report.json` sobre `falconsync_rag_eval`; para regresión aislada de código, el v2 con `--sources S-002,S-003,S-020,S-021,S-022`. El v3 se conserva congelado y sus dos fallos conocidos (p-20 y p-30) son expectativas obsoletas de falsos positivos léxicos, corregidas en v4. V4 se conserva congelado; v5 corrige sus expectativas de rutas/estacionamiento y añade compuestas. La meta es `unmetTargets` vacío.
+6. Antes de dar por cerrado un cambio de recuperación, ejecutar `npm run rag:evaluate -- --dataset corpus/evaluation/rag-golden-v8.json --report corpus/evaluation/rag-golden-v8-report.json` sobre `falconsync_rag_eval`; la v8 cubre turismo, small talk, derivación técnica, asistente técnico, aspectos, parciales y abstención por costo. Si solo cambian los ámbitos de fuentes ya ingeridas, `npm run rag:sync-scopes -- --apply --manifest=S-024,S-025 --actor-id=<admin>` los alinea con auditoría. Para regresión aislada de código se puede usar el v2 con `--sources S-002,S-003,S-020,S-021,S-022`. El v3 se conserva congelado y sus dos fallos conocidos (p-20 y p-30) son expectativas obsoletas de falsos positivos léxicos, corregidas en v4. V4, v5, v6 y v7 se conservan congelados como referencia histórica. La meta es `unmetTargets` vacío.
 
 ### 7.5 Bot de Telegram o servidor MCP no responde
 
@@ -280,9 +284,12 @@ Rollback:
    `TELEGRAM_WEB_URL` apunta a la SPA pública (HTTPS en producción).
 2. Revisar el log del proceso: `npm run telegram:start` (desde la raíz o desde
    `projects/backend`) debe mostrar `Bot @Falconsync_bot en modo polling`. El bot no se
-   inicia con `npm run dev`: es un proceso aparte y, sin PM2, vive mientras su terminal
-   siga abierta. Con PM2: `pm2 status`, `pm2 logs prj14-falconsync-telegram` y
-   `logs/telegram-error.log`.
+   inicia con `npm run dev`: es un proceso aparte. En este equipo lo arranca al iniciar
+   sesión la tarea programada `FalconSync Telegram` mediante
+   `%LOCALAPPDATA%\FalconSync\start-telegram.vbs`, sin ventana y con protección contra
+   duplicados; escribe en `projects/backend/logs/telegram-out.log` y
+   `telegram-error.log`. Sin esa tarea, vive mientras su terminal siga abierta. Con PM2:
+   `pm2 status`, `pm2 logs prj14-falconsync-telegram` y `logs/telegram-error.log`.
 3. Si el error es `409 Conflict`, hay otra instancia en polling o un webhook activo.
    Ejecutar `npm run telegram:webhook:delete` y dejar una sola instancia.
 4. Si falla la guía, probar primero la API y el corpus; el MCP reutiliza

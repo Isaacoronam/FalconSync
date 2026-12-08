@@ -7,7 +7,7 @@ vigente**: los resultados son históricos y deben citarse con fecha y comando.
 
 | Ruta | Qué es | Estado |
 |---|---|---|
-| [`evaluacion-rag/`](evaluacion-rag/) | Resultados de las evaluaciones v1 a v5 del corpus RAG. | Histórico; v5 es la última registrada. |
+| [`evaluacion-rag/`](evaluacion-rag/) | Resultados de las evaluaciones v1 a v8 del corpus RAG. | Histórico; v8 es la última registrada (2026-12-07). |
 | [`PENTESTING.md`](PENTESTING.md) | Procedimiento de pruebas ofensivas con Strix. | Procedimiento, no ejecución. |
 
 ## Reglas

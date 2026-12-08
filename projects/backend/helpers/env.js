@@ -96,6 +96,11 @@ export const config = {
       process.env.PUBLIC_WEB_URL?.trim() || 'http://localhost:4200'
     ).replace(/\/+$/, ''),
   },
+  checkIn: {
+    // Secreto dedicado al QR estable de check-in. Si falta, el servicio
+    // deriva una clave del secreto de acceso y avisa en el arranque.
+    qrSecret: process.env.CHECKIN_QR_SECRET?.trim() || '',
+  },
   legal: {
     emailVerificationTtlMinutes: toPositiveInteger(
       process.env.EMAIL_VERIFICATION_TTL_MINUTES,
@@ -390,6 +395,12 @@ if (
 ) {
   throw new Error(
     '[FalconSync] CONSENT_ANCHOR_SECRET debe tener al menos 32 caracteres.',
+  );
+}
+
+if (config.checkIn.qrSecret && config.checkIn.qrSecret.length < 32) {
+  throw new Error(
+    '[FalconSync] CHECKIN_QR_SECRET debe tener al menos 32 caracteres.',
   );
 }
 

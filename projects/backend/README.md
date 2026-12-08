@@ -90,7 +90,7 @@ npm run seed:adventures:verify # verifica publicación, orden y paradas disponib
 npm run seed:demo-profile      # requiere DEMO_PROFILE_EMAIL y DEMO_PROFILE_PASSWORD; --apply lo crea
 npm run backfill:usernames     # asigna username a cuentas anteriores al perfil
 npm run publish:pois # publica los POI del seed que sigan en borrador; usa --apply para guardar
-npm run qr:generate  # rota QR de POI publicados sin token y guarda SVG en assets/qr-codes/; usa --apply
+npm run qr:generate  # genera o reimprime el QR estable en assets/qr-codes/; usa --apply; --force invalida
 npm run create-admin # bootstrap idempotente del administrador
 npm test             # suite de backend
 pm2 start ../../infra-docs/infra/pm2/ecosystem.config.cjs # producción (opcional; logs en logs/)
@@ -204,7 +204,8 @@ Administración (rol `admin`):
 - `POST /api/admin/locations/:id/restore`
 - `POST /api/admin/locations/:id/images` (`multipart/form-data`, campo `image`)
 - `DELETE /api/admin/locations/:id/images` (`{ "url": "..." }`)
-- `POST /api/admin/locations/:id/qr/rotate?format=svg|png`
+- `POST /api/admin/locations/:id/qr?format=svg|png` (genera o reimprime sin invalidar)
+- `POST /api/admin/locations/:id/qr/rotate?format=svg|png` (invalida y genera la siguiente versión)
 - `GET /api/admin/adventures?q=&status=&page=&limit=`
 - `GET /api/admin/adventures/:id`
 - `POST /api/admin/adventures`
@@ -253,8 +254,9 @@ avatar y fotos están en [`../../infra-docs/anexos/PERFIL.md`](../../infra-docs/
 - El CRUD administrativo exige rol `admin`; la lista y el detalle normal devuelven los 25
   POI publicados. `includeProvisional=true` sigue disponible por compatibilidad, pero ya no
   hay borradores en el catálogo. Los 23 habilitan detalle, aventura y check-in.
-- Los QR de check-in se generan con `npm run qr:generate -- --apply` y quedan en
-  `assets/qr-codes/`, fuera de Git porque contienen tokens.
+- Los QR de check-in se generan o reimprimen con `npm run qr:generate -- --apply` y quedan
+  en `assets/qr-codes/`, fuera de Git porque contienen tokens. `--force` invalida las copias
+  anteriores; sin él, la reimpresión conserva el mismo QR.
 - Las imágenes públicas se validan por firma binaria (JPEG/PNG/WebP), con límite de 5 MB y 8
   por POI. El adaptador local vive en `microservices/storage/` y puede sustituirse por otro
   almacenamiento.
@@ -262,12 +264,14 @@ avatar y fotos están en [`../../infra-docs/anexos/PERFIL.md`](../../infra-docs/
   y se guardan en `uploads/documents/`, fuera del prefijo público.
 - Las fotos de check-in solo se sirven al dueño del check-in; otro usuario recibe `404`.
 - El perfil es privado: no hay rutas públicas por `username` ni directorio de usuarios.
-- El QR de check-in es opaco: token de 32 bytes, hash SHA-256 persistido con `select: false`,
-  comparación en tiempo constante y rotación que invalida los QR anteriores.
+- El QR de check-in es estable: token HMAC-SHA256 de 43 caracteres, hash persistido con
+  `select: false`, comparación en tiempo constante y reimpresión idempotente. Solo una
+  invalidación explícita cambia el QR; no caduca por tiempo. Los tokens legados se aceptan por
+  su hash hasta que el lugar se invalide.
 - La geocerca Haversine se valida solo en servidor; el radio por POI es configurable entre 10
   y 500 m (50 m por defecto).
-- El check-in tiene rate limit propio (30 intentos por IP cada 15 minutos) y no registra
-  tokens en logs ni en auditoría.
+- El check-in tiene rate limit propio (30 intentos por usuario autenticado cada 15 minutos) y
+  no registra tokens en logs ni en auditoría.
 
 ## Seed y fuentes
 

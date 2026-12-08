@@ -69,6 +69,8 @@ describe('SiteHeaderComponent', () => {
     expect(element.querySelector('.brand__mark')?.getAttribute('width')).toBe('48');
     expect(element.textContent).toContain('Iniciar sesión');
     expect(element.textContent).toContain('Crear cuenta');
+    expect(element.textContent).toContain('Escanear QR');
+    expect(element.querySelector('a[href="/checkin"]')).not.toBeNull();
   });
 
   it('muestra el nombre completo y el acceso directo a aportar evidencia del turista', async () => {

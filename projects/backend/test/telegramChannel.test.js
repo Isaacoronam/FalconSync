@@ -55,6 +55,9 @@ const {
   redeemLinkCode,
 } = await import('../microservices/channelLinkService.js');
 const { createMcpServer } = await import('../microservices/mcp/server.js');
+const { consultarGuiaTecnica, estadoVinculo } = await import(
+  '../microservices/mcp/tools.js'
+);
 const { notifyReportState } = await import(
   '../microservices/telegram/notifications.js'
 );
@@ -439,6 +442,66 @@ describe('Canal de Telegram y MCP', () => {
     } finally {
       await mcp.close();
     }
+  });
+
+  it('revalida el permiso técnico y el cambio de contraseña en Telegram/MCP', async () => {
+    const tourist = await createUser('technical-tourist@test.local', 'user');
+    const inspector = await createUser('technical-inspector@test.local', 'inspector');
+    const pending = await createUser('technical-pending@test.local', 'historian');
+
+    const touristCode = await createLinkCode(tourist._id);
+    await redeemLinkCode({
+      code: touristCode.code,
+      externalId: '601',
+      chatId: '601',
+    });
+    const inspectorCode = await createLinkCode(inspector._id);
+    await redeemLinkCode({
+      code: inspectorCode.code,
+      externalId: '602',
+      chatId: '602',
+    });
+    const pendingCode = await createLinkCode(pending._id);
+    await redeemLinkCode({
+      code: pendingCode.code,
+      externalId: '603',
+      chatId: '603',
+    });
+    // El cambio obligatorio se activa después del vínculo: la vinculación
+    // también lo rechaza, pero aquí se prueba el flujo técnico.
+    await User.updateOne(
+      { _id: pending._id },
+      { $set: { mustChangePassword: true } },
+    );
+
+    const touristStatus = await estadoVinculo({ telegramUserId: '601' });
+    assert.equal(touristStatus.linked, true);
+    assert.equal(touristStatus.technical, false);
+
+    const inspectorStatus = await estadoVinculo({ telegramUserId: '602' });
+    assert.equal(inspectorStatus.technical, true);
+    assert.equal(inspectorStatus.mustChangePassword, false);
+
+    const pendingStatus = await estadoVinculo({ telegramUserId: '603' });
+    assert.equal(pendingStatus.technical, false);
+    assert.equal(pendingStatus.mustChangePassword, true);
+
+    await assert.rejects(
+      () =>
+        consultarGuiaTecnica({
+          pregunta: '¿Qué es el adobe?',
+          telegramUserId: '601',
+        }),
+      /permiso|técnico/i,
+    );
+    await assert.rejects(
+      () =>
+        consultarGuiaTecnica({
+          pregunta: '¿Qué es el adobe?',
+          telegramUserId: '603',
+        }),
+      /contraseña/i,
+    );
   });
 
   it('rechaza reportar sin vínculo, limita al turista y no expone la clave de idempotencia', async () => {

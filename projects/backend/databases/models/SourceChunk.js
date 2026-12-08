@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CLAIM_TYPES } from './ragContract.js';
+import { CHUNK_ASPECTS, CLAIM_TYPES, ENTITY_TYPES } from './ragContract.js';
 
 const sourceChunkSchema = new mongoose.Schema(
   {
@@ -49,6 +49,25 @@ const sourceChunkSchema = new mongoose.Schema(
       type: [{ type: String, trim: true, lowercase: true, maxlength: 120 }],
       default: [],
     },
+    // Capa de entidades: un fragmento puede declarar de quién o de qué habla y
+    // qué aspecto cubre. Es opcional para no invalidar el corpus existente; la
+    // recuperación lo usa cuando está y, si no, infiere la entidad por nombre.
+    entityId: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 120,
+      default: null,
+    },
+    entityType: { type: String, enum: ENTITY_TYPES, default: null },
+    aspects: {
+      type: [{ type: String, enum: CHUNK_ASPECTS }],
+      default: [],
+    },
+    aliases: {
+      type: [{ type: String, trim: true, maxlength: 120 }],
+      default: [],
+    },
     questions: {
       type: [{ type: String, trim: true, maxlength: 200 }],
       default: [],
@@ -76,6 +95,7 @@ sourceChunkSchema.index({ documentId: 1, ordinal: 1 }, { unique: true });
 sourceChunkSchema.index({ documentId: 1, page: 1 });
 sourceChunkSchema.index({ assistantScopes: 1 });
 sourceChunkSchema.index({ poiSlugs: 1 });
+sourceChunkSchema.index({ entityId: 1 });
 sourceChunkSchema.index({ 'embeddings.model': 1 });
 
 sourceChunkSchema.pre('validate', function validateRestrictedChunk() {
@@ -84,6 +104,13 @@ sourceChunkSchema.pre('validate', function validateRestrictedChunk() {
       'factValue',
       'factKey y factValue deben estar presentes juntos',
     );
+  }
+
+  if (this.entityType && !this.entityId) {
+    this.invalidate('entityId', 'entityType requiere entityId');
+  }
+  if (this.aliases?.length && !this.entityId) {
+    this.invalidate('entityId', 'aliases requiere entityId');
   }
 
   if (

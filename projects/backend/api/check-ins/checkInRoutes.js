@@ -6,6 +6,6 @@ import { uploadImage } from '../../middlewares/uploadImage.js';
 
 const router = Router();
 
-router.post('/', checkInLimiter, authenticate, uploadImage, createCheckIn);
+router.post('/', authenticate, checkInLimiter, uploadImage, createCheckIn);
 
 export default router;

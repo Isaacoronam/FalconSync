@@ -127,6 +127,31 @@ async function configurarEntorno(request: APIRequestContext): Promise<{
   };
 }
 
+async function adminHeaders(request: APIRequestContext): Promise<Record<string, string>> {
+  const loginAdmin = await request.post(`${BACKEND_URL}/api/auth/login`, {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+  });
+  expect(loginAdmin.ok(), 'login admin').toBeTruthy();
+  const token = (await loginAdmin.json()).data.accessToken;
+
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function generarQr(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  locationId: string,
+  format: 'svg' | 'png' = 'svg',
+) {
+  const respuesta = await request.post(
+    `${BACKEND_URL}/api/admin/locations/${locationId}/qr?format=${format}`,
+    { headers },
+  );
+  expect(respuesta.ok(), `generar QR ${locationId}`).toBeTruthy();
+
+  return respuesta.json();
+}
+
 test('el escáner manual abre login sin exponer el token en la URL', async ({ page, request }) => {
   const { cathedral } = await configurarEntorno(request);
   const usuario = await crearUsuario(request);
@@ -315,4 +340,68 @@ test('catálogo muestra lugares y las URL heredadas de rutas vuelven al catálog
   await page.goto('/aventuras/una-ruta-antigua/progreso');
   await expect(page).toHaveURL(/\/lugares$/);
   await expect(page.locator('h1')).toContainText('Explora los lugares de Coro');
+});
+
+test('reimprimir el QR no invalida el código que ya está colocado', async ({ page, request }) => {
+  const { cathedral } = await configurarEntorno(request);
+  const headers = await adminHeaders(request);
+
+  const first = await generarQr(request, headers, cathedral.locationId, 'svg');
+  const second = await generarQr(request, headers, cathedral.locationId, 'png');
+
+  expect(first.data.token).toBe(second.data.token);
+  expect(first.data.tokenVersion).toBe(second.data.tokenVersion);
+
+  const usuario = await crearUsuario(request);
+  await login(page, usuario.email, usuario.password);
+  await abrirCheckIn(page, { ...cathedral, token: first.data.token });
+  await registrarCheckIn(page);
+});
+
+test('subir una foto del QR abre el check-in sin usar la cámara en vivo', async ({
+  page,
+  request,
+}) => {
+  const { cathedral } = await configurarEntorno(request);
+  const headers = await adminHeaders(request);
+  const respuesta = await request.post(
+    `${BACKEND_URL}/api/admin/locations/${cathedral.locationId}/qr/rotate?format=png`,
+    { headers },
+  );
+  expect(respuesta.ok(), 'QR PNG').toBeTruthy();
+  const { data } = await respuesta.json();
+  const buffer = Buffer.from(data.qrDataUrl.split(',')[1], 'base64');
+  const usuario = await crearUsuario(request);
+
+  await login(page, usuario.email, usuario.password);
+  await page.goto('/checkin');
+  await page.locator('#escaner-foto-input').setInputFiles({
+    name: 'qr-catedral.png',
+    mimeType: 'image/png',
+    buffer,
+  });
+
+  await expect(page).toHaveURL(new RegExp(`/checkin/${cathedral.locationId}$`));
+  await expect(page.locator('.checkin__token')).toContainText('QR verificado');
+});
+
+test('el admin reimprime el QR desde la ficha y la invalidación pide confirmación', async ({
+  page,
+  request,
+}) => {
+  const { cathedral } = await configurarEntorno(request);
+
+  await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  await page.goto(`/admin/locations/${cathedral.locationId}/qr`);
+
+  await expect(page.getByRole('heading', { name: 'QR de check-in del lugar' })).toBeVisible();
+  await expect(page.locator('.qr-preview img')).toBeVisible();
+  await expect(page.locator('.form-success')).toContainText('Reimprimir o descargar no cambia');
+
+  await page.getByRole('button', { name: 'Invalidar QR actual' }).click();
+  await expect(page.locator('.qr-peligro__aviso')).toContainText(
+    'todas las copias impresas dejarán de funcionar',
+  );
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('button', { name: 'Invalidar QR actual' })).toBeVisible();
 });

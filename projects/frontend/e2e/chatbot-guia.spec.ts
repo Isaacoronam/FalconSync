@@ -9,8 +9,8 @@ import { completeRegistration } from './helpers/registration';
  *   lanza la suite): la guía está "en preparación"; los casos B y C se omiten
  *   y el caso D valida el estado bloqueado. `guia.spec.ts` no cambia.
  * - Con corpus: el backend ingiere las fuentes de la evaluación dorada más
- *   S-035 (investigación patrimonial) y S-036 (catálogo) al arrancar, y esta
- *   spec conversa de verdad con la guía.
+ *   S-037 (FAQ y alcance) y S-039 (investigación patrimonial) al arrancar, y
+ *   esta spec conversa de verdad con la guía.
  *
  * Cada pregunta deja evidencia en la salida: `[Q]` con la pregunta, `[A]` con
  * el texto literal de la respuesta visible en la UI y `[API]` con los
@@ -265,16 +265,15 @@ test('Caso B — la guía responde con evidencia y muestra fuentes bajo demanda'
   const fuentesB2 = page.locator('.chat-message--assistant').last();
   await expect(fuentesB2.locator('.chat-citations li').first()).toBeVisible();
 
-  // B3/B4 — adobe y tapia por separado.
-  const b3 = await hacerPregunta(page, consultar, '¿Qué es el adobe?');
-  expect(b3.errorUi).toBeNull();
-  expect(datosDe(b3).abstained).toBe(false);
-  expect(b3.citasUi).toBe(0);
-
-  const b4 = await hacerPregunta(page, consultar, '¿Qué es la tapia?');
-  expect(b4.errorUi).toBeNull();
-  expect(datosDe(b4).abstained).toBe(false);
-  expect(b4.citasUi).toBe(0);
+  // B3/B4 — adobe y tapia son competencia de Chivito técnico.
+  for (const pregunta of ['¿Qué es el adobe?', '¿Qué es la tapia?']) {
+    const respuesta = await hacerPregunta(page, consultar, pregunta);
+    expect(respuesta.errorUi).toBeNull();
+    expect(datosDe(respuesta).abstained).toBe(true);
+    expect(datosDe(respuesta).abstentionReason).toBe('TECHNICAL_SCOPE');
+    expect(respuesta.citasUi).toBe(0);
+    expect(respuesta.respuestaUi).toContain('Chivito técnico');
+  }
 
   // B5/B6 — identidad de Coro (caso her-05) y del producto (caso faq-01).
   const b5 = await hacerPregunta(page, consultar, '¿Qué es Coro?');
@@ -285,7 +284,7 @@ test('Caso B — la guía responde con evidencia y muestra fuentes bajo demanda'
   const b6 = await hacerPregunta(page, consultar, '¿Qué es FALCONSYNC?');
   expect(b6.errorUi).toBeNull();
   expect(datosDe(b6).abstained).toBe(false);
-  expect(fuentesDe(b6)).toContain('S-022');
+  expect(fuentesDe(b6).some((fuente) => ['S-022', 'S-037'].includes(fuente))).toBe(true);
 });
 
 test('Caso B7 — un horario sin fuente publicada para el lugar preguntado se abstiene', async ({
@@ -322,6 +321,24 @@ test('Caso E — saludos, identidad de Coro y producto sin enlaces internos', as
     await expect(page.locator('.chat-message--assistant').last().getByRole('button')).toHaveCount(
       3,
     );
+  }
+
+  // E1b — identidad, «cómo estás» y dialecto venezolano.
+  const smallTalkCases = [
+    { question: '¿Qué eres?', answerType: 'identity', expected: 'guía patrimonial personal' },
+    { question: '¿Cómo estás?', answerType: 'smalltalk', expected: 'Estoy bien' },
+    { question: 'qlq', answerType: 'greeting', expected: 'Chivito' },
+    { question: 'todo bien', answerType: 'smalltalk', expected: 'Estoy bien' },
+  ];
+  for (const item of smallTalkCases) {
+    const respuesta = await hacerPregunta(page, consultar, item.question);
+    expect(respuesta.errorUi, item.question).toBeNull();
+    const datos = datosDe(respuesta);
+    expect(datos.answerType, item.question).toBe(item.answerType);
+    expect(datos.abstained, item.question).toBe(false);
+    expect(datos.citations, item.question).toHaveLength(0);
+    expect(datos.suggestions, item.question).toHaveLength(3);
+    expect(respuesta.respuestaUi, item.question).toContain(item.expected);
   }
 
   // E3 — identidad de la ciudad: descripción general, sin posadas ni Médanos.
@@ -366,9 +383,9 @@ test('Caso E — saludos, identidad de Coro y producto sin enlaces internos', as
   const productoDatos = datosDe(producto);
   expect(productoDatos.abstained).toBe(false);
   expect(productoDatos.poi).toBeNull();
-  expect(fuentesDe(producto)).toEqual(['S-022']);
+  expect(fuentesDe(producto)).toEqual(['S-037']);
   expect(productoDatos.citations).toHaveLength(1);
-  expect(productoDatos.citations[0].sourceId).toBe('S-022');
+  expect(productoDatos.citations[0].sourceId).toBe('S-037');
   expect(producto.respuestaUi).toContain('plataforma digital');
   const respuestaProducto = page.locator('.chat-message--assistant').last();
   await respuestaProducto.getByRole('button', { name: 'Ver fuentes' }).click();
@@ -392,12 +409,14 @@ test('Caso E — saludos, identidad de Coro y producto sin enlaces internos', as
   expect(ruta.respuestaUi).toContain('No tengo una ruta verificada');
   expect(ruta.respuestaUi).toContain('Paseo Monseñor Iturriza');
 
-  // E7 — construir con tapia ya no se rechaza como orientación técnica.
+  // E7 — construir con tapia corresponde a Chivito técnico.
   const tapia = await hacerPregunta(page, consultar, 'como construir con tapia');
   expect(tapia.errorUi).toBeNull();
-  expect(datosDe(tapia).abstained).toBe(false);
-  expect(fuentesDe(tapia)).toContain('S-025');
-  expect(tapia.respuestaUi).toMatch(/encofrado/i);
+  expect(datosDe(tapia).abstained).toBe(true);
+  expect(datosDe(tapia).abstentionReason).toBe('TECHNICAL_SCOPE');
+  expect(tapia.citasUi).toBe(0);
+  expect(tapia.respuestaUi).toContain('Chivito técnico');
+  expect(tapia.respuestaUi).not.toMatch(/encofrado/i);
 });
 
 test('Caso C — preguntas compuestas: una sola respuesta y abstención completa ante partes sin evidencia', async ({
@@ -405,14 +424,14 @@ test('Caso C — preguntas compuestas: una sola respuesta y abstención completa
 }) => {
   const consultar = await prepararGuiaConPerfil(page);
 
-  // C1 — dos partes conocidas (misma pregunta que el caso comp-01 del
-  // conjunto dorado): UNA respuesta con citas de las dos partes.
+  // C1 — una pregunta técnica se deriva completa a Chivito técnico, sin
+  // mezclar partes ni citar S-024/S-025 en turismo.
   const c1 = await hacerPregunta(page, consultar, '¿Qué es el adobe y qué es la tapia?');
   expect(c1.errorUi).toBeNull();
-  expect(datosDe(c1).abstained).toBe(false);
-  expect(fuentesDe(c1)).toContain('S-024');
-  expect(fuentesDe(c1)).toContain('S-025');
+  expect(datosDe(c1).abstained).toBe(true);
+  expect(datosDe(c1).abstentionReason).toBe('TECHNICAL_SCOPE');
   expect(c1.citasUi).toBe(0);
+  expect(c1.respuestaUi).toContain('Chivito técnico');
 
   // C2 — mezcla conocida + precio sin fuente: el comportamiento real es una
   // abstención completa (una sola respuesta, sin responder a medias), con el
@@ -461,7 +480,9 @@ test('Caso C — preguntas compuestas: una sola respuesta y abstención completa
   expect(c1b.errorUi).toBeNull();
   expect(datosDe(c1b).abstained).toBe(false);
   expect(fuentesDe(c1b)).toContain('S-002');
-  expect(fuentesDe(c1b).some((fuente) => ['S-020', 'S-033', 'S-035'].includes(fuente))).toBe(true);
+  expect(
+    fuentesDe(c1b).some((fuente) => ['S-020', 'S-033', 'S-035', 'S-039'].includes(fuente)),
+  ).toBe(true);
   expect(c1b.citasUi).toBe(0);
 });
 
@@ -539,7 +560,7 @@ test('Caso F — los 25 lugares responden con la investigación patrimonial y he
     expect(datos.poi?.slug, `${lugar.title} debe resolver su POI`).toBe(lugar.slug);
     expect(datos.citations.length, `${lugar.title} debe citar evidencia`).toBeGreaterThan(0);
     expect(
-      fuentesDe(observacion).some((fuente) => ['S-033', 'S-035'].includes(fuente)),
+      fuentesDe(observacion).some((fuente) => ['S-033', 'S-035', 'S-039'].includes(fuente)),
       `${lugar.title} debe usar la investigación patrimonial vigente`,
     ).toBe(true);
     expect(observacion.respuestaUi.length).toBeGreaterThan(30);

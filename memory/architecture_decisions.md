@@ -162,6 +162,13 @@ Criterios:
 | 2026-12-06 | Ajustes de coordenadas documentados en `seed:verify` | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-06 | API degradada con readiness 503 sin MongoDB | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
 | 2026-12-06 | Instancia estable sin watcher sobre `node_modules` | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-07 | MongoDB local como servicio de Windows en 27018 | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-07 | Bot de Telegram con arranque automático local | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-07 | Capa de decisión y entidades de la guía turística | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-07 | Small talk venezolano y Chivito técnico para roles | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-07 | Camino técnico propio y frontera real por alcance del corpus | [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-08 | QR de check-in estable, reimprimible e invalidable | [ADR-016](../infra-docs/ADR/ADR-016-qr-checkin-estable.md) · [projects/backend/memory/architecture_decisions.md](../projects/backend/memory/architecture_decisions.md) |
+| 2026-12-08 | Escáner QR con jsQR, foto y token sin TTL | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-12-04 | Actualización a Angular 22 | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-25 | Identidad Chivito y assets | [projects/frontend/memory/architecture_decisions.md](../projects/frontend/memory/architecture_decisions.md) |
 | 2026-11-18 | Aplicación móvil como esqueleto | [projects/mobile/memory/architecture_decisions.md](../projects/mobile/memory/architecture_decisions.md) |

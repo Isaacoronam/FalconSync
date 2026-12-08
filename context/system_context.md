@@ -22,14 +22,14 @@ con QR y administración de POI.
   hash SHA-256, autorización por recurso y registro de accesos. En producción, sin motor
   antimalware desplegado, la carga responde `503 EVIDENCE_SCAN_UNAVAILABLE`.
 - Roles: `user`, `historian`, `inspector` y `admin`.
-- RAG: Chivito, guía turística activa con corpus curado, citas, abstención y evaluación; el
-  asistente técnico está implementado pero cerrado hasta aprobar su corpus. Las rutas son
-  recomendaciones y datos de acceso registrados, sin navegación giro a giro ni cálculo de
-  rutas por calles. Los horarios solo se responden con fuente publicada y fechada.
+- RAG: Chivito, guía patrimonial activa con corpus curado, citas, abstención y evaluación;
+  Chivito técnico activo para admin, historiador e inspector con `assistant.inspection`. Las
+  rutas son recomendaciones y datos de acceso registrados, sin navegación giro a giro ni
+  cálculo de rutas por calles. Los horarios solo se responden con fuente publicada y fechada.
 - Visitas 360°: panoramas publicados, visor WebGL propio, hotspots y fallback estático.
 - Conservación, evidencia y guía RAG usan transacciones y corpus: requieren el replica set
-  local de `127.0.0.1:27018` (`replicaSet=falconsyncTest`). El standalone de `27017` queda
-  para pruebas que no usan transacciones.
+  local de `127.0.0.1:27018` (`replicaSet=falconsyncTest`). El standalone de `27017` no
+  forma parte de FalconSync y está detenido; todas las suites usan `27018`.
 - `test/structure.test.js` comprueba que el árbol mantiene la estructura aprobada y
   `test/uploads.test.js` cubre la separación público/privada y los guards de arranque.
 - CI: `.github/workflows/ci.yml` dispara en `develop`, `main` y `master`, inicia un replica set

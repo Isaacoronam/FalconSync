@@ -5,6 +5,7 @@
 }
 
 .escaner,
+.escaner__foto,
 .escaner__manual {
   margin-bottom: 1.4rem;
   padding: 1.2rem;
@@ -14,10 +15,18 @@
 }
 
 .escaner h2,
+.escaner__foto h2,
 .escaner__manual h2 {
   margin: 0 0 0.8rem;
   font-family: var(--font-display);
   font-size: 1.15rem;
+}
+
+.escaner__foto-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .escaner__aviso {
@@ -127,6 +136,7 @@
 
 @media (max-width: 480px) {
   .escaner__acciones button,
+  .escaner__foto-boton,
   .escaner__manual button {
     width: 100%;
   }

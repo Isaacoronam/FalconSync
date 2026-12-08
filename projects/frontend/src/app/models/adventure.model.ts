@@ -113,6 +113,7 @@ export interface QrRotateResponse {
     tokenVersion: number;
     rotatedAt: string;
     format: 'svg' | 'png';
+    stable?: boolean;
     qrDataUrl: string;
   };
 }

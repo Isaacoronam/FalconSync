@@ -292,6 +292,13 @@ export function registerHandlers(
         return;
       }
 
+      if (status.mustChangePassword) {
+        await ctx.reply(
+          'Debes cambiar tu contraseña en FalconSync antes de usar el asistente técnico.',
+        );
+        return;
+      }
+
       if (!status.technical) {
         await ctx.reply(
           'Tu cuenta no tiene permiso para el asistente técnico. El modo turístico sigue disponible con /guia.',
@@ -785,7 +792,7 @@ export function registerHandlers(
       return;
     }
 
-    let greeting = 'Hola, soy Chivito, tu guía patrimonial de Coro.';
+    let greeting = 'Hola, soy Chivito, tu guía patrimonial personal de Coro.';
     try {
       const status = await linkStatus(ctx);
       if (status.linked) {

@@ -98,6 +98,14 @@ export async function consultarGuiaTecnica({
   const question = requireText(pregunta, 'La pregunta', { min: 2, max: 2000 });
   const { user } = await requireLinkedIdentity(telegramUserId);
 
+  if (user.mustChangePassword) {
+    throw new HttpError(
+      403,
+      'PASSWORD_CHANGE_REQUIRED',
+      'Debes cambiar tu contraseña antes de usar el asistente técnico.',
+    );
+  }
+
   if (!hasCapability(user, 'assistant.inspection')) {
     throw new HttpError(
       403,
@@ -185,7 +193,10 @@ export async function estadoVinculo({ telegramUserId }) {
 
   return {
     linked: true,
-    technical: hasCapability(resolved.user, 'assistant.inspection'),
+    technical:
+      hasCapability(resolved.user, 'assistant.inspection') &&
+      !resolved.user.mustChangePassword,
+    mustChangePassword: resolved.user.mustChangePassword === true,
     user: {
       name: resolved.user.name,
       username: resolved.user.username ?? null,
